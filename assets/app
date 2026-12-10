@@ -1,0 +1,188 @@
+const API_URL = "https://script.google.com/macros/s/AKfycby_nIzDxVYYMLimKFCSjW9a60Yvbk3rWyKNG2VRUm7C26a2X2r0N0dxHkg-CFN0Eo0Qlg/exec";
+const WA_ADMIN = "6288219502862";
+const USER_STORAGE_KEY = "removerUser";
+const LOGO_LOCAL_PATH = "assets/logo-putih-no-background.webp";
+
+function getCurrentUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "null");
+  } catch (e) {
+    return null;
+  }
+}
+
+function setCurrentUser(userObj) {
+  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userObj));
+}
+
+function clearCurrentUser() {
+  localStorage.removeItem(USER_STORAGE_KEY);
+}
+
+function goHome() {
+  window.location.href = "index.html";
+}
+
+function goLogin() {
+  window.location.href = "login.html";
+}
+
+function goDashboard() {
+  window.location.href = "dashboard.html";
+}
+
+function doLogout(redirectToHome = true) {
+  clearCurrentUser();
+  if (redirectToHome) {
+    goHome();
+  } else {
+    window.location.reload();
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
+  const img = document.getElementById(imgId);
+  const fallback = document.getElementById(fallbackId);
+  if (!img) return;
+
+  img.src = LOGO_LOCAL_PATH;
+  img.onerror = function () {
+    img.style.display = "none";
+    if (fallback) fallback.style.display = "block";
+  };
+}
+
+function compressImageFile(file, maxSize, quality, callback) {
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const img = new Image();
+    img.onload = function () {
+      const canvas = document.createElement("canvas");
+      let w = img.width;
+      let h = img.height;
+      const scale = Math.min(1, maxSize / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function callApiGet(params = {}) {
+  return new Promise((resolve, reject) => {
+    const cbName = "rl_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    const url = new URL(API_URL);
+
+    Object.keys(params).forEach((k) => {
+      if (params[k] !== undefined && params[k] !== null && params[k] !== "") {
+        url.searchParams.set(k, params[k]);
+      }
+    });
+    url.searchParams.set("callback", cbName);
+
+    const script = document.createElement("script");
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error("Timeout koneksi ke server"));
+    }, 15000);
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[cbName] = function (data) {
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = function () {
+      cleanup();
+      reject(new Error("Gagal memuat respons API"));
+    };
+
+    script.src = url.toString();
+    document.body.appendChild(script);
+  });
+}
+
+async function callApi(action, payload = {}) {
+  if (action === "login") {
+    return await callApiGet({
+      action: "login",
+      email: payload.email || "",
+      password: payload.password || ""
+    });
+  }
+
+  if (action === "getDashboard") {
+    return await callApiGet({
+      action: "getDashboard",
+      user_id: payload.user_id || ""
+    });
+  }
+
+  await fetch(API_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, payload })
+  });
+
+  if (action === "register") {
+    await sleep(1500);
+    const check = await callApiGet({
+      action: "checkUser",
+      email: payload.email || "",
+      username: payload.username || ""
+    });
+    if (check && check.success) {
+      return check;
+    }
+    return {
+      success: false,
+      message: "Pendaftaran belum tercatat atau email/username IG sudah dipakai."
+    };
+  }
+
+  if (action === "updateProfile" || action === "addShoe") {
+    await sleep(2200);
+    if (payload.user_id) {
+      const dash = await callApiGet({
+        action: "getDashboard",
+        user_id: payload.user_id
+      });
+      if (dash && dash.success) {
+        return {
+          success: true,
+          photo: dash.user ? dash.user.photo : "",
+          dashboard: dash
+        };
+      }
+    }
+    return { success: true };
+  }
+
+  return { success: true };
+}

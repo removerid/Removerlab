@@ -10,9 +10,9 @@
   a{color:inherit;text-decoration:none}
   .container{max-width:1000px;margin:auto;padding:0 20px}
   header{background:#000;color:#fff;position:sticky;top:0;z-index:20;border-bottom:1px solid #222}
-  .nav{display:flex;align-items:center;justify-content:space-between;height:104px}
-  .logo-img{height:110px;width:auto;display:block;object-fit:contain}
-  .logo-fallback{font-size:22px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:84px}
+  .logo-img{height:68px;width:auto;display:block;object-fit:contain}
+  .logo-fallback{font-size:20px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
   .btn{background:#fff;color:#000;padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid #fff;cursor:pointer;display:inline-block;text-align:center}
   .btn-black{background:#000;color:#fff;border:1px solid #000}
   .avatar-big{width:84px;height:84px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:36px;flex-shrink:0;overflow:hidden;border:2px solid #000}
@@ -27,7 +27,7 @@
   .stat.tier .tier-name{font-size:22px;font-weight:900}
   label{font-size:12px;font-weight:700;display:block;margin-bottom:6px}
   input,select,textarea{width:100%;padding:12px 14px;border:1px solid #ddd;border-radius:12px;margin-bottom:12px;font-size:14px;outline:none;background:#fff}
-  .shoe-card{border:1px solid #eee;border-radius:16px;padding:14px;margin-bottom:14px;display:flex;gap:14px;background:#fff}
+  .shoe-card{border:1px solid #eee;border-radius:16px;padding:14px;margin-bottom:14px;display:flex;gap:14px;background:#fff;align-items:center}
   .shoe-photo{width:110px;height:110px;border-radius:12px;background:#f4f4f4;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:32px;color:#aaa}
   .shoe-photo img{width:100%;height:100%;object-fit:cover}
   .shoe-info{flex:1}
@@ -38,174 +38,387 @@
   .success{background:#000;color:#fff;padding:12px;border-radius:12px;font-size:13px;display:none;margin-bottom:12px}
   .upload-box{border:1px dashed #ccc;border-radius:12px;padding:14px;text-align:center;margin-bottom:12px;background:#fafafa}
   .upload-box img{width:90px;height:90px;border-radius:50%;object-fit:cover;display:none;margin:auto}
-  @media(max-width:700px){.stat-grid{grid-template-columns:1fr}.logo-img{height:82px}.nav{height:96px}.shoe-card{flex-direction:column}.shoe-photo{width:100%;height:160px}}
+  @media(max-width:700px){
+    .stat-grid{grid-template-columns:1fr}
+    .logo-img{height:54px}
+    .nav{height:76px}
+    .shoe-card{flex-direction:column;align-items:stretch}
+    .shoe-photo{width:100%;height:160px}
+  }
 </style>
 </head>
 <body>
-<header><div class="container nav"><a href="#" onclick="goHome();return false;" style="display:flex;align-items:center"><img id="mainLogo" src="https://lh3.googleusercontent.com/d/19L-duJBWaugptXKFHkdCEKxW3xQgPuwV" class="logo-img" alt="Remove Laboratory" onerror="logoFallback(this)"><div id="logoText" class="logo-fallback">Remove •<br><span style="font-size:11px;letter-spacing:3px">LABORATORY</span></div></a><button type="button" class="btn" onclick="goHome()">Beranda</button></div></header>
+<header>
+  <div class="container nav">
+    <a href="index.html" style="display:flex;align-items:center">
+      <img id="mainLogo" src="assets/logo-putih-no-background.webp" class="logo-img" alt="Remove Laboratory">
+      <div id="logoText" class="logo-fallback">Remove •<br><span style="font-size:11px;letter-spacing:3px">LABORATORY</span></div>
+    </a>
+    <button type="button" class="btn" onclick="goHome()">Beranda</button>
+  </div>
+</header>
+
 <div class="container" style="padding-top:28px;padding-bottom:40px">
-  <div id="needLogin" style="display:none;text-align:center;background:#fff;padding:40px;border-radius:20px"><h2>Kamu belum login</h2><p style="color:#777;margin:10px 0 20px">Login dulu untuk lihat Dashboard kamu.</p><button type="button" class="btn btn-black" onclick="goLogin()">Masuk / Daftar</button></div>
+  <div id="needLogin" style="display:none;text-align:center;background:#fff;padding:40px;border-radius:20px">
+    <h2>Kamu belum login</h2>
+    <p style="color:#777;margin:10px 0 20px">Login dulu untuk lihat Dashboard kamu.</p>
+    <button type="button" class="btn btn-black" onclick="goLogin()">Masuk / Daftar</button>
+  </div>
+
   <div id="dashboardContent" style="display:none">
-    <div class="card" style="display:flex;gap:18px;align-items:center"><div class="avatar-big" id="avatarBig">A</div><div style="flex:1"><h2 id="dashName">-</h2><p style="color:#777;font-size:14px"><a id="dashUsername" href="#" target="_blank" style="color:#000;font-weight:800;text-decoration:underline">@-</a> <span style="font-size:11px;color:#999">• Username IG</span></p><p style="font-size:13px;margin-top:6px" id="dashMeta">-</p></div><button type="button" class="btn btn-black" onclick="toggleEdit()">Edit Profil</button></div>
-    <div id="editBox" class="card" style="display:none"><h3>Edit Profil</h3><p style="font-size:13px;color:#777;margin-bottom:14px">Username IG tidak bisa diubah di sini. Foto, Nama, WA, dan Kota bisa diedit. Foto disimpan di HP kamu aja biar enteng.</p><div id="editMsg" class="success"></div><label>Foto Profil - dikompres otomatis jadi kecil</label><div class="upload-box"><img id="previewPP" alt="Preview"><p style="font-size:12px;color:#777;margin-bottom:8px">Pilih foto, otomatis dikompres ke max 150x150</p><input type="file" id="inputPP" accept="image/*" onchange="handlePP(this)" style="border:0;padding:0"><p id="ppSize" style="font-size:11px;color:#777;margin-top:6px"></p></div><label>Username IG Kamu</label><input id="editUsernameIG" disabled style="background:#f4f4f4;color:#777"><label>Nama Lengkap</label><input id="editName"><label>No WA / Phone</label><input id="editPhone"><label>Kota / City</label><input id="editCity"><button type="button" class="btn btn-black" style="width:100%" onclick="saveProfile()">Simpan Perubahan</button></div>
-    <div class="stat-grid"><div class="stat"><b id="statSepatu">0</b><span>Total Sepatu</span></div><div class="stat"><b id="statTreatment">0</b><span>Total Treatment</span></div><div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div></div>
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><h3 style="margin:0">Sepatuku</h3><button type="button" class="btn btn-black" onclick="toggleAddShoe()" style="padding:9px 16px;font-size:13px">+ Tambah Sepatu</button></div><p style="font-size:13px;color:#777;margin:10px 0 14px">Tambah foto sepatu, jenis, bahan, warna. Foto disimpan di HP aja biar nggak error.</p>
-      <div id="addShoeBox" style="display:none;border:1px dashed #ccc;border-radius:14px;padding:16px;margin-bottom:16px;background:#fafafa"><label>Foto Sepatu</label><input type="file" id="inputShoePhoto" accept="image/*" onchange="handleShoePhoto(this)"><div id="previewShoe" style="display:none;margin-bottom:12px"><img id="previewShoeImg" style="width:120px;height:120px;object-fit:cover;border-radius:12px"></div><label>Model Sepatu</label><input id="newModel" placeholder="Contoh: Nike Air Force 1 White"><label>Jenis Sepatu</label><select id="newJenis"><option>Sneakers</option><option>Running</option><option>Boots</option><option>Slip On</option><option>High Heels</option><option>Sandal</option><option>Lainnya</option></select><label>Bahan Sepatu</label><select id="newMaterial"><option>Canvas</option><option>Leather</option><option>Suede</option><option>Knit / Mesh</option><option>Lainnya</option></select><label>Warna</label><input id="newWarna" placeholder="Contoh: Putih, Hitam"><label>Keterangan / Kondisi</label><textarea id="newNotes" rows="2" placeholder="Noda di toe box..."></textarea><button type="button" class="btn btn-black" style="width:100%" onclick="saveShoe()">Simpan Sepatu</button></div>
+    <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <div class="avatar-big" id="avatarBig">A</div>
+      <div style="flex:1;min-width:200px">
+        <h2 id="dashName">-</h2>
+        <p style="color:#777;font-size:14px">
+          <a id="dashUsername" href="#" target="_blank" rel="noopener noreferrer" style="color:#000;font-weight:800;text-decoration:underline">@-</a>
+          <span style="font-size:11px;color:#999">• Username IG</span>
+        </p>
+        <p style="font-size:13px;margin-top:6px" id="dashMeta">-</p>
+      </div>
+      <button type="button" class="btn btn-black" onclick="toggleEdit()">Edit Profil</button>
+    </div>
+
+    <div id="editBox" class="card" style="display:none">
+      <h3>Edit Profil</h3>
+      <p style="font-size:13px;color:#777;margin-bottom:14px">Username IG tidak bisa diubah di sini. Foto, Nama, WA, dan Kota bisa diedit dan tersinkron lewat Google Drive &amp; Sheets.</p>
+      <div id="editMsg" class="success"></div>
+      <label>Foto Profil - dikompres otomatis</label>
+      <div class="upload-box">
+        <img id="previewPP" alt="Preview">
+        <p style="font-size:12px;color:#777;margin-bottom:8px">Pilih foto, otomatis dikompres ke max 300px</p>
+        <input type="file" id="inputPP" accept="image/*" onchange="handlePP(this)" style="border:0;padding:0">
+        <p id="ppSize" style="font-size:11px;color:#777;margin-top:6px"></p>
+      </div>
+      <label>Username IG Kamu</label>
+      <input id="editUsernameIG" disabled style="background:#f4f4f4;color:#777">
+      <label>Nama Lengkap</label>
+      <input id="editName">
+      <label>No WA / Phone</label>
+      <input id="editPhone">
+      <label>Kota / City</label>
+      <input id="editCity">
+      <button type="button" id="btnSaveProfile" class="btn btn-black" style="width:100%" onclick="saveProfile()">Simpan Perubahan</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><b id="statSepatu">0</b><span>Total Sepatu</span></div>
+      <div class="stat"><b id="statTreatment">0</b><span>Total Treatment</span></div>
+      <div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <h3 style="margin:0">Sepatuku</h3>
+        <button type="button" class="btn btn-black" onclick="toggleAddShoe()" style="padding:9px 16px;font-size:13px">+ Tambah Sepatu</button>
+      </div>
+      <p style="font-size:13px;color:#777;margin:10px 0 14px">Tambah foto sepatu, jenis, bahan, dan warna. Foto otomatis masuk ke Google Drive dan link-nya tersimpan di data sepatu kamu.</p>
+
+      <div id="addShoeBox" style="display:none;border:1px dashed #ccc;border-radius:14px;padding:16px;margin-bottom:16px;background:#fafafa">
+        <label>Foto Sepatu</label>
+        <input type="file" id="inputShoePhoto" accept="image/*" onchange="handleShoePhoto(this)">
+        <div id="previewShoe" style="display:none;margin-bottom:12px">
+          <img id="previewShoeImg" alt="Preview Sepatu" style="width:120px;height:120px;object-fit:cover;border-radius:12px">
+        </div>
+        <label>Model Sepatu</label>
+        <input id="newModel" placeholder="Contoh: Nike Air Force 1 White">
+        <label>Jenis Sepatu</label>
+        <select id="newJenis">
+          <option>Sneakers</option>
+          <option>Running</option>
+          <option>Boots</option>
+          <option>Slip On</option>
+          <option>High Heels</option>
+          <option>Sandal</option>
+          <option>Lainnya</option>
+        </select>
+        <label>Bahan Sepatu</label>
+        <select id="newMaterial">
+          <option>Canvas</option>
+          <option>Leather</option>
+          <option>Suede</option>
+          <option>Knit / Mesh</option>
+          <option>Lainnya</option>
+        </select>
+        <label>Warna</label>
+        <input id="newWarna" placeholder="Contoh: Putih, Hitam">
+        <label>Keterangan / Kondisi</label>
+        <textarea id="newNotes" rows="2" placeholder="Noda di toe box..."></textarea>
+        <button type="button" id="btnSaveShoe" class="btn btn-black" style="width:100%" onclick="saveShoe()">Simpan Sepatu</button>
+      </div>
+
       <div id="listSepatu">Memuat...</div>
     </div>
-    <div style="text-align:center"><button type="button" class="btn btn-black" onclick="doLogout()">Logout</button><a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory" target="_blank" class="btn" style="background:#f4f4f4;border:1px solid #ddd;margin-left:8px">Chat WA Admin</a></div>
+
+    <div style="text-align:center">
+      <button type="button" class="btn btn-black" onclick="doLogout(true)">Logout</button>
+      <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory" target="_blank" rel="noopener noreferrer" class="btn" style="background:#f4f4f4;border:1px solid #ddd;margin-left:8px">Chat WA Admin</a>
+    </div>
   </div>
 </div>
+
+<script src="assets/app.js"></script>
 <script>
-  var logoTried = 0;
-  function logoFallback(img){
-    logoTried++;
-    if(logoTried===1){ img.src='https://drive.google.com/thumbnail?id=19L-duJBWaugptXKFHkdCEKxW3xQgPuwV&sz=w1000'; return; }
-    if(logoTried===2){ img.src='https://drive.google.com/uc?export=view&id=19L-duJBWaugptXKFHkdCEKxW3xQgPuwV'; return; }
-    img.style.display='none';
-    document.getElementById('logoText').style.display='block';
+  initLogo();
+
+  let currentUser = getCurrentUser();
+  let dashboardShoes = [];
+  let dashboardTreatments = [];
+  let tempPPBase64 = "";
+  let tempShoeBase64 = "";
+
+  function toggleEdit() {
+    const el = document.getElementById("editBox");
+    el.style.display = (el.style.display === "none" || el.style.display === "") ? "block" : "none";
   }
-  var currentUser = null;
-  var dashboardShoes = [];
-  var dashboardTreatments = [];
-  var tempPPBase64 = '';
-  var tempShoeBase64 = '';
-  try { currentUser = JSON.parse(localStorage.getItem('removerUser') || 'null'); } catch(e) { currentUser = null; }
-  function goHome(){ google.script.run.withSuccessHandler(function(url){ window.top.location.href = url; }).getWebAppUrl(); }
-  function goLogin(){ google.script.run.withSuccessHandler(function(url){ window.top.location.href = url + '?page=login'; }).getWebAppUrl(); }
-  function doLogout(){ localStorage.removeItem('removerUser'); goHome(); }
-  function toggleEdit(){ var el=document.getElementById('editBox'); el.style.display=(el.style.display==='none'||el.style.display==='')?'block':'none'; }
-  function toggleAddShoe(){ var el=document.getElementById('addShoeBox'); el.style.display=(el.style.display==='none'||el.style.display==='')?'block':'none'; }
-  function compressImage(file, maxSize, quality, callback){
-    var reader = new FileReader();
-    reader.onload = function(e){
-      var img = new Image();
-      img.onload = function(){
-        var canvas = document.createElement('canvas');
-        var w=img.width, h=img.height;
-        var scale = Math.min(1, maxSize / Math.max(w,h));
-        canvas.width = Math.round(w*scale); canvas.height = Math.round(h*scale);
-        var ctx = canvas.getContext('2d'); ctx.drawImage(img,0,0,canvas.width,canvas.height);
-        callback(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+
+  function toggleAddShoe() {
+    const el = document.getElementById("addShoeBox");
+    el.style.display = (el.style.display === "none" || el.style.display === "") ? "block" : "none";
   }
-  function handlePP(input){
-    if(!input.files||!input.files[0]) return;
-    compressImage(input.files[0], 150, 0.5, function(base64){
+
+  function renderAvatarBig(user) {
+    const el = document.getElementById("avatarBig");
+    if (!el) return;
+    if (user && user.photo) {
+      el.innerHTML = '<img src="' + escapeHtml(user.photo) + '" alt="' + escapeHtml(user.name || user.username || "Avatar") + '">';
+    } else {
+      const initial = ((user && (user.username || user.name)) || "U").charAt(0).toUpperCase();
+      el.textContent = initial;
+    }
+  }
+
+  function handlePP(input) {
+    if (!input.files || !input.files[0]) return;
+    compressImageFile(input.files[0], 300, 0.7, function (base64) {
       tempPPBase64 = base64;
-      var img=document.getElementById('previewPP'); img.src=base64; img.style.display='block';
-      document.getElementById('ppSize').textContent = 'Ukuran terkompres: ' + Math.round(base64.length/1024) + ' KB - siap disimpan';
-      document.getElementById('avatarBig').innerHTML = '<img src="' + base64 + '">';
+      const img = document.getElementById("previewPP");
+      img.src = base64;
+      img.style.display = "block";
+      document.getElementById("ppSize").textContent = "Ukuran terkompres: " + Math.round(base64.length / 1024) + " KB - siap diupload";
+      document.getElementById("avatarBig").innerHTML = '<img src="' + escapeHtml(base64) + '" alt="Preview">';
     });
   }
-  function handleShoePhoto(input){
-    if(!input.files||!input.files[0]) return;
-    compressImage(input.files[0], 300, 0.4, function(base64){
+
+  function handleShoePhoto(input) {
+    if (!input.files || !input.files[0]) return;
+    compressImageFile(input.files[0], 800, 0.72, function (base64) {
       tempShoeBase64 = base64;
-      document.getElementById('previewShoe').style.display='block';
-      document.getElementById('previewShoeImg').src = base64;
+      document.getElementById("previewShoe").style.display = "block";
+      document.getElementById("previewShoeImg").src = base64;
     });
   }
-  function saveProfile(){
-    var data = { user_id: currentUser.user_id, name: document.getElementById('editName').value.trim(), phone: document.getElementById('editPhone').value.trim(), city: document.getElementById('editCity').value.trim() };
-    if(!data.name){ alert('Isi nama dulu'); return; }
-    google.script.run.withSuccessHandler(function(res){
-      if(res.success){
-        currentUser.name=data.name; currentUser.phone=data.phone; currentUser.city=data.city;
-        if(tempPPBase64){
-          try { localStorage.setItem('profilePhoto_' + currentUser.user_id, tempPPBase64); } catch(e) {}
-          currentUser.photo = tempPPBase64;
+
+  async function saveProfile() {
+    const name = document.getElementById("editName").value.trim();
+    const phone = document.getElementById("editPhone").value.trim();
+    const city = document.getElementById("editCity").value.trim();
+    if (!name) {
+      alert("Isi nama dulu");
+      return;
+    }
+
+    const btn = document.getElementById("btnSaveProfile");
+    btn.disabled = true;
+
+    try {
+      const res = await callApi("updateProfile", {
+        user_id: currentUser.user_id,
+        name,
+        phone,
+        city,
+        photoBase64: tempPPBase64 || ""
+      });
+
+      if (res.success) {
+        currentUser.name = name;
+        currentUser.phone = phone;
+        currentUser.city = city;
+        if (res.photo) {
+          currentUser.photo = res.photo;
         }
-        localStorage.setItem('removerUser', JSON.stringify(currentUser));
-        document.getElementById('dashName').textContent=data.name;
-        document.getElementById('dashMeta').textContent=currentUser.email+' - '+data.phone+' - '+data.city;
-        var m=document.getElementById('editMsg'); m.style.display='block'; m.textContent='Berhasil disimpan! Foto disimpan di HP kamu.';
-        setTimeout(function(){ document.getElementById('editBox').style.display='none'; }, 800);
-      } else alert(res.message);
-    }).withFailureHandler(function(err){ alert('Gagal simpan: '+err); }).updateProfile(data);
-  }
-  function saveShoe(){
-    var model=document.getElementById('newModel').value.trim();
-    if(!model){ alert('Isi model sepatu dulu'); return; }
-    var data={ user_id:currentUser.user_id, username:currentUser.username, model:model, jenis:document.getElementById('newJenis').value, material:document.getElementById('newMaterial').value, warna:document.getElementById('newWarna').value.trim(), notes:document.getElementById('newNotes').value.trim(), photo_url: '' };
-    var photoToSave = tempShoeBase64 || '';
-    google.script.run.withSuccessHandler(function(res){
-      if(res.success){
-        try {
-          var savedPhotos = JSON.parse(localStorage.getItem('shoePhotos') || '{}');
-          if(photoToSave) savedPhotos[res.shoe_id] = photoToSave;
-          localStorage.setItem('shoePhotos', JSON.stringify(savedPhotos));
-        } catch(e) { try { localStorage.removeItem('shoePhotos'); } catch(e2) {} }
-        alert('Sepatu berhasil ditambahkan');
-        document.getElementById('addShoeBox').style.display='none';
-        document.getElementById('newModel').value='';
-        document.getElementById('newWarna').value='';
-        document.getElementById('newNotes').value='';
-        tempShoeBase64='';
-        loadDashboard();
-      } else { alert(res.message); }
-    }).withFailureHandler(function(err){
-      alert('Gagal tambah sepatu: ' + err + '\nCoba tanpa foto dulu.');
-    }).addShoeOnly(data);
-  }
-  function getTier(total){ if(total>=6) return {name:'Keluarga Remove',desc:'6x+ treatment - Keluarga besar Remove'}; if(total>=3) return {name:'Loyal Geng',desc:'3x+ treatment - Terima kasih sudah loyal'}; return {name:'Remove Geng',desc:'Member baru Remove Laboratory'}; }
-  function loadDashboard(){
-    document.getElementById('listSepatu').innerHTML='Memuat...';
-    google.script.run.withSuccessHandler(function(data){
-      if(!data.success){ document.getElementById('listSepatu').innerHTML='<p style="color:#c00">Gagal load: '+data.message+'</p>'; return; }
-      dashboardShoes=data.shoes||[]; dashboardTreatments=data.treatments||[];
-      document.getElementById('statSepatu').textContent=data.totalSepatu;
-      document.getElementById('statTreatment').textContent=data.totalTreatment;
-      var tier=getTier(data.totalTreatment); document.getElementById('tierName').textContent=tier.name; document.getElementById('tierDesc').textContent=tier.desc;
-      var shoeEl=document.getElementById('listSepatu');
-      if(!dashboardShoes.length){ shoeEl.innerHTML='<p style="font-size:13px;color:#777">Belum ada sepatu. Klik + Tambah Sepatu di atas.</p>'; }
-      else {
-        var savedPhotos = {};
-        try { savedPhotos = JSON.parse(localStorage.getItem('shoePhotos') || '{}'); } catch(e) {}
-        var html='';
-        for(var i=0;i<dashboardShoes.length;i++){
-          var s=dashboardShoes[i]; var last='-'; var count=s.treatment_count||0;
-          for(var k=0;k<dashboardTreatments.length;k++){ if(dashboardTreatments[k].shoe_id===s.shoe_id){ last=dashboardTreatments[k].date||dashboardTreatments[k].recorded_at||'-'; break; } }
-          var photoUrl = savedPhotos[s.shoe_id] || '';
-          var photoHtml = photoUrl ? '<img src="'+photoUrl+'">' : '👟';
-          html+='<div class="shoe-card"><div class="shoe-photo">'+photoHtml+'</div><div class="shoe-info"><b>'+s.model+'</b><br><span>ID: '+s.shoe_id+'</span><div class="shoe-meta">';
-          if(s.jenis) html+='<span class="pill">'+s.jenis+'</span>';
-          if(s.material) html+='<span class="pill">'+s.material+'</span>';
-          if(s.warna) html+='<span class="pill">'+s.warna+'</span>';
-          html+='<span class="pill black">Treatment: '+count+'x</span><span class="pill">Terakhir: '+last+'</span></div>';
-          if(s.notes) html+='<p style="font-size:13px;color:#555;margin-top:8px">'+s.notes+'</p>';
-          html+='</div><div><button type="button" class="small-btn" onclick="orderLagiByIndex('+i+')">Order Lagi</button></div></div>';
-        }
-        shoeEl.innerHTML=html;
+        setCurrentUser(currentUser);
+        tempPPBase64 = "";
+        renderAvatarBig(currentUser);
+        document.getElementById("dashName").textContent = name;
+        document.getElementById("dashMeta").textContent = (currentUser.email || "") + " - " + phone + " - " + city;
+
+        const m = document.getElementById("editMsg");
+        m.style.display = "block";
+        m.textContent = "Berhasil disimpan!";
+        setTimeout(function () {
+          m.style.display = "none";
+          document.getElementById("editBox").style.display = "none";
+        }, 800);
+      } else {
+        alert(res.message || "Gagal menyimpan profil");
       }
-    }).withFailureHandler(function(err){ document.getElementById('listSepatu').innerHTML='<p style="color:#c00">Error load: '+err+'</p>'; }).getDashboardData(currentUser.user_id);
+    } catch (err) {
+      alert("Gagal simpan: " + err.message);
+    } finally {
+      btn.disabled = false;
+    }
   }
-  function orderLagiByIndex(idx){
-    var s=dashboardShoes[idx]; if(!s) return;
-    var pesan='Halo Remove Laboratory! Saya mau Order Lagi.\n\nSepatu: '+s.model+' ('+(s.jenis||'')+' - '+s.material+' - '+(s.warna||'')+')\nUsername IG: @'+currentUser.username+' (https://www.instagram.com/'+currentUser.username+')';
-    window.open('https://wa.me/6288219502862?text='+encodeURIComponent(pesan),'_blank');
+
+  async function saveShoe() {
+    const model = document.getElementById("newModel").value.trim();
+    if (!model) {
+      alert("Isi model sepatu dulu");
+      return;
+    }
+
+    const btn = document.getElementById("btnSaveShoe");
+    btn.disabled = true;
+
+    try {
+      const res = await callApi("addShoe", {
+        user_id: currentUser.user_id,
+        username: currentUser.username,
+        model,
+        jenis: document.getElementById("newJenis").value,
+        material: document.getElementById("newMaterial").value,
+        warna: document.getElementById("newWarna").value.trim(),
+        notes: document.getElementById("newNotes").value.trim(),
+        photoBase64: tempShoeBase64 || ""
+      });
+
+      if (res.success) {
+        alert("Sepatu berhasil ditambahkan");
+        document.getElementById("addShoeBox").style.display = "none";
+        document.getElementById("newModel").value = "";
+        document.getElementById("newWarna").value = "";
+        document.getElementById("newNotes").value = "";
+        document.getElementById("inputShoePhoto").value = "";
+        document.getElementById("previewShoe").style.display = "none";
+        tempShoeBase64 = "";
+        loadDashboard();
+      } else {
+        alert(res.message || "Gagal tambah sepatu");
+      }
+    } catch (err) {
+      alert("Gagal tambah sepatu: " + err.message);
+    } finally {
+      btn.disabled = false;
+    }
   }
-  window.onload = function(){
-    if(!currentUser){ document.getElementById('needLogin').style.display='block'; return; }
-    document.getElementById('dashboardContent').style.display='block';
-    var savedPP = '';
-    try { savedPP = localStorage.getItem('profilePhoto_' + currentUser.user_id) || currentUser.photo || ''; } catch(e) {}
-    if(savedPP){ document.getElementById('avatarBig').innerHTML='<img src="'+savedPP+'">'; document.getElementById('previewPP').src=savedPP; document.getElementById('previewPP').style.display='block'; }
-    else { document.getElementById('avatarBig').textContent = currentUser.username ? currentUser.username.charAt(0).toUpperCase() : 'U'; }
-    document.getElementById('dashName').textContent=currentUser.name;
-    var dashU = document.getElementById('dashUsername');
-    dashU.textContent = '@' + currentUser.username;
-    dashU.href = 'https://www.instagram.com/' + currentUser.username;
-    document.getElementById('dashMeta').textContent=currentUser.email+' - '+(currentUser.phone||'')+' - '+(currentUser.city||'');
-    document.getElementById('editName').value=currentUser.name;
-    document.getElementById('editPhone').value=currentUser.phone||'';
-    document.getElementById('editCity').value=currentUser.city||'';
-    document.getElementById('editUsernameIG').value='@'+currentUser.username;
+
+  function getTier(total) {
+    if (total >= 6) return { name: "Keluarga Remove", desc: "6x+ treatment - Keluarga besar Remove" };
+    if (total >= 3) return { name: "Loyal Geng", desc: "3x+ treatment - Terima kasih sudah loyal" };
+    return { name: "Remove Geng", desc: "Member baru Remove Laboratory" };
+  }
+
+  async function loadDashboard() {
+    const shoeEl = document.getElementById("listSepatu");
+    shoeEl.innerHTML = "Memuat...";
+
+    try {
+      const data = await callApi("getDashboard", { user_id: currentUser.user_id });
+      if (!data.success) {
+        shoeEl.innerHTML = '<p style="color:#c00">Gagal load: ' + escapeHtml(data.message || "Error") + "</p>";
+        return;
+      }
+
+      dashboardShoes = data.shoes || [];
+      dashboardTreatments = data.treatments || [];
+
+      document.getElementById("statSepatu").textContent = data.totalSepatu ?? dashboardShoes.length;
+      document.getElementById("statTreatment").textContent = data.totalTreatment ?? dashboardTreatments.length;
+
+      const tier = getTier(data.totalTreatment ?? dashboardTreatments.length);
+      document.getElementById("tierName").textContent = tier.name;
+      document.getElementById("tierDesc").textContent = tier.desc;
+
+      if (!dashboardShoes.length) {
+        shoeEl.innerHTML = '<p style="font-size:13px;color:#777">Belum ada sepatu. Klik + Tambah Sepatu di atas.</p>';
+        return;
+      }
+
+      let html = "";
+      for (let i = 0; i < dashboardShoes.length; i++) {
+        const s = dashboardShoes[i];
+        let last = "-";
+        const count = Number(s.treatment_count || 0);
+
+        for (let k = 0; k < dashboardTreatments.length; k++) {
+          if (String(dashboardTreatments[k].shoe_id) === String(s.shoe_id)) {
+            last = dashboardTreatments[k].date || dashboardTreatments[k].recorded_at || "-";
+            break;
+          }
+        }
+
+        const photoHtml = s.photo_url
+          ? '<img src="' + escapeHtml(s.photo_url) + '" alt="' + escapeHtml(s.model) + '">'
+          : "👟";
+
+        html +=
+          '<div class="shoe-card">' +
+            '<div class="shoe-photo">' + photoHtml + "</div>" +
+            '<div class="shoe-info">' +
+              "<b>" + escapeHtml(s.model) + "</b><br>" +
+              "<span>ID: " + escapeHtml(s.shoe_id) + "</span>" +
+              '<div class="shoe-meta">';
+        if (s.jenis) html += '<span class="pill">' + escapeHtml(s.jenis) + "</span>";
+        if (s.material) html += '<span class="pill">' + escapeHtml(s.material) + "</span>";
+        if (s.warna) html += '<span class="pill">' + escapeHtml(s.warna) + "</span>";
+        html +=
+          '<span class="pill black">Treatment: ' + escapeHtml(count) + "x</span>" +
+          '<span class="pill">Terakhir: ' + escapeHtml(last) + "</span>" +
+          "</div>";
+        if (s.notes) {
+          html += '<p style="font-size:13px;color:#555;margin-top:8px">' + escapeHtml(s.notes) + "</p>";
+        }
+        html +=
+            "</div>" +
+            '<div><button type="button" class="small-btn" onclick="orderLagiByIndex(' + i + ')">Order Lagi</button></div>' +
+          "</div>";
+      }
+      shoeEl.innerHTML = html;
+    } catch (err) {
+      shoeEl.innerHTML = '<p style="color:#c00">Error load: ' + escapeHtml(err.message) + "</p>";
+    }
+  }
+
+  function orderLagiByIndex(idx) {
+    const s = dashboardShoes[idx];
+    if (!s) return;
+    const cleanU = String(currentUser.username || "").replace(/^@+/, "");
+    const pesan =
+      "Halo Remove Laboratory! Saya mau Order Lagi.\n\n" +
+      "Sepatu: " + s.model + " (" + (s.jenis || "") + " - " + (s.material || "") + " - " + (s.warna || "") + ")\n" +
+      "Username IG: @" + cleanU + " (https://www.instagram.com/" + cleanU + ")";
+    window.open("https://wa.me/" + WA_ADMIN + "?text=" + encodeURIComponent(pesan), "_blank", "noopener,noreferrer");
+  }
+
+  (function initDashboard() {
+    if (!currentUser || !currentUser.user_id) {
+      document.getElementById("needLogin").style.display = "block";
+      return;
+    }
+
+    document.getElementById("dashboardContent").style.display = "block";
+    renderAvatarBig(currentUser);
+
+    if (currentUser.photo) {
+      document.getElementById("previewPP").src = currentUser.photo;
+      document.getElementById("previewPP").style.display = "block";
+    }
+
+    const cleanUsername = String(currentUser.username || "").replace(/^@+/, "");
+    document.getElementById("dashName").textContent = currentUser.name || cleanUsername || "-";
+    const dashU = document.getElementById("dashUsername");
+    dashU.textContent = "@" + cleanUsername;
+    dashU.href = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
+    document.getElementById("dashMeta").textContent =
+      (currentUser.email || "") + " - " + (currentUser.phone || "") + " - " + (currentUser.city || "");
+
+    document.getElementById("editName").value = currentUser.name || "";
+    document.getElementById("editPhone").value = currentUser.phone || "";
+    document.getElementById("editCity").value = currentUser.city || "";
+    document.getElementById("editUsernameIG").value = "@" + cleanUsername;
+
     loadDashboard();
-  };
+  })();
 </script>
 </body>
 </html>

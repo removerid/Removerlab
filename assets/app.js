@@ -1,4 +1,4 @@
-const API_URL = "https://script.google.com/macros/s/AKfycby_nIzDxVYYMLimKFCSjW9a60Yvbk3rWyKNG2VRUm7C26a2X2r0N0dxHkg-CFN0Eo0Qlg/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycby-aF75JOuuU_KH5ulUGp8MyO4w6bBh-UCTqUzyJ3q_AGfX29hSkgfLxiRhE-m_wOsOcA/exec";
 const WA_ADMIN = "6288219502862";
 const USER_STORAGE_KEY = "removerUser";
 const LOGO_LOCAL_PATH = "assets/logo-putih-no-background.webp";

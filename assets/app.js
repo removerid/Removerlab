@@ -1,237 +1,188 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Masuk / Daftar - Remove Laboratory</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,Arial,sans-serif}
-  body{background:#0a0a0a;color:#fff;min-height:100vh}
-  a{color:inherit;text-decoration:none}
-  .container{max-width:1100px;margin:auto;padding:0 20px}
-  header{background:#0a0a0a;border-bottom:1px solid #222;position:sticky;top:0;z-index:10}
-  .nav{display:flex;align-items:center;justify-content:space-between;height:84px}
-  .logo-img{height:68px;width:auto;display:block;object-fit:contain}
-  .logo-fallback{font-size:20px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
-  .btn{background:#fff;color:#000;padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid #fff;cursor:pointer;display:inline-block;text-align:center}
-  .btn-black{background:#000;color:#fff;border:1px solid #000}
-  .login-wrap{max-width:480px;margin:40px auto 60px;padding:0 20px}
-  .login-card{background:#fff;color:#000;border-radius:24px;padding:28px}
-  .login-card h1{font-size:28px;letter-spacing:-1px;margin-bottom:6px}
-  .login-card p{font-size:13px;color:#777;line-height:1.5;margin-bottom:20px}
-  .tabs{display:flex;background:#f4f4f4;border-radius:100px;padding:4px;margin-bottom:22px}
-  .tab{flex:1;padding:11px;border-radius:100px;border:0;background:transparent;font-weight:800;cursor:pointer;font-size:14px}
-  .tab.active{background:#000;color:#fff}
-  label{font-size:12px;font-weight:700;display:block;margin-bottom:6px}
-  input{width:100%;padding:13px 14px;border:1px solid #ddd;border-radius:12px;margin-bottom:12px;font-size:14px;outline:none;background:#fff}
-  input:focus{border-color:#000}
-  .hint{font-size:11px;color:#888;margin:-8px 0 12px}
-  .hint a{color:#000;font-weight:700;text-decoration:underline}
-  .success{background:#000;color:#fff;padding:12px;border-radius:12px;font-size:13px;display:none;margin-bottom:12px;line-height:1.5}
-  .error{background:#ffe8e8;color:#a00;padding:12px;border-radius:12px;font-size:13px;display:none;margin-bottom:12px;line-height:1.5}
-  .divider{text-align:center;font-size:12px;color:#999;margin:16px 0}
-  .back{font-size:13px;color:#aaa;text-align:center;display:block;margin-top:18px;text-decoration:underline;cursor:pointer}
-  footer{border-top:1px solid #222;padding:24px 0;font-size:13px;color:#aaa}
-  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-  @media(max-width:700px){.logo-img{height:54px}.nav{height:76px}}
-</style>
-</head>
-<body>
-<header>
-  <div class="container nav">
-    <a href="index.html" style="display:flex;align-items:center">
-      <img id="mainLogo" src="assets/logo-putih-no-background.webp" class="logo-img" alt="Remove Laboratory">
-      <div id="logoText" class="logo-fallback">Remove •<br><span style="font-size:11px;letter-spacing:3px">LABORATORY</span></div>
-    </a>
-    <a href="index.html" class="btn">← Kembali ke Beranda</a>
-  </div>
-</header>
+const API_URL = "https://script.google.com/macros/s/AKfycby-aF75JOuuU_KH5ulUGp8MyO4w6bBh-UCTqUzyJ3q_AGfX29hSkgfLxiRhE-m_wOsOcA/exec";
+const WA_ADMIN = "6288219502862";
+const USER_STORAGE_KEY = "removerUser";
+const LOGO_LOCAL_PATH = "assets/logo-putih-no-background.webp";
 
-<div class="login-wrap">
-  <div class="login-card">
-    <h1 id="title">Selamat Datang 👋</h1>
-    <p id="subtitle">Masuk untuk lihat sepatu kamu dan history treatment di Remove Laboratory.</p>
-    <div class="tabs">
-      <button type="button" class="tab active" id="tabLogin" onclick="switchTab('login')">Masuk</button>
-      <button type="button" class="tab" id="tabRegister" onclick="switchTab('register')">Daftar</button>
-    </div>
-    <div id="msgSuccess" class="success"></div>
-    <div id="msgError" class="error"></div>
-
-    <div id="formLogin">
-      <label>Email</label>
-      <input id="loginEmail" type="email" placeholder="andi@email.com">
-      <label>Password</label>
-      <input id="loginPass" type="password" placeholder="Password kamu">
-      <button type="button" id="btnLoginSubmit" class="btn btn-black" style="width:100%;padding:14px" onclick="doLogin()">Masuk →</button>
-      <div class="divider">Belum punya akun?</div>
-      <button type="button" class="btn" style="width:100%;background:#f4f4f4;border:1px solid #ddd" onclick="switchTab('register')">Buat Akun Baru</button>
-    </div>
-
-    <div id="formRegister" style="display:none">
-      <label>Username IG Kamu</label>
-      <input id="regUsername" placeholder="contoh: andi.lombok" oninput="previewIG()">
-      <div class="hint">Nanti profil kamu akan terhubung ke: <a href="https://www.instagram.com/" id="igPreviewLink" target="_blank" rel="noopener noreferrer">instagram.com/</a></div>
-      <label>Nama Lengkap</label>
-      <input id="regName" placeholder="Andi">
-      <label>Email</label>
-      <input id="regEmail" type="email" placeholder="andi@email.com">
-      <label>No WA / Phone</label>
-      <input id="regPhone" placeholder="088219502862">
-      <label>Kota / City</label>
-      <input id="regCity" placeholder="Mataram">
-      <label>Password</label>
-      <input id="regPass" type="password" placeholder="Minimal 6 karakter">
-      <button type="button" id="btnRegSubmit" class="btn btn-black" style="width:100%;padding:14px" onclick="doRegister()">Daftar Akun →</button>
-      <div class="divider">Sudah punya akun?</div>
-      <button type="button" class="btn" style="width:100%;background:#f4f4f4;border:1px solid #ddd" onclick="switchTab('login')">Masuk Aja</button>
-    </div>
-
-    <a class="back" href="index.html">← Kembali ke Beranda tanpa login</a>
-  </div>
-  <p style="text-align:center;font-size:12px;color:#777;margin-top:16px;line-height:1.5">Username yang kamu isi adalah username Instagram kamu,<br>biar admin bisa langsung cek IG kamu.<br>Butuh bantuan? WA <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">088219502862</a> • IG <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700;text-decoration:underline">@removerlab</a></p>
-</div>
-
-<footer>
-  <div class="container foot">
-    <div><b style="color:#fff">Remove • LABORATORY</b><br>Cuci & perawatan sepatu - Mataram, Lombok</div>
-    <div>WA: <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">088219502862</a> • IG: <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700;text-decoration:underline">@removerlab</a></div>
-  </div>
-</footer>
-
-<script src="assets/app.js"></script>
-<script>
-  initLogo();
-  let mode = "login";
-
-  function previewIG() {
-    const clean = document.getElementById("regUsername").value.trim().replace(/^@+/, "").replace(/\s+/g, "").toLowerCase();
-    const link = document.getElementById("igPreviewLink");
-    link.textContent = "instagram.com/" + clean;
-    link.href = clean ? "https://www.instagram.com/" + encodeURIComponent(clean) : "https://www.instagram.com/";
+function getCurrentUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "null");
+  } catch (e) {
+    return null;
   }
+}
 
-  function switchTab(m) {
-    mode = m;
-    document.getElementById("tabLogin").classList.toggle("active", m === "login");
-    document.getElementById("tabRegister").classList.toggle("active", m === "register");
-    document.getElementById("formLogin").style.display = m === "login" ? "block" : "none";
-    document.getElementById("formRegister").style.display = m === "register" ? "block" : "none";
-    document.getElementById("title").textContent = m === "login" ? "Selamat Datang 👋" : "Buat Akun Baru";
-    document.getElementById("subtitle").textContent = m === "login"
-      ? "Masuk untuk lihat sepatu kamu dan history treatment di Remove Laboratory."
-      : "Isi Username IG kamu, biar langsung terhubung ke Instagram kamu.";
-    hideMsg();
+function setCurrentUser(userObj) {
+  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userObj));
+}
+
+function clearCurrentUser() {
+  localStorage.removeItem(USER_STORAGE_KEY);
+}
+
+function goHome() {
+  window.location.href = "index.html";
+}
+
+function goLogin() {
+  window.location.href = "login.html";
+}
+
+function goDashboard() {
+  window.location.href = "dashboard.html";
+}
+
+function doLogout(redirectToHome = true) {
+  clearCurrentUser();
+  if (redirectToHome) {
+    goHome();
+  } else {
+    window.location.reload();
   }
+}
 
-  function showSuccess(txt) {
-    const el = document.getElementById("msgSuccess");
-    el.style.display = "block";
-    el.textContent = txt;
-    document.getElementById("msgError").style.display = "none";
-  }
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
-  function showError(txt) {
-    const el = document.getElementById("msgError");
-    el.style.display = "block";
-    el.textContent = txt;
-    document.getElementById("msgSuccess").style.display = "none";
-  }
+function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
+  const img = document.getElementById(imgId);
+  const fallback = document.getElementById(fallbackId);
+  if (!img) return;
 
-  function hideMsg() {
-    document.getElementById("msgSuccess").style.display = "none";
-    document.getElementById("msgError").style.display = "none";
-  }
+  img.src = LOGO_LOCAL_PATH;
+  img.onerror = function () {
+    img.style.display = "none";
+    if (fallback) fallback.style.display = "block";
+  };
+}
 
-  async function doLogin() {
-    const email = document.getElementById("loginEmail").value.trim();
-    const pass = document.getElementById("loginPass").value;
-    if (!email || !pass) return showError("Isi email dan password dulu ya");
+function compressImageFile(file, maxSize, quality, callback) {
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const img = new Image();
+    img.onload = function () {
+      const canvas = document.createElement("canvas");
+      let w = img.width;
+      let h = img.height;
+      const scale = Math.min(1, maxSize / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
 
-    const btn = document.getElementById("btnLoginSubmit");
-    btn.disabled = true;
-    showSuccess("Sedang masuk...");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
 
-    try {
-      const res = await callApi("login", { email, password: pass });
-      if (res.success) {
-        setCurrentUser(res);
-        showSuccess("Login berhasil! Halo " + (res.name || res.username));
-        setTimeout(goDashboard, 700);
-      } else {
-        showError(res.message || "Gagal login");
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function callApiGet(params = {}) {
+  return new Promise((resolve, reject) => {
+    const cbName = "rl_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    const url = new URL(API_URL);
+
+    Object.keys(params).forEach((k) => {
+      if (params[k] !== undefined && params[k] !== null && params[k] !== "") {
+        url.searchParams.set(k, params[k]);
       }
-    } catch (err) {
-      showError("Error koneksi: " + err.message);
-    } finally {
-      btn.disabled = false;
-    }
-  }
+    });
+    url.searchParams.set("callback", cbName);
 
-  async function doRegister() {
-    const payload = {
-      username: document.getElementById("regUsername").value.trim(),
-      name: document.getElementById("regName").value.trim(),
-      email: document.getElementById("regEmail").value.trim(),
-      phone: document.getElementById("regPhone").value.trim(),
-      city: document.getElementById("regCity").value.trim(),
-      password: document.getElementById("regPass").value
+    const script = document.createElement("script");
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error("Timeout koneksi ke server"));
+    }, 15000);
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[cbName] = function (data) {
+      cleanup();
+      resolve(data);
     };
 
-    if (!payload.username || !payload.email || !payload.password) {
-      return showError("Isi Username IG, email, password dulu ya");
-    }
-    if (payload.password.length < 6) {
-      return showError("Password minimal 6 karakter");
-    }
+    script.onerror = function () {
+      cleanup();
+      reject(new Error("Gagal memuat respons API"));
+    };
 
-    const btn = document.getElementById("btnRegSubmit");
-    btn.disabled = true;
-    showSuccess("Sedang mendaftarkan akun...");
+    script.src = url.toString();
+    document.body.appendChild(script);
+  });
+}
 
-    try {
-      const res = await callApi("register", payload);
-      if (res.success && res.user_id) {
-        setCurrentUser(res);
-        showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
-        setTimeout(goDashboard, 700);
-      } else if (res.success) {
-        const verified = await callApiGet({
-          action: "checkUser",
-          email: payload.email,
-          username: payload.username
-        });
-        if (verified && verified.success && verified.user_id) {
-          setCurrentUser(verified);
-          showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
-          setTimeout(goDashboard, 700);
-        } else {
-          showSuccess("Berhasil daftar! Silahkan masuk.");
-          switchTab("login");
-          document.getElementById("loginEmail").value = payload.email;
-        }
-      } else {
-        showError(res.message || "Gagal mendaftar");
-      }
-    } catch (err) {
-      showError("Error koneksi: " + err.message);
-    } finally {
-      btn.disabled = false;
-    }
+async function callApi(action, payload = {}) {
+  if (action === "login") {
+    return await callApiGet({
+      action: "login",
+      email: payload.email || "",
+      password: payload.password || ""
+    });
   }
 
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") {
-      if (mode === "login") doLogin();
-      else doRegister();
-    }
+  if (action === "getDashboard") {
+    return await callApiGet({
+      action: "getDashboard",
+      user_id: payload.user_id || ""
+    });
+  }
+
+  await fetch(API_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, payload })
   });
 
-  const existingUser = getCurrentUser();
-  if (existingUser && existingUser.user_id) {
-    showSuccess("Kamu sudah login sebagai @" + existingUser.username + ", mengalihkan...");
-    setTimeout(goDashboard, 600);
+  if (action === "register") {
+    await sleep(1500);
+    const check = await callApiGet({
+      action: "checkUser",
+      email: payload.email || "",
+      username: payload.username || ""
+    });
+    if (check && check.success) {
+      return check;
+    }
+    return {
+      success: false,
+      message: "Pendaftaran belum tercatat atau email/username IG sudah dipakai."
+    };
   }
-</script>
-</body>
-</html>
+
+  if (action === "updateProfile" || action === "addShoe") {
+    await sleep(2200);
+    if (payload.user_id) {
+      const dash = await callApiGet({
+        action: "getDashboard",
+        user_id: payload.user_id
+      });
+      if (dash && dash.success) {
+        return {
+          success: true,
+          photo: dash.user ? dash.user.photo : "",
+          dashboard: dash
+        };
+      }
+    }
+    return { success: true };
+  }
+
+  return { success: true };
+}

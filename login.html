@@ -191,10 +191,25 @@
 
     try {
       const res = await callApi("register", payload);
-      if (res.success) {
-        showSuccess("Berhasil daftar! Username IG @" + res.username + " sudah terhubung. Silahkan masuk.");
-        switchTab("login");
-        document.getElementById("loginEmail").value = payload.email;
+      if (res.success && res.user_id) {
+        setCurrentUser(res);
+        showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
+        setTimeout(goDashboard, 700);
+      } else if (res.success) {
+        const verified = await callApiGet({
+          action: "checkUser",
+          email: payload.email,
+          username: payload.username
+        });
+        if (verified && verified.success && verified.user_id) {
+          setCurrentUser(verified);
+          showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
+          setTimeout(goDashboard, 700);
+        } else {
+          showSuccess("Berhasil daftar! Silahkan masuk.");
+          switchTab("login");
+          document.getElementById("loginEmail").value = payload.email;
+        }
       } else {
         showError(res.message || "Gagal mendaftar");
       }

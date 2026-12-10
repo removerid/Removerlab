@@ -3,72 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Remove Laboratory - Cuci & Perawatan Sepatu Mataram</title>
+<title>Remove Laboratory - Cuci & Perawatan Sepatu</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,Arial,sans-serif}
-  body{background:#0a0a0a;color:#fff;line-height:1.5}
+  :root{--black:#0a0a0a;--white:#ffffff;--grey:#f4f4f4;--line:#e5e5e5;--muted:#777}
+  body{background:var(--white);color:var(--black)}
   a{color:inherit;text-decoration:none}
   .container{max-width:1100px;margin:auto;padding:0 20px}
-  header{background:#0a0a0a;border-bottom:1px solid #222;position:sticky;top:0;z-index:20}
-  .nav{display:flex;align-items:center;justify-content:space-between;height:84px;gap:12px}
+  header{background:var(--black);color:var(--white);position:sticky;top:0;z-index:20;border-bottom:1px solid #222}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:84px}
   .logo-img{height:68px;width:auto;display:block;object-fit:contain}
   .logo-fallback{font-size:20px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
-  .nav-right{display:flex;align-items:center;gap:10px}
-  .btn{background:#fff;color:#000;padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid #fff;cursor:pointer;display:inline-block;text-align:center}
-  .btn-outline{background:transparent;color:#fff;border:1px solid #444}
-  .btn-outline:hover{border-color:#fff}
-  .btn-black{background:#000;color:#fff;border:1px solid #000}
-
-  .hero{padding:56px 0 44px;border-bottom:1px solid #1e1e1e}
-  .hero-grid{display:grid;grid-template-columns:1.15fr 0.85fr;gap:28px;align-items:center}
-  .geng-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
-  .geng-pill{background:#fff;color:#000;padding:9px 16px;border-radius:100px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
-  .geng-pill.dark{background:#161616;color:#fff;border:1px solid #303030}
-  .hero h1{font-size:48px;line-height:1.08;letter-spacing:-1.5px;margin-bottom:16px}
-  .hero p{color:#b3b3b3;font-size:15px;margin-bottom:24px;max-width:540px}
-  .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
-
-  .promo-card{background:#fff;color:#000;border-radius:24px;padding:26px}
-  .promo-tag{display:inline-block;background:#000;color:#fff;font-size:11px;font-weight:800;padding:5px 12px;border-radius:100px;margin-bottom:12px;letter-spacing:1px}
-  .promo-card h2{font-size:26px;letter-spacing:-0.8px;margin-bottom:6px}
-  .promo-price{font-size:34px;font-weight:900;letter-spacing:-1px;margin:10px 0 14px}
-  .promo-list{list-style:none;font-size:13px;color:#333;margin-bottom:20px}
-  .promo-list li{padding:5px 0;border-bottom:1px solid #f0f0f0}
-
-  .section-white{background:#fff;color:#000;padding:64px 0}
-  .sec-head{margin-bottom:28px}
-  .sec-kicker{font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#777;margin-bottom:6px}
-  .sec-title{font-size:30px;letter-spacing:-1px}
-  .price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
-  .price-card{background:#fafafa;border:1px solid #e6e6e6;border-radius:20px;padding:22px;display:flex;flex-direction:column;justify-content:space-between}
-  .price-card h3{font-size:19px;margin-bottom:6px}
-  .price-val{font-size:24px;font-weight:900;margin:10px 0}
-  .price-desc{font-size:13px;color:#666;margin-bottom:18px}
-
-  .section-dark{background:#0a0a0a;color:#fff;padding:64px 0;border-top:1px solid #1e1e1e}
-  .steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-  .step-card{background:#141414;border:1px solid #262626;border-radius:20px;padding:20px}
-  .step-num{font-size:12px;font-weight:800;color:#aaa;margin-bottom:8px;letter-spacing:1.5px}
-  .step-card h3{font-size:17px;margin-bottom:6px}
-  .step-card p{font-size:13px;color:#b3b3b3}
-
-  .masuk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
-  .masuk-card{background:#fff;border:1px solid #e6e6e6;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
-  .masuk-img-wrap{aspect-ratio:1/1;background:#f4f4f4;overflow:hidden}
-  .masuk-img-wrap img{width:100%;height:100%;object-fit:cover;display:block}
-  .masuk-body{padding:14px}
-  .masuk-title{font-weight:800;font-size:14px;color:#000;margin-bottom:4px}
-  .masuk-sub{font-size:12px;color:#666}
-  .masuk-empty{background:#f6f6f6;border-radius:18px;padding:24px;text-align:center;color:#777;font-size:13px;grid-column:1/-1}
-
-  footer{border-top:1px solid #222;padding:26px 0;font-size:13px;color:#aaa}
-  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-
+  .nav-links{display:flex;gap:28px;font-size:14px;font-weight:600}
+  .btn{background:var(--white);color:var(--black);padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid var(--white);cursor:pointer;display:inline-block;text-align:center}
+  .btn-outline{background:rgba(0,0,0,.4);color:var(--white);border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(4px)}
+  .avatar{width:46px;height:46px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;cursor:pointer;border:2px solid #fff;overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .avatar-wrap{position:relative}
+  .dropdown{position:absolute;top:56px;right:0;background:#fff;color:#000;border-radius:14px;padding:8px;width:240px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none;z-index:30}
+  .dropdown.open{display:block}
+  .dropdown a,.dropdown button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px;border:0;background:transparent;font-weight:700;font-size:14px;cursor:pointer}
+  .dropdown a:hover,.dropdown button:hover{background:#f4f4f4}
+  .dropdown small{display:block;padding:8px 12px 4px;color:#777;font-size:12px}
+  .hero{position:relative;overflow:hidden;background:#000;color:#fff;padding:0}
+  .hero-video{position:absolute;inset:0;overflow:hidden}
+  .hero-video iframe{position:absolute;top:50%;left:50%;width:180%;height:180%;transform:translate(-50%,-50%);pointer-events:none;border:0}
+  .hero-overlay{position:absolute;inset:0;background:linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.75) 45%, rgba(0,0,0,.35) 100%);z-index:1}
+  .hero-content{position:relative;z-index:2;padding:70px 0 60px}
+  .hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
+  .badge{border:1px solid rgba(255,255,255,.4);padding:6px 12px;border-radius:100px;font-size:12px;display:inline-block;margin-bottom:20px;background:rgba(0,0,0,.4)}
+  .hero h1{font-size:58px;line-height:.95;letter-spacing:-2px;font-weight:900;text-shadow:0 2px 20px rgba(0,0,0,.8)}
+  .hero h1 em{font-style:normal;color:transparent;-webkit-text-stroke:1.5px #fff}
+  .hero p{color:#ddd;margin:20px 0 28px;line-height:1.6;font-size:16px;max-width:480px;text-shadow:0 1px 10px rgba(0,0,0,.9)}
+  .hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+  .hero-card{background:rgba(10,10,10,.85);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:22px;backdrop-filter:blur(8px)}
+  .hero-card h3{font-size:14px;margin-bottom:14px}
+  .mini-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px dashed #333;font-size:14px}
+  section{padding:60px 0}
+  .sec-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+  .sec-head h2{font-size:36px;letter-spacing:-1px}
+  .sec-head p{color:var(--muted);max-width:480px;line-height:1.5}
+  .tabs{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .tab{padding:10px 18px;border:1px solid var(--line);border-radius:100px;background:#fff;cursor:pointer;font-weight:700}
+  .tab.active{background:var(--black);color:#fff;border-color:var(--black)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{border:1px solid var(--line);border-radius:20px;padding:22px;background:#fff;display:flex;flex-direction:column;gap:12px}
+  .card:hover{border-color:#000}
+  .card.is-hidden{display:none}
+  .card .tag{font-size:11px;letter-spacing:1px;font-weight:800;background:var(--black);color:#fff;display:inline-block;padding:5px 10px;border-radius:100px;width:fit-content}
+  .card .tag.grey{background:var(--grey);color:#000}
+  .card h3{font-size:20px}
+  .card p{font-size:14px;line-height:1.6;color:#555}
+  .price{font-size:28px;font-weight:900;margin-top:auto}
+  .price small{font-size:13px;color:var(--muted);font-weight:400}
+  .card ul{list-style:none;font-size:13px;color:#555;line-height:1.7}
+  .card ul li:before{content:"• ";font-weight:900;color:#000}
+  .order-btn{margin-top:10px;width:100%;padding:12px;border-radius:12px;background:var(--black);color:#fff;border:0;font-weight:800;cursor:pointer}
+  .how{background:var(--black);color:#fff}
+  .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .step{background:#111;border:1px solid #222;padding:22px;border-radius:20px}
+  .step span{font-size:32px;font-weight:900;color:transparent;-webkit-text-stroke:1px #fff}
+  .step h4{margin:14px 0 8px}
+  .step p{font-size:13px;color:#aaa;line-height:1.6}
+  footer{background:var(--black);color:#aaa;padding:30px 0;font-size:13px}
+  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
   @media(max-width:820px){
-    .hero-grid{grid-template-columns:1fr}
-    .hero h1{font-size:36px}
-  }
-  @media(max-width:700px){
+    .hero-grid,.grid,.how-grid{grid-template-columns:1fr}
+    .hero h1{font-size:44px}
+    .hero-video iframe{width:320%;height:120%}
+    .nav-links{display:none}
     .logo-img{height:54px}
     .nav{height:76px}
   }
@@ -77,178 +80,157 @@
 <body>
 <header>
   <div class="container nav">
-    <a href="index.html" style="display:flex;align-items:center">
+    <a href="index.html" style="display:flex;align-items:center;gap:0">
       <img id="mainLogo" src="assets/logo-putih-no-background.webp" class="logo-img" alt="Remove Laboratory">
       <div id="logoText" class="logo-fallback">Remove •<br><span style="font-size:11px;letter-spacing:3px">LABORATORY</span></div>
     </a>
-    <div class="nav-right" id="navAuthBox">
-      <button type="button" class="btn btn-outline" onclick="goLogin()">Masuk</button>
-      <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" class="btn">Order WA</a>
+    <div class="nav-links">
+      <a href="#pricelist">Price List</a>
+      <a href="#cara">Cara Order</a>
+      <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer">@removerlab</a>
     </div>
+    <div id="authArea"><button type="button" onclick="goLogin()" class="btn">Masuk / Daftar</button></div>
   </div>
 </header>
 
-<section class="hero">
-  <div class="container hero-grid">
-    <div>
-      <div class="geng-row" aria-label="Remove Geng">
-        <a href="login.html" class="geng-pill">★ Member baru Remove Laboratory</a>
-        <span class="geng-pill dark">Remove Geng • Mataram</span>
+<div class="hero">
+  <div class="hero-video">
+    <iframe src="https://www.youtube.com/embed/Zi7G6ndgODU?autoplay=1&mute=1&loop=1&playlist=Zi7G6ndgODU&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&disablekb=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  </div>
+  <div class="hero-overlay"></div>
+  <div class="container hero-content">
+    <div class="hero-grid">
+      <div>
+        <span class="badge">● CUCI & PERAWATAN SEPATU • MATARAM</span>
+        <h1>Sepatu Kotor?<br><em>Biar Lab</em> yang<br>Urus.</h1>
+        <p>Deep clean, repair, sampai unyellowing. Dikerjakan detail kayak di lab, hasilnya balik kayak baru lagi.</p>
+        <div class="hero-btns">
+          <button type="button" class="btn" onclick="document.getElementById('pricelist').scrollIntoView({behavior:'smooth'})">Lihat Price List ↓</button>
+          <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20tanya%20price%20list" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Chat WA 088219502862</a>
+        </div>
       </div>
-      <h1>Sepatu Kotor? Biar Removerlab yang Urus.</h1>
-      <p>Perawatan sepatu profesional di Mataram, Lombok. Pantau daftar sepatu kamu, cek progres treatment, dan order ulang lebih praktis lewat akun member Remove Laboratory.</p>
-      <div class="hero-actions">
-        <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20cuci%20sepatu" target="_blank" rel="noopener noreferrer" class="btn">Cuci Sepatu Sekarang →</a>
-        <button type="button" class="btn btn-outline" onclick="goLogin()">Masuk / Daftar Akun</button>
+      <div class="hero-card">
+        <h3>PALING LARIS HARI INI</h3>
+        <div class="mini-row"><span>Deep Clean</span><b>Rp 45.000 • 3 Hari</b></div>
+        <div class="mini-row"><span>Deep Clean Express</span><b>Rp 60.000 • 1 Hari</b></div>
+        <div class="mini-row"><span>Fast Clean</span><b>Rp 45.000 • 1 Hari</b></div>
+        <div class="mini-row"><span>Unyellowing + Whitening</span><b>Mulai Rp 20.000</b></div>
+        <button type="button" class="btn" style="width:100%;margin-top:16px" onclick="orderWA('Deep Clean')">Order Deep Clean →</button>
+        <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;font-size:12px;margin-top:12px;color:#aaa;text-decoration:underline">Lihat hasil di @removerlab →</a>
       </div>
     </div>
+  </div>
+</div>
 
-    <div class="promo-card">
-      <div class="promo-tag">TREATMENT UNGGULAN</div>
-      <h2>Deep Clean Treatment</h2>
-      <div class="promo-price">Mulai 45K</div>
-      <ul class="promo-list">
-        <li>✓ Pembersihan menyeluruh upper, midsole, dan outsole</li>
-        <li>✓ Aman untuk berbagai material sepatu</li>
-        <li>✓ Perawatan detail & higienis di workshop Mataram</li>
-      </ul>
-      <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20order%20Deep%20Clean%2045K" target="_blank" rel="noopener noreferrer" class="btn btn-black" style="width:100%">Booking Deep Clean 45K →</a>
+<section id="pricelist">
+  <div class="container">
+    <div class="sec-head">
+      <h2>Price List</h2>
+      <p>Harga transparan. Klik Order langsung kebuka WA ke 088219502862. Cek hasil di <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">@removerlab</a></p>
+    </div>
+    <div class="tabs">
+      <button type="button" class="tab active" onclick="filterPrice('basic',this)">Basic Care</button>
+      <button type="button" class="tab" onclick="filterPrice('repair',this)">Repair & Restore</button>
+      <button type="button" class="tab" onclick="filterPrice('special',this)">Special Treatment</button>
+    </div>
+    <div class="grid" id="priceGrid">
+      <div class="card" data-cat="basic"><span class="tag">BEST SELLER</span><h3>Deep Clean</h3><p>Pembersihan menyeluruh upper, midsole, outsole dan detail.</p><ul><li>Estimasi 3 hari</li><li>Include packing</li><li>QC sebelum diambil</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean - Rp 45.000')">Order Deep Clean</button></div>
+      <div class="card" data-cat="basic"><span class="tag grey">1 HARI</span><h3>Fast Clean</h3><p>Pembersihan upper dan midsole bagian luar aja.</p><ul><li>Estimasi 1 hari</li><li>Tanpa packing</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Fast Clean - Rp 45.000')">Order Fast Clean</button></div>
+      <div class="card" data-cat="basic"><span class="tag">EXPRESS</span><h3>Deep Clean Express</h3><p>Deep Clean tapi dikerjain 1 hari.</p><ul><li>Estimasi 1 hari</li><li>Full deep clean</li></ul><div class="price">Rp 60.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean Express - Rp 60.000')">Order Express</button></div>
+      <div class="card is-hidden" data-cat="repair"><span class="tag">REPAIR</span><h3>Reglue</h3><p>Memperbaiki bagian sepatu yang terbuka.</p><div class="price">Start Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Reglue')">Order Reglue</button></div>
+      <div class="card is-hidden" data-cat="repair"><span class="tag">RESTORE</span><h3>Recolor</h3><p>Perbaikan warna sepatu yang pudar.</p><div class="price">Start Rp 65.000</div><button type="button" class="order-btn" onclick="orderWA('Recolor')">Order Recolor</button></div>
+      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Deodorize</h3><p>Menghilangkan bau tidak sedap.</p><div class="price">Rp 10.000</div><button type="button" class="order-btn" onclick="orderWA('Deodorize - Rp 10.000')">+ Tambah Deodorize</button></div>
+      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Waterproof Protection</h3><p>Melindungi sepatu dari noda dan air.</p><div class="price">Rp 25.000</div><button type="button" class="order-btn" onclick="orderWA('Waterproof Protection - Rp 25.000')">+ Tambah Waterproof</button></div>
+      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Whitening</h3><p>Mengembalikan warna putih di midsole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Whitening - Rp 20.000')">+ Tambah Whitening</button></div>
+      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Unyellowing</h3><p>Menghilangkan warna kuning di sole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Unyellowing - Rp 20.000')">+ Tambah Unyellowing</button></div>
     </div>
   </div>
 </section>
 
-<section class="section-white" id="pricelist">
+<section class="how" id="cara">
   <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">PRICELIST</div>
-      <h2 class="sec-title">Pilihan Perawatan Sepatu</h2>
+    <div class="sec-head"><h2 style="color:#fff">Cara Order</h2><p style="color:#aaa">3 langkah, sepatu kamu beres.</p></div>
+    <div class="how-grid">
+      <div class="step"><span>01</span><h4>Pilih Layanan</h4><p>Pilih Deep Clean, Fast Clean, Repair, atau Special Treatment.</p></div>
+      <div class="step"><span>02</span><h4>Chat WA</h4><p>Klik Order, langsung kebuka WA ke 088219502862.</p></div>
+      <div class="step"><span>03</span><h4>Antar / Jemput</h4><p>Antar ke store atau pakai antar-jemput.</p></div>
     </div>
-    <div class="price-grid">
-      <div class="price-card">
-        <div>
-          <h3>Fast Clean</h3>
-          <div class="price-val">35K</div>
-          <p class="price-desc">Pembersihan cepat bagian upper & midsole untuk sepatu kotor ringan.</p>
-        </div>
-        <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20order%20Fast%20Clean%2035K" target="_blank" rel="noopener noreferrer" class="btn btn-black">Pilih Fast Clean</a>
-      </div>
-
-      <div class="price-card">
-        <div>
-          <h3>Deep Clean</h3>
-          <div class="price-val">45K</div>
-          <p class="price-desc">Pembersihan menyeluruh detail luar-dalam, midsole, outsole, dan tali sepatu.</p>
-        </div>
-        <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20order%20Deep%20Clean%2045K" target="_blank" rel="noopener noreferrer" class="btn btn-black">Pilih Deep Clean</a>
-      </div>
-
-      <div class="price-card">
-        <div>
-          <h3>UnYellowing & Repaint</h3>
-          <div class="price-val">Konsultasi</div>
-          <p class="price-desc">Penanganan midsole menguning atau penyegaran warna sesuai kondisi sepatu.</p>
-        </div>
-        <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20konsultasi%20perawatan%20sepatu" target="_blank" rel="noopener noreferrer" class="btn btn-black">Konsultasi WA</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section-dark" id="cara-order">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">CARA ORDER</div>
-      <h2 class="sec-title">Langkah Mudah Cuci Sepatu</h2>
-    </div>
-    <div class="steps-grid">
-      <div class="step-card">
-        <div class="step-num">STEP 01</div>
-        <h3>Daftar & Masuk</h3>
-        <p>Buat akun dengan username IG kamu agar otomatis masuk ke Dashboard member.</p>
-      </div>
-      <div class="step-card">
-        <div class="step-num">STEP 02</div>
-        <h3>Pilih Treatment</h3>
-        <p>Tentukan jenis perawatan sepatu sesuai kebutuhan dan kondisi sepatu kamu.</p>
-      </div>
-      <div class="step-card">
-        <div class="step-num">STEP 03</div>
-        <h3>Serahkan ke Lab</h3>
-        <p>Antar langsung ke workshop Mataram atau koordinasikan pengiriman via WhatsApp.</p>
-      </div>
-      <div class="step-card">
-        <div class="step-num">STEP 04</div>
-        <h3>Pantau & Terima</h3>
-        <p>Cek daftar sepatu kamu di Dashboard dan terima sepatu kembali bersih terawat.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section-white" id="sepatu-masuk" style="border-top:1px solid #eee">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">SEPATU MASUK</div>
-      <h2 class="sec-title">Dokumentasi Sepatu Masuk</h2>
-    </div>
-    <div class="masuk-grid" id="recentShoesGrid">
-      <div class="masuk-empty">Memuat foto sepatu masuk...</div>
-    </div>
+    <div style="text-align:center;margin-top:28px"><a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20order" target="_blank" rel="noopener noreferrer" class="btn">Order via WA Sekarang →</a></div>
   </div>
 </section>
 
 <footer>
   <div class="container foot">
-    <div><b style="color:#fff">Remove • LABORATORY</b><br>Cuci & perawatan sepatu - Mataram, Lombok</div>
-    <div>WA: <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">088219502862</a></div>
+    <div><b style="color:#fff;font-size:18px">Remove • LABORATORY</b><br>Cuci & perawatan sepatu - Mataram, Lombok</div>
+    <div>WA: <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">088219502862</a> • IG: <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700;text-decoration:underline">@removerlab</a><br>© 2026 Remove Laboratory.</div>
   </div>
 </footer>
 
 <script src="assets/app.js"></script>
 <script>
-  if (typeof initLogo === "function") initLogo();
+  initLogo();
 
-  (function syncHeaderAuth() {
-    if (typeof getCurrentUser !== "function") return;
-    const u = getCurrentUser();
-    const box = document.getElementById("navAuthBox");
-    if (u && u.user_id && box) {
-      box.innerHTML =
-        '<button type="button" class="btn" onclick="goDashboard()">Dashboard (@' + escapeHtml(u.username || "member") + ')</button>' +
-        '<button type="button" class="btn btn-outline" onclick="doLogout(false)">Keluar</button>';
+  function renderAuth() {
+    const area = document.getElementById("authArea");
+    const user = getCurrentUser();
+    if (!user || !user.user_id) {
+      area.innerHTML = '<button type="button" onclick="goLogin()" class="btn">Masuk / Daftar</button>';
+      return;
     }
-  })();
 
-  async function loadRecentShoes() {
-    const grid = document.getElementById("recentShoesGrid");
-    if (!grid || typeof callApiGet !== "function") return;
+    const cleanUsername = String(user.username || "").replace(/^@+/, "");
+    const safeName = escapeHtml(user.name || cleanUsername || "Member");
+    const safeUsername = escapeHtml(cleanUsername);
+    const initial = escapeHtml((cleanUsername || safeName).charAt(0).toUpperCase() || "U");
+    const photoSrc = user.photo ? escapeHtml(user.photo) : "";
+    const avatarInner = photoSrc ? '<img src="' + photoSrc + '" alt="' + safeName + '">' : initial;
+    const igLink = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
 
-    try {
-      const res = await callApiGet({ action: "getRecentShoes", limit: 8 });
-      if (!res || !res.success || !Array.isArray(res.items) || res.items.length === 0) {
-        grid.innerHTML = '<div class="masuk-empty">Belum ada data foto sepatu masuk terbaru.</div>';
-        return;
-      }
-
-      grid.innerHTML = res.items.map(function (item) {
-        return (
-          '<div class="masuk-card">' +
-            '<div class="masuk-img-wrap">' +
-              '<img src="' + item.photo + '" alt="' + escapeHtml(item.title || "Sepatu Masuk") + '" loading="lazy">' +
-            '</div>' +
-            '<div class="masuk-body">' +
-              '<div class="masuk-title">' + escapeHtml(item.title || "Sepatu Masuk") + '</div>' +
-              '<div class="masuk-sub">' + escapeHtml(item.treatment || "Perawatan Sepatu") + '</div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join("");
-    } catch (e) {
-      grid.innerHTML = '<div class="masuk-empty">Gagal memuat data sepatu masuk.</div>';
-    }
+    area.innerHTML =
+      '<div class="avatar-wrap">' +
+        '<div class="avatar" onclick="toggleDropdown(event)">' + avatarInner + '</div>' +
+        '<div class="dropdown" id="dropdown">' +
+          '<small>Login sebagai</small>' +
+          '<div style="padding:4px 12px 10px">' +
+            '<b>' + safeName + '</b><br>' +
+            '<a href="' + igLink + '" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#000;font-weight:800;text-decoration:underline;padding:0;display:inline">@' + safeUsername + ' ↗</a><br>' +
+            '<span style="font-size:11px;color:#777">Username IG kamu</span>' +
+          '</div>' +
+          '<button type="button" onclick="goDashboard()">Dashboard Saya</button>' +
+          '<a href="' + igLink + '" target="_blank" rel="noopener noreferrer">Lihat IG Saya ↗</a>' +
+          '<a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer">@removerlab</a>' +
+          '<button type="button" onclick="doLogout(false)" style="color:#c00">Logout</button>' +
+        '</div>' +
+      '</div>';
   }
 
-  loadRecentShoes();
+  function toggleDropdown(e) {
+    e.stopPropagation();
+    const d = document.getElementById("dropdown");
+    if (d) d.classList.toggle("open");
+  }
+
+  document.addEventListener("click", function () {
+    const d = document.getElementById("dropdown");
+    if (d) d.classList.remove("open");
+  });
+
+  function filterPrice(cat, el) {
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.classList.remove("active");
+    });
+    el.classList.add("active");
+    document.querySelectorAll("#priceGrid .card").forEach(function (c) {
+      c.classList.toggle("is-hidden", c.dataset.cat !== cat);
+    });
+  }
+
+  function orderWA(service) {
+    const pesan = "Halo Remove Laboratory! Saya mau order.\n\nLayanan: " + service + "\n\nMohon konfirmasi ya.";
+    window.open("https://wa.me/" + WA_ADMIN + "?text=" + encodeURIComponent(pesan), "_blank", "noopener,noreferrer");
+  }
+
+  renderAuth();
 </script>
 </body>
 </html>

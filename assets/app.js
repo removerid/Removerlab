@@ -84,16 +84,81 @@ function compressImageFile(file, maxSize, quality, callback) {
   reader.readAsDataURL(file);
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function callApiGet(params = {}) {
+  const url = new URL(API_URL);
+  Object.keys(params).forEach((k) => {
+    if (params[k] !== undefined && params[k] !== null && params[k] !== "") {
+      url.searchParams.set(k, params[k]);
+    }
+  });
+  const response = await fetch(url.toString(), { method: "GET" });
+  if (!response.ok) {
+    throw new Error("HTTP status " + response.status);
+  }
+  return await response.json();
+}
+
 async function callApi(action, payload = {}) {
-  const response = await fetch(API_URL, {
+  if (action === "login") {
+    return await callApiGet({
+      action: "login",
+      email: payload.email || "",
+      password: payload.password || ""
+    });
+  }
+
+  if (action === "getDashboard") {
+    return await callApiGet({
+      action: "getDashboard",
+      user_id: payload.user_id || ""
+    });
+  }
+
+  // Kirim POST dengan mode no-cors agar tidak terblokir CORS di GitHub Pages
+  await fetch(API_URL, {
     method: "POST",
+    mode: "no-cors",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ action, payload })
   });
 
-  if (!response.ok) {
-    throw new Error("HTTP status " + response.status);
+  if (action === "register") {
+    await sleep(1500);
+    const check = await callApiGet({
+      action: "checkUser",
+      email: payload.email || "",
+      username: payload.username || ""
+    });
+    if (check && check.success) {
+      return check;
+    }
+    return {
+      success: false,
+      message: "Pendaftaran belum tercatat atau email/username IG sudah dipakai."
+    };
   }
 
-  return await response.json();
+  if (action === "updateProfile" || action === "addShoe") {
+    await sleep(2200);
+    if (payload.user_id) {
+      const dash = await callApiGet({
+        action: "getDashboard",
+        user_id: payload.user_id
+      });
+      if (dash && dash.success) {
+        return {
+          success: true,
+          photo: dash.user ? dash.user.photo : "",
+          dashboard: dash
+        };
+      }
+    }
+    return { success: true };
+  }
+
+  return { success: true };
 }

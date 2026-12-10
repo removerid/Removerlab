@@ -101,7 +101,7 @@
 
 <script src="assets/app.js"></script>
 <script>
-  initLogo();
+  if (typeof initLogo === "function") initLogo();
   let mode = "login";
 
   function previewIG() {
@@ -144,6 +144,7 @@
   }
 
   async function doLogin() {
+    if (typeof callApi !== "function") return showError("File assets/app.js gagal dimuat.");
     const email = document.getElementById("loginEmail").value.trim();
     const pass = document.getElementById("loginPass").value;
     if (!email || !pass) return showError("Isi email dan password dulu ya");
@@ -169,6 +170,7 @@
   }
 
   async function doRegister() {
+    if (typeof callApi !== "function") return showError("File assets/app.js gagal dimuat.");
     const payload = {
       username: document.getElementById("regUsername").value.trim(),
       name: document.getElementById("regName").value.trim(),
@@ -227,10 +229,12 @@
     }
   });
 
-  const existingUser = getCurrentUser();
-  if (existingUser && existingUser.user_id) {
-    showSuccess("Kamu sudah login sebagai @" + existingUser.username + ", mengalihkan...");
-    setTimeout(goDashboard, 600);
+  if (typeof getCurrentUser === "function") {
+    const existingUser = getCurrentUser();
+    if (existingUser && existingUser.user_id) {
+      showSuccess("Kamu sudah login sebagai @" + existingUser.username + ", mengalihkan...");
+      setTimeout(goDashboard, 600);
+    }
   }
 </script>
 </body>

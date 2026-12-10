@@ -1,5 +1,4 @@
-// Ganti nilai API_URL di bawah ini dengan URL Web App hasil deploy Google Apps Script kamu
-const API_URL = "GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_KAMU";
+const API_URL = "https://script.google.com/macros/s/AKfycby_nIzDxVYYMLimKFCSjW9a60Yvbk3rWyKNG2VRUm7C26a2X2r0N0dxHkg-CFN0Eo0Qlg/exec";
 const WA_ADMIN = "6288219502862";
 const USER_STORAGE_KEY = "removerUser";
 const LOGO_LOCAL_PATH = "assets/logo-putih-no-background.webp";
@@ -86,13 +85,6 @@ function compressImageFile(file, maxSize, quality, callback) {
 }
 
 async function callApi(action, payload = {}) {
-  if (!API_URL || API_URL.indexOf("GANTI_DENGAN_URL") === 0) {
-    return {
-      success: false,
-      message: "URL Web App Apps Script belum diisi di assets/app.js."
-    };
-  }
-
   const response = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },

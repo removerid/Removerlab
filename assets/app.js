@@ -49,6 +49,13 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+function withCacheBust(url) {
+  if (!url) return "";
+  if (String(url).startsWith("data:image/")) return url;
+  const sep = String(url).indexOf("?") === -1 ? "?" : "&";
+  return String(url) + sep + "v=" + Date.now();
+}
+
 function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
   const img = document.getElementById(imgId);
   const fallback = document.getElementById(fallbackId);
@@ -129,18 +136,26 @@ function callApiGet(params = {}) {
 
 async function callApi(action, payload = {}) {
   if (action === "login") {
-    return await callApiGet({
+    const res = await callApiGet({
       action: "login",
       email: payload.email || "",
       password: payload.password || ""
     });
+    if (res && res.success && res.user_id) {
+      setCurrentUser(res);
+    }
+    return res;
   }
 
   if (action === "getDashboard") {
-    return await callApiGet({
+    const dash = await callApiGet({
       action: "getDashboard",
       user_id: payload.user_id || ""
     });
+    if (dash && dash.success && dash.user) {
+      setCurrentUser(dash.user);
+    }
+    return dash;
   }
 
   await fetch(API_URL, {
@@ -151,13 +166,14 @@ async function callApi(action, payload = {}) {
   });
 
   if (action === "register") {
-    await sleep(1500);
+    await sleep(1600);
     const check = await callApiGet({
       action: "checkUser",
       email: payload.email || "",
       username: payload.username || ""
     });
     if (check && check.success) {
+      if (check.user_id) setCurrentUser(check);
       return check;
     }
     return {
@@ -167,16 +183,19 @@ async function callApi(action, payload = {}) {
   }
 
   if (action === "updateProfile" || action === "addShoe") {
-    await sleep(2200);
+    await sleep(3200);
     if (payload.user_id) {
       const dash = await callApiGet({
         action: "getDashboard",
         user_id: payload.user_id
       });
       if (dash && dash.success) {
+        if (dash.user) {
+          setCurrentUser(dash.user);
+        }
         return {
           success: true,
-          photo: dash.user ? dash.user.photo : "",
+          photo: dash.user ? withCacheBust(dash.user.photo) : "",
           dashboard: dash
         };
       }

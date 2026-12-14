@@ -12,11 +12,15 @@ function getCurrentUser() {
 }
 
 function setCurrentUser(userObj) {
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userObj));
+  try {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userObj));
+  } catch (e) {}
 }
 
 function clearCurrentUser() {
-  localStorage.removeItem(USER_STORAGE_KEY);
+  try {
+    localStorage.removeItem(USER_STORAGE_KEY);
+  } catch (e) {}
 }
 
 function goHome() {
@@ -97,6 +101,11 @@ function sleep(ms) {
 
 function callApiGet(params = {}) {
   return new Promise((resolve, reject) => {
+    if (!API_URL || !/^https?:\/\//i.test(API_URL)) {
+      reject(new Error("API_URL belum dikonfigurasi dengan benar"));
+      return;
+    }
+
     const cbName = "rl_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
     const url = new URL(API_URL);
 
@@ -166,19 +175,23 @@ async function callApi(action, payload = {}) {
   });
 
   if (action === "register") {
-    await sleep(1600);
-    const check = await callApiGet({
-      action: "checkUser",
-      email: payload.email || "",
-      username: payload.username || ""
-    });
-    if (check && check.success) {
-      if (check.user_id) setCurrentUser(check);
-      return check;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await sleep(attempt === 0 ? 1800 : 1500);
+      try {
+        const check = await callApiGet({
+          action: "checkUser",
+          email: payload.email || "",
+          username: payload.username || ""
+        });
+        if (check && check.success && check.user_id) {
+          setCurrentUser(check);
+          return check;
+        }
+      } catch (e) {}
     }
     return {
       success: false,
-      message: "Pendaftaran belum tercatat atau email/username IG sudah dipakai."
+      message: "Pendaftaran belum terkonfirmasi. Cek kembali apakah email/username IG sudah dipakai atau coba lagi."
     };
   }
 
@@ -195,12 +208,16 @@ async function callApi(action, payload = {}) {
         }
         return {
           success: true,
-          photo: dash.user ? withCacheBust(dash.user.photo) : "",
+          photo: dash.user && dash.user.photo ? withCacheBust(dash.user.photo) : "",
           dashboard: dash
         };
       }
+      return {
+        success: false,
+        message: (dash && dash.message) || "Gagal memuat ulang data setelah penyimpanan."
+      };
     }
-    return { success: true };
+    return { success: false, message: "user_id tidak ditemukan." };
   }
 
   return { success: true };

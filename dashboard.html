@@ -81,7 +81,7 @@
 
     <div id="editBox" class="card" style="display:none">
       <h3>Edit Profil</h3>
-      <p style="font-size:13px;color:#777;margin-bottom:14px">Username IG tidak bisa diubah di sini. Foto, Nama, WA, dan Kota bisa diedit dan tersinkron lewat Google Drive &amp; Sheets.</p>
+      <p style="font-size:13px;color:#777;margin-bottom:14px">Username IG tidak bisa diubah di sini. Foto, Nama, WA (format 628xxxxx), dan Kota bisa diedit dan tersinkron lewat Google Drive &amp; Sheets.</p>
       <div id="editMsg" class="success"></div>
       <label>Foto Profil - dikompres otomatis</label>
       <div class="upload-box">
@@ -94,7 +94,7 @@
       <input id="editUsernameIG" disabled style="background:#f4f4f4;color:#777">
       <label>Nama Lengkap</label>
       <input id="editName">
-      <label>No WA / Phone</label>
+      <label>No WA / Phone (628xxxxx)</label>
       <input id="editPhone">
       <label>Kota / City</label>
       <input id="editCity">
@@ -113,6 +113,7 @@
         <button type="button" class="btn btn-black" onclick="toggleAddShoe()" style="padding:9px 16px;font-size:13px">+ Tambah Sepatu</button>
       </div>
       <p style="font-size:13px;color:#777;margin:10px 0 14px">Tambah foto sepatu, jenis, bahan, dan warna. Foto otomatis masuk ke Google Drive dan link-nya tersimpan di data sepatu kamu.</p>
+      <div id="shoeMsg" class="success"></div>
 
       <div id="addShoeBox" style="display:none;border:1px dashed #ccc;border-radius:14px;padding:16px;margin-bottom:16px;background:#fafafa">
         <label>Foto Sepatu</label>
@@ -167,6 +168,16 @@
   let tempPPBase64 = "";
   let tempShoeBase64 = "";
 
+  function normalizePhone62(val) {
+    const digits = String(val || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("628")) return digits;
+    if (digits.startsWith("62") && digits.length > 9) return "62" + digits.slice(2).replace(/^0+/, "");
+    if (digits.startsWith("08")) return "62" + digits.slice(1);
+    if (digits.startsWith("8")) return "62" + digits;
+    return digits;
+  }
+
   function toggleEdit() {
     const el = document.getElementById("editBox");
     el.style.display = (el.style.display === "none" || el.style.display === "") ? "block" : "none";
@@ -211,7 +222,7 @@
 
   async function saveProfile() {
     const name = document.getElementById("editName").value.trim();
-    const phone = document.getElementById("editPhone").value.trim();
+    const phone = normalizePhone62(document.getElementById("editPhone").value);
     const city = document.getElementById("editCity").value.trim();
     if (!name) {
       alert("Isi nama dulu");
@@ -237,6 +248,7 @@
         if (res.photo) {
           currentUser.photo = res.photo;
         }
+        document.getElementById("editPhone").value = phone;
         setCurrentUser(currentUser);
         tempPPBase64 = "";
         renderAvatarBig(currentUser);
@@ -283,7 +295,11 @@
       });
 
       if (res.success) {
-        alert("Sepatu berhasil ditambahkan");
+        const sm = document.getElementById("shoeMsg");
+        sm.style.display = "block";
+        sm.textContent = "Sepatu berhasil ditambahkan!";
+        setTimeout(function () { sm.style.display = "none"; }, 2500);
+
         document.getElementById("addShoeBox").style.display = "none";
         document.getElementById("newModel").value = "";
         document.getElementById("newWarna").value = "";
@@ -383,9 +399,11 @@
     const s = dashboardShoes[idx];
     if (!s) return;
     const cleanU = String(currentUser.username || "").replace(/^@+/, "");
+    const cleanPhone = normalizePhone62(currentUser.phone || "");
     const pesan =
       "Halo Remove Laboratory! Saya mau Order Lagi.\n\n" +
       "Sepatu: " + s.model + " (" + (s.jenis || "") + " - " + (s.material || "") + " - " + (s.warna || "") + ")\n" +
+      "No WA: " + (cleanPhone || "-") + "\n" +
       "Username IG: @" + cleanU + " (https://www.instagram.com/" + cleanU + ")";
     window.open("https://wa.me/" + WA_ADMIN + "?text=" + encodeURIComponent(pesan), "_blank", "noopener,noreferrer");
   }
@@ -405,15 +423,16 @@
     }
 
     const cleanUsername = String(currentUser.username || "").replace(/^@+/, "");
+    const normPhone = normalizePhone62(currentUser.phone || "");
     document.getElementById("dashName").textContent = currentUser.name || cleanUsername || "-";
     const dashU = document.getElementById("dashUsername");
     dashU.textContent = "@" + cleanUsername;
     dashU.href = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
     document.getElementById("dashMeta").textContent =
-      (currentUser.email || "") + " - " + (currentUser.phone || "") + " - " + (currentUser.city || "");
+      (currentUser.email || "") + " - " + normPhone + " - " + (currentUser.city || "");
 
     document.getElementById("editName").value = currentUser.name || "";
-    document.getElementById("editPhone").value = currentUser.phone || "";
+    document.getElementById("editPhone").value = normPhone;
     document.getElementById("editCity").value = currentUser.city || "";
     document.getElementById("editUsernameIG").value = "@" + cleanUsername;
 

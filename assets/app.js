@@ -56,8 +56,11 @@ function escapeHtml(value) {
 function withCacheBust(url) {
   if (!url) return "";
   if (String(url).startsWith("data:image/")) return url;
-  const sep = String(url).indexOf("?") === -1 ? "?" : "&";
-  return String(url) + sep + "v=" + Date.now();
+  const cleaned = String(url).replace(/([?&])v=\d+(&|$)/, function (_, p1, p2) {
+    return p2 ? p1 : "";
+  }).replace(/[?&]$/, "");
+  const sep = cleaned.indexOf("?") === -1 ? "?" : "&";
+  return cleaned + sep + "v=" + Date.now();
 }
 
 function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
@@ -120,7 +123,7 @@ function callApiGet(params = {}) {
     const timer = setTimeout(() => {
       cleanup();
       reject(new Error("Timeout koneksi ke server"));
-    }, 15000);
+    }, 18000);
 
     function cleanup() {
       clearTimeout(timer);
@@ -175,8 +178,8 @@ async function callApi(action, payload = {}) {
   });
 
   if (action === "register") {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      await sleep(attempt === 0 ? 1800 : 1500);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await sleep(attempt === 0 ? 1800 : 1600);
       try {
         const check = await callApiGet({
           action: "checkUser",
@@ -196,28 +199,78 @@ async function callApi(action, payload = {}) {
   }
 
   if (action === "updateProfile" || action === "addShoe") {
-    await sleep(3200);
-    if (payload.user_id) {
-      const dash = await callApiGet({
-        action: "getDashboard",
-        user_id: payload.user_id
-      });
-      if (dash && dash.success) {
-        if (dash.user) {
-          setCurrentUser(dash.user);
+    if (!payload.user_id) {
+      return { success: false, message: "user_id tidak ditemukan." };
+    }
+
+    const hasPhotoUpload = Boolean(payload.photoBase64 && String(payload.photoBase64).startsWith("data:image/"));
+    const prevUser = getCurrentUser() || {};
+    const prevPhoto = prevUser.photo || "";
+    const maxAttempts = hasPhotoUpload ? 4 : 2;
+    let lastDash = null;
+    let lastError = null;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      await sleep(attempt === 0 ? (hasPhotoUpload ? 3500 : 1800) : 2200);
+      try {
+        const dash = await callApiGet({
+          action: "getDashboard",
+          user_id: payload.user_id
+        });
+        if (dash && dash.success) {
+          lastDash = dash;
+          if (dash.user) {
+            setCurrentUser(dash.user);
+          }
+
+          if (!hasPhotoUpload) {
+            return {
+              success: true,
+              photo: dash.user && dash.user.photo ? withCacheBust(dash.user.photo) : "",
+              dashboard: dash
+            };
+          }
+
+          if (action === "updateProfile") {
+            const newPhoto = (dash.user && dash.user.photo) || "";
+            if (newPhoto && newPhoto !== prevPhoto) {
+              return {
+                success: true,
+                photo: withCacheBust(newPhoto),
+                dashboard: dash
+              };
+            }
+          }
+
+          if (action === "addShoe") {
+            const shoes = Array.isArray(dash.shoes) ? dash.shoes : [];
+            const matchedShoe = shoes.find((s) => String(s.model || "").trim() === String(payload.model || "").trim());
+            if (matchedShoe && matchedShoe.photo_url) {
+              return {
+                success: true,
+                photo_url: withCacheBust(matchedShoe.photo_url),
+                dashboard: dash
+              };
+            }
+          }
         }
-        return {
-          success: true,
-          photo: dash.user && dash.user.photo ? withCacheBust(dash.user.photo) : "",
-          dashboard: dash
-        };
+      } catch (err) {
+        lastError = err;
       }
+    }
+
+    if (lastDash && lastDash.success) {
       return {
-        success: false,
-        message: (dash && dash.message) || "Gagal memuat ulang data setelah penyimpanan."
+        success: true,
+        photo: lastDash.user && lastDash.user.photo ? withCacheBust(lastDash.user.photo) : "",
+        dashboard: lastDash
       };
     }
-    return { success: false, message: "user_id tidak ditemukan." };
+
+    return {
+      success: false,
+      message: (lastDash && lastDash.message) || (lastError && lastError.message) || "Gagal memuat ulang data setelah penyimpanan."
+    };
   }
 
   return { success: true };

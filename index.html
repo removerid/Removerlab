@@ -59,6 +59,14 @@
   .card ul{list-style:none;font-size:13px;color:#555;line-height:1.7}
   .card ul li:before{content:"• ";font-weight:900;color:#000}
   .order-btn{margin-top:10px;width:100%;padding:12px;border-radius:12px;background:var(--black);color:#fff;border:0;font-weight:800;cursor:pointer}
+  .reviews{background:var(--grey);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .review-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px}
+  .stars{font-weight:900;letter-spacing:1px;color:#000}
+  .source-badge{background:var(--grey);border:1px solid var(--line);color:#333;font-size:11px;font-weight:700;padding:4px 10px;border-radius:100px}
+  .review-quote{font-size:14px;line-height:1.65;color:#222}
+  .review-author{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+  .review-author b{color:#000}
+  .review-author span{font-size:12px;color:var(--muted)}
   .how{background:var(--black);color:#fff}
   .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
   .step{background:#111;border:1px solid #222;padding:22px;border-radius:20px}
@@ -86,6 +94,7 @@
     </a>
     <div class="nav-links">
       <a href="#pricelist">Price List</a>
+      <a href="#testimoni">Testimoni</a>
       <a href="#cara">Cara Order</a>
     </div>
     <div id="authArea"><button type="button" onclick="goLogin()" class="btn">Masuk / Daftar</button></div>
@@ -105,7 +114,7 @@
         <p>Deep clean, repair, sampai unyellowing. Dikerjakan detail kayak di lab, hasilnya balik kayak baru lagi.</p>
         <div class="hero-btns">
           <button type="button" class="btn" onclick="document.getElementById('pricelist').scrollIntoView({behavior:'smooth'})">Lihat Price List ↓</button>
-          <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20tanya%20price%20list" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Chat WA 088219502862</a>
+          <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20tanya%20price%20list" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Chat WA 6288219502862</a>
         </div>
       </div>
       <div class="hero-card">
@@ -125,7 +134,7 @@
   <div class="container">
     <div class="sec-head">
       <h2>Price List</h2>
-      <p> Cek hasil di <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">@removerlab</a></p>
+      <p>Cek hasil di <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">@removerlab</a></p>
     </div>
     <div class="tabs">
       <button type="button" class="tab active" onclick="filterPrice('basic',this)">Basic Care</button>
@@ -146,12 +155,67 @@
   </div>
 </section>
 
+<section class="reviews" id="testimoni">
+  <div class="container">
+    <div class="sec-head">
+      <h2>Testimoni / Review Pelanggan</h2>
+      <p>Ulasan pelanggan dari Google Business Profile <b>Remover Cuci Sepatu Mataram</b>. <a href="https://www.google.com/search?q=Remover+Cuci+Sepatu+Mataram&stick=H4sIAAAAAAAA_-NgU1I1qDBKSU5JSjM2SEmyNE40Sza2MqhITTO3TLGwsDC2SE1NNTMxXMQqHZSam1-WWqTgXJqcqRCcWpBYUqrgm1iSWJSYCwBmm44GRwAAAA&hl=id&mat=CYEI2iV_JOdfElcB88OiLx4vmSkVqWynw_wm94YjNEpPxO71m5YAjYVGWNs5HTl-82SWkdfzFKj1YTG8kxH6MLIL0E3iItOVGgObbNX7B0omqT0lCJhP0PU-JBwhcDvVZ8s&authuser=0&ved=2ahUKEwig0uGaztWYAxXs8DgGHeOQADYQ-MgIegQIERAf" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">Lihat di Google ↗</a></p>
+    </div>
+    <div class="grid" id="reviewGrid">
+      <div class="card">
+        <div class="review-top">
+          <span class="stars">★★★★★</span>
+          <span class="source-badge">Google Business</span>
+        </div>
+        <p class="review-quote">"Asli, Serius beneran serapi itu se bersih itu, apalagi pelayanan nya bener bener ramah banget. POKOKNYA RECOMMENDED BANGET !!!"</p>
+        <div class="review-author">
+          <div><b>Gathan Rizaldi Darmita</b><br><span>25 minggu lalu</span></div>
+          <span>Google Business</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="review-top">
+          <span class="stars">★★★★★</span>
+          <span class="source-badge">Google Business</span>
+        </div>
+        <p class="review-quote">"Pelayanan memuaskan, recomend hasil cucinya bersihh abiss"</p>
+        <div class="review-author">
+          <div><b>Albani Muzakky S.</b><br><span>27 minggu lalu</span></div>
+          <span>Google Business</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="review-top">
+          <span class="stars">★★★★★</span>
+          <span class="source-badge">Google Business</span>
+        </div>
+        <p class="review-quote">"Tempat cuci sepatu terbaik! Bersih, wangi, pengerjaan rapi, dan harganya masuk akal. Pelayanan ramah dan informatif saat menjelaskan jenis perawatan sepatu."</p>
+        <div class="review-author">
+          <div><b>Alti Krismayani</b><br><span>28 minggu lalu</span></div>
+          <span>Google Business</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="review-top">
+          <span class="stars">★★★★★</span>
+          <span class="source-badge">Google Business</span>
+        </div>
+        <p class="review-quote">"Cocok bgt buat mahasiswa2 mager nyuci sepatu, harga terjangkau. Staff2 nya ramah, pengerjaannya ceept dan bersih. Pelayanan memuaskan👍"</p>
+        <div class="review-author">
+          <div><b>cscs</b><br><span>28 minggu lalu</span></div>
+          <span>Google Business</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="how" id="cara">
   <div class="container">
     <div class="sec-head"><h2 style="color:#fff">Cara Order</h2><p style="color:#aaa">3 langkah, sepatu kamu beres.</p></div>
     <div class="how-grid">
       <div class="step"><span>01</span><h4>Pilih Layanan</h4><p>Pilih Deep Clean, Fast Clean, Repair, atau Special Treatment.</p></div>
-      <div class="step"><span>02</span><h4>Chat WA</h4><p>Klik Order, langsung kebuka WA ke 088219502862.</p></div>
+      <div class="step"><span>02</span><h4>Chat WA</h4><p>Klik Order, langsung kebuka WA ke 6288219502862.</p></div>
       <div class="step"><span>03</span><h4>Antar / Jemput</h4><p>Antar ke store atau pakai antar-jemput.</p></div>
     </div>
     <div style="text-align:center;margin-top:28px"><a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20order" target="_blank" rel="noopener noreferrer" class="btn">Order via WA Sekarang →</a></div>
@@ -161,17 +225,27 @@
 <footer>
   <div class="container foot">
     <div><b style="color:#fff;font-size:18px">Remove • LABORATORY</b><br>Cuci & perawatan sepatu - Mataram, Lombok</div>
-    <div>WA: <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">088219502862</a> • IG: <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700;text-decoration:underline">@removerlab</a><br>© 2026 Remove Laboratory.</div>
+    <div>WA: <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">6288219502862</a> • IG: <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700;text-decoration:underline">@removerlab</a><br>© 2026 Remove Laboratory.</div>
   </div>
 </footer>
 
 <script src="assets/app.js"></script>
 <script>
-  initLogo();
+  if (typeof initLogo === "function") initLogo();
+
+  function formatPhone62(val) {
+    const digits = String(val || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("628")) return digits;
+    if (digits.startsWith("62") && digits.length > 9) return "62" + digits.slice(2).replace(/^0+/, "");
+    if (digits.startsWith("08")) return "62" + digits.slice(1);
+    if (digits.startsWith("8")) return "62" + digits;
+    return digits;
+  }
 
   function renderAuth() {
     const area = document.getElementById("authArea");
-    const user = getCurrentUser();
+    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
     if (!user || !user.user_id) {
       area.innerHTML = '<button type="button" onclick="goLogin()" class="btn">Masuk / Daftar</button>';
       return;
@@ -181,7 +255,7 @@
     const safeName = escapeHtml(user.name || cleanUsername || "Member");
     const safeUsername = escapeHtml(cleanUsername);
     const initial = escapeHtml((cleanUsername || safeName).charAt(0).toUpperCase() || "U");
-    const photoSrc = user.photo ? escapeHtml(user.photo) : "";
+    const photoSrc = user.photo ? escapeHtml(typeof withCacheBust === "function" ? withCacheBust(user.photo) : user.photo) : "";
     const avatarInner = photoSrc ? '<img src="' + photoSrc + '" alt="' + safeName + '">' : initial;
     const igLink = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
 
@@ -225,11 +299,25 @@
   }
 
   function orderWA(service) {
-    const pesan = "Halo Remove Laboratory! Saya mau order.\n\nLayanan: " + service + "\n\nMohon konfirmasi ya.";
-    window.open("https://wa.me/" + WA_ADMIN + "?text=" + encodeURIComponent(pesan), "_blank", "noopener,noreferrer");
+    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+    const targetWA = typeof WA_ADMIN !== "undefined" ? WA_ADMIN : "6288219502862";
+    let extra = "";
+    if (user && (user.username || user.phone || user.name)) {
+      const cleanU = String(user.username || "").replace(/^@+/, "");
+      const cleanPhone = formatPhone62(user.phone || "");
+      extra = "\n";
+      if (user.name) extra += "Nama: " + user.name + "\n";
+      if (cleanU) extra += "Username IG: @" + cleanU + "\n";
+      if (cleanPhone) extra += "No WA: " + cleanPhone + "\n";
+    }
+    const pesan = "Halo Remove Laboratory! Saya mau order.\n\nLayanan: " + service + extra + "\nMohon konfirmasi ya.";
+    window.open("https://wa.me/" + targetWA + "?text=" + encodeURIComponent(pesan), "_blank", "noopener,noreferrer");
   }
 
   renderAuth();
 </script>
 </body>
 </html>
+```[cite: 6]
+
+Ada bagian lain di `index.html` atau halaman lainnya yang ingin kamu tambahkan?

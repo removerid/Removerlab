@@ -53,10 +53,33 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+function normalizeDriveImageUrl(url, size = "w800") {
+  const raw = String(url || "").trim();
+  if (!raw || raw.startsWith("data:image/")) return raw;
+
+  const patterns = [
+    /drive\.usercontent\.google\.com\/download\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
+    /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/open\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/uc\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/thumbnail\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i
+  ];
+
+  for (let i = 0; i < patterns.length; i++) {
+    const m = raw.match(patterns[i]);
+    if (m && m[1]) {
+      return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=" + size;
+    }
+  }
+  return raw;
+}
+
 function withCacheBust(url) {
   if (!url) return "";
   if (String(url).startsWith("data:image/")) return url;
-  const cleaned = String(url).replace(/([?&])v=\d+(&|$)/, function (_, p1, p2) {
+  const normalized = normalizeDriveImageUrl(url, "w800");
+  const cleaned = normalized.replace(/([?&])v=\d+(&|$)/, function (_, p1, p2) {
     return p2 ? p1 : "";
   }).replace(/[?&]$/, "");
   const sep = cleaned.indexOf("?") === -1 ? "?" : "&";

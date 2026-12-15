@@ -40,14 +40,20 @@
   .hero-card h3{font-size:14px;margin-bottom:14px}
   .mini-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px dashed #333;font-size:14px}
   section{padding:60px 0}
-  .sec-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+  .sec-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:24px;flex-wrap:wrap;gap:12px}
   .sec-head h2{font-size:36px;letter-spacing:-1px}
-  .sec-head p{color:var(--muted);max-width:480px;line-height:1.5}
-  .tabs{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
-  .tab{padding:10px 18px;border:1px solid var(--line);border-radius:100px;background:#fff;cursor:pointer;font-weight:700}
+  .sec-head p{color:var(--muted);max-width:520px;line-height:1.5}
+  .controls-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap}
+  .tab{padding:10px 18px;border:1px solid var(--line);border-radius:100px;background:#fff;cursor:pointer;font-weight:700;font-size:13px}
   .tab.active{background:var(--black);color:#fff;border-color:var(--black)}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  .card{border:1px solid var(--line);border-radius:20px;padding:22px;background:#fff;display:flex;flex-direction:column;gap:12px}
+  .slider-nav{display:flex;gap:8px;align-items:center}
+  .slide-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#000;font-weight:900;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .slide-btn:hover{background:var(--black);color:#fff;border-color:var(--black)}
+  .slider-track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding-bottom:12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .slider-track::-webkit-scrollbar{height:6px}
+  .slider-track::-webkit-scrollbar-thumb{background:#d4d4d4;border-radius:100px}
+  .card{flex:0 0 calc((100% - 36px) / 3);min-width:290px;scroll-snap-align:start;border:1px solid var(--line);border-radius:20px;padding:22px;background:#fff;display:flex;flex-direction:column;gap:12px}
   .card:hover{border-color:#000}
   .card.is-hidden{display:none}
   .card .tag{font-size:11px;letter-spacing:1px;font-weight:800;background:var(--black);color:#fff;display:inline-block;padding:5px 10px;border-radius:100px;width:fit-content}
@@ -76,7 +82,8 @@
   footer{background:var(--black);color:#aaa;padding:30px 0;font-size:13px}
   .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
   @media(max-width:820px){
-    .hero-grid,.grid,.how-grid{grid-template-columns:1fr}
+    .hero-grid,.how-grid{grid-template-columns:1fr}
+    .card{flex:0 0 82%;min-width:265px}
     .hero h1{font-size:44px}
     .hero-video iframe{width:320%;height:120%}
     .nav-links{display:none}
@@ -134,23 +141,30 @@
   <div class="container">
     <div class="sec-head">
       <h2>Price List</h2>
-      <p>Cek hasil di <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">@removerlab</a></p>
+      <p>Geser kartu ke samping atau cek hasil di <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">@removerlab</a></p>
     </div>
-    <div class="tabs">
-      <button type="button" class="tab active" onclick="filterPrice('basic',this)">Basic Care</button>
-      <button type="button" class="tab" onclick="filterPrice('repair',this)">Repair & Restore</button>
-      <button type="button" class="tab" onclick="filterPrice('special',this)">Special Treatment</button>
+    <div class="controls-bar">
+      <div class="tabs">
+        <button type="button" class="tab active" onclick="filterPrice('all',this)">All</button>
+        <button type="button" class="tab" onclick="filterPrice('basic',this)">Basic Care</button>
+        <button type="button" class="tab" onclick="filterPrice('repair',this)">Repair & Restore</button>
+        <button type="button" class="tab" onclick="filterPrice('special',this)">Special Treatment</button>
+      </div>
+      <div class="slider-nav">
+        <button type="button" class="slide-btn" aria-label="Geser Price List ke kiri" onclick="slideTrack('priceGrid', -1)">←</button>
+        <button type="button" class="slide-btn" aria-label="Geser Price List ke kanan" onclick="slideTrack('priceGrid', 1)">→</button>
+      </div>
     </div>
-    <div class="grid" id="priceGrid">
+    <div class="slider-track" id="priceGrid">
       <div class="card" data-cat="basic"><span class="tag">BEST SELLER</span><h3>Deep Clean</h3><p>Pembersihan menyeluruh upper, midsole, outsole dan detail.</p><ul><li>Estimasi 3 hari</li><li>Include packing</li><li>QC sebelum diambil</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean - Rp 45.000')">Order Deep Clean</button></div>
       <div class="card" data-cat="basic"><span class="tag grey">1 HARI</span><h3>Fast Clean</h3><p>Pembersihan upper dan midsole bagian luar aja.</p><ul><li>Estimasi 1 hari</li><li>Tanpa packing</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Fast Clean - Rp 45.000')">Order Fast Clean</button></div>
       <div class="card" data-cat="basic"><span class="tag">EXPRESS</span><h3>Deep Clean Express</h3><p>Deep Clean tapi dikerjain 1 hari.</p><ul><li>Estimasi 1 hari</li><li>Full deep clean</li></ul><div class="price">Rp 60.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean Express - Rp 60.000')">Order Express</button></div>
-      <div class="card is-hidden" data-cat="repair"><span class="tag">REPAIR</span><h3>Reglue</h3><p>Memperbaiki bagian sepatu yang terbuka.</p><div class="price">Start Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Reglue')">Order Reglue</button></div>
-      <div class="card is-hidden" data-cat="repair"><span class="tag">RESTORE</span><h3>Recolor</h3><p>Perbaikan warna sepatu yang pudar.</p><div class="price">Start Rp 65.000</div><button type="button" class="order-btn" onclick="orderWA('Recolor')">Order Recolor</button></div>
-      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Deodorize</h3><p>Menghilangkan bau tidak sedap.</p><div class="price">Rp 10.000</div><button type="button" class="order-btn" onclick="orderWA('Deodorize - Rp 10.000')">+ Tambah Deodorize</button></div>
-      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Waterproof Protection</h3><p>Melindungi sepatu dari noda dan air.</p><div class="price">Rp 25.000</div><button type="button" class="order-btn" onclick="orderWA('Waterproof Protection - Rp 25.000')">+ Tambah Waterproof</button></div>
-      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Whitening</h3><p>Mengembalikan warna putih di midsole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Whitening - Rp 20.000')">+ Tambah Whitening</button></div>
-      <div class="card is-hidden" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Unyellowing</h3><p>Menghilangkan warna kuning di sole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Unyellowing - Rp 20.000')">+ Tambah Unyellowing</button></div>
+      <div class="card" data-cat="repair"><span class="tag">REPAIR</span><h3>Reglue</h3><p>Memperbaiki bagian sepatu yang terbuka.</p><div class="price">Start Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Reglue')">Order Reglue</button></div>
+      <div class="card" data-cat="repair"><span class="tag">RESTORE</span><h3>Recolor</h3><p>Perbaikan warna sepatu yang pudar.</p><div class="price">Start Rp 65.000</div><button type="button" class="order-btn" onclick="orderWA('Recolor')">Order Recolor</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Deodorize</h3><p>Menghilangkan bau tidak sedap.</p><div class="price">Rp 10.000</div><button type="button" class="order-btn" onclick="orderWA('Deodorize - Rp 10.000')">+ Tambah Deodorize</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Waterproof Protection</h3><p>Melindungi sepatu dari noda dan air.</p><div class="price">Rp 25.000</div><button type="button" class="order-btn" onclick="orderWA('Waterproof Protection - Rp 25.000')">+ Tambah Waterproof</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Whitening</h3><p>Mengembalikan warna putih di midsole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Whitening - Rp 20.000')">+ Tambah Whitening</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Unyellowing</h3><p>Menghilangkan warna kuning di sole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Unyellowing - Rp 20.000')">+ Tambah Unyellowing</button></div>
     </div>
   </div>
 </section>
@@ -161,7 +175,14 @@
       <h2>Testimoni / Review Pelanggan</h2>
       <p>Ulasan pelanggan dari Google Business Profile <b>Remover Cuci Sepatu Mataram</b>. <a href="https://www.google.com/search?q=Remover+Cuci+Sepatu+Mataram&stick=H4sIAAAAAAAA_-NgU1I1qDBKSU5JSjM2SEmyNE40Sza2MqhITTO3TLGwsDC2SE1NNTMxXMQqHZSam1-WWqTgXJqcqRCcWpBYUqrgm1iSWJSYCwBmm44GRwAAAA&hl=id&mat=CYEI2iV_JOdfElcB88OiLx4vmSkVqWynw_wm94YjNEpPxO71m5YAjYVGWNs5HTl-82SWkdfzFKj1YTG8kxH6MLIL0E3iItOVGgObbNX7B0omqT0lCJhP0PU-JBwhcDvVZ8s&authuser=0&ved=2ahUKEwig0uGaztWYAxXs8DgGHeOQADYQ-MgIegQIERAf" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">Lihat di Google ↗</a></p>
     </div>
-    <div class="grid" id="reviewGrid">
+    <div class="controls-bar">
+      <span style="font-size:13px;color:var(--muted);font-weight:600">Geser ulasan ke samping →</span>
+      <div class="slider-nav">
+        <button type="button" class="slide-btn" aria-label="Geser Testimoni ke kiri" onclick="slideTrack('reviewGrid', -1)">←</button>
+        <button type="button" class="slide-btn" aria-label="Geser Testimoni ke kanan" onclick="slideTrack('reviewGrid', 1)">→</button>
+      </div>
+    </div>
+    <div class="slider-track" id="reviewGrid">
       <div class="card">
         <div class="review-top">
           <span class="stars">★★★★★</span>
@@ -294,8 +315,21 @@
     });
     el.classList.add("active");
     document.querySelectorAll("#priceGrid .card").forEach(function (c) {
-      c.classList.toggle("is-hidden", c.dataset.cat !== cat);
+      const show = cat === "all" || c.dataset.cat === cat;
+      c.classList.toggle("is-hidden", !show);
     });
+    const track = document.getElementById("priceGrid");
+    if (track) track.scrollTo({ left: 0, behavior: "smooth" });
+  }
+
+  function slideTrack(trackId, direction) {
+    const track = document.getElementById(trackId);
+    if (!track) return;
+    const firstVisible = Array.from(track.querySelectorAll(".card")).find(function (c) {
+      return !c.classList.contains("is-hidden");
+    });
+    const step = firstVisible ? firstVisible.getBoundingClientRect().width + 18 : 320;
+    track.scrollBy({ left: direction * step, behavior: "smooth" });
   }
 
   function orderWA(service) {
@@ -319,5 +353,3 @@
 </body>
 </html>
 ```[cite: 6]
-
-Ada bagian lain di `index.html` atau halaman lainnya yang ingin kamu tambahkan?

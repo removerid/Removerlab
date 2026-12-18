@@ -53,9 +53,32 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+function normalizePhone62(val) {
+  const digits = String(val || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("628")) return digits;
+  if (digits.startsWith("62") && digits.length > 9) return "62" + digits.slice(2).replace(/^0+/, "");
+  if (digits.startsWith("08")) return "62" + digits.slice(1);
+  if (digits.startsWith("8")) return "62" + digits;
+  return digits;
+}
+
+function isSafeImageUrl(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return false;
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(raw)) return true;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch (_) {
+    return false;
+  }
+}
+
 function normalizeDriveImageUrl(url, size = "w800") {
   const raw = String(url || "").trim();
-  if (!raw || raw.startsWith("data:image/")) return raw;
+  if (!isSafeImageUrl(raw)) return "";
+  if (raw.startsWith("data:image/")) return raw;
 
   const patterns = [
     /drive\.usercontent\.google\.com\/download\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
@@ -76,12 +99,15 @@ function normalizeDriveImageUrl(url, size = "w800") {
 }
 
 function withCacheBust(url) {
-  if (!url) return "";
+  if (!isSafeImageUrl(url)) return "";
   if (String(url).startsWith("data:image/")) return url;
   const normalized = normalizeDriveImageUrl(url, "w800");
-  const cleaned = normalized.replace(/([?&])v=\d+(&|$)/, function (_, p1, p2) {
-    return p2 ? p1 : "";
-  }).replace(/[?&]$/, "");
+  if (!normalized) return "";
+  const cleaned = normalized
+    .replace(/([?&])v=\d+(&|$)/, function (_, p1, p2) {
+      return p2 ? p1 : "";
+    })
+    .replace(/[?&]$/, "");
   const sep = cleaned.indexOf("?") === -1 ? "?" : "&";
   return cleaned + sep + "v=" + Date.now();
 }
@@ -226,12 +252,22 @@ async function callApi(action, payload = {}) {
       return { success: false, message: "user_id tidak ditemukan." };
     }
 
-    const hasPhotoUpload = Boolean(payload.photoBase64 && String(payload.photoBase64).startsWith("data:image/"));
+    const hasPhotoUpload = Boolean(payload.photoBase64 && /^data:image\//i.test(String(payload.photoBase64)));
     const prevUser = getCurrentUser() || {};
     const prevPhoto = prevUser.photo || "";
     const maxAttempts = hasPhotoUpload ? 4 : 2;
     let lastDash = null;
     let lastError = null;
+    let prevShoeCount = 0;
+
+    if (action === "addShoe") {
+      try {
+        const initialDash = await callApiGet({ action: "getDashboard", user_id: payload.user_id });
+        if (initialDash && initialDash.success && Array.isArray(initialDash.shoes)) {
+          prevShoeCount = initialDash.shoes.length;
+        }
+      } catch (_) {}
+    }
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       await sleep(attempt === 0 ? (hasPhotoUpload ? 3500 : 1800) : 2200);
@@ -267,11 +303,18 @@ async function callApi(action, payload = {}) {
 
           if (action === "addShoe") {
             const shoes = Array.isArray(dash.shoes) ? dash.shoes : [];
-            const matchedShoe = shoes.find((s) => String(s.model || "").trim() === String(payload.model || "").trim());
-            if (matchedShoe && matchedShoe.photo_url) {
+            const matchedShoe =
+              shoes.find(
+                (s) =>
+                  String(s.model || "").trim() === String(payload.model || "").trim() &&
+                  Boolean(s.photo_url)
+              ) || (shoes.length > prevShoeCount ? shoes[0] : null);
+
+            if (matchedShoe) {
               return {
                 success: true,
-                photo_url: withCacheBust(matchedShoe.photo_url),
+                shoe_id: matchedShoe.shoe_id || "",
+                photo_url: matchedShoe.photo_url ? withCacheBust(matchedShoe.photo_url) : "",
                 dashboard: dash
               };
             }

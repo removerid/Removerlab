@@ -16,7 +16,7 @@
   .logo-img{height:92px;width:auto;display:block;object-fit:contain}
   .logo-fallback{font-size:20px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
   .nav-links{display:flex;gap:28px;font-size:14px;font-weight:600}
-  .btn{background:var(--white);color:var(--black);padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid var(--white);cursor:pointer;display:inline-block;text-align:center;white-space:nowrap}
+  .btn{background:var(--white);color:var(--black);padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid var(--white);cursor:pointer;display:inline-block;text-align:center;white-space:nowrap;width:fit-content}
   .btn-outline{background:rgba(0,0,0,.4);color:var(--white);border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(4px)}
   .avatar{width:46px;height:46px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;cursor:pointer;border:2px solid #fff;overflow:hidden}
   .avatar img{width:100%;height:100%;object-fit:cover}
@@ -26,17 +26,17 @@
   .dropdown a,.dropdown button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px;border:0;background:transparent;font-weight:700;font-size:14px;cursor:pointer}
   .dropdown a:hover,.dropdown button:hover{background:#f4f4f4}
   .dropdown small{display:block;padding:8px 12px 4px;color:#777;font-size:12px}
-  .hero{position:relative;overflow:hidden;background:#000;color:#fff;padding:0}
+  .hero{position:relative;overflow:hidden;background:#000;color:#fff;padding:0;min-height:460px}
   .hero-video{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 75% 35%, #232323 0%, #0d0d0d 55%, #050505 100%)}
-  .hero-video iframe{position:absolute;top:50%;left:50%;width:100vw;height:56.25vw;min-width:177.78vh;min-height:100%;transform:translate(-50%,-50%);pointer-events:none;border:0}
+  .hero-video iframe{position:absolute;top:50%;left:50%;min-width:100%;min-height:100%;width:177.78vh;height:100vw;transform:translate(-50%,-50%);pointer-events:none;border:0}
   .hero-overlay{position:absolute;inset:0;background:linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.75) 45%, rgba(0,0,0,.35) 100%);z-index:1}
   .hero-content{position:relative;z-index:2;padding:70px 0 60px}
   .hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
   .badge{border:1px solid rgba(255,255,255,.4);padding:6px 12px;border-radius:100px;font-size:12px;display:inline-block;margin-bottom:20px;background:rgba(0,0,0,.4)}
   .hero h1{font-size:58px;line-height:.98;letter-spacing:-2px;font-weight:900;text-shadow:0 2px 20px rgba(0,0,0,.8)}
-  .hero h1 .line-text{display:inline-block;font-style:normal;color:transparent;-webkit-text-stroke:1.6px #fff;font-weight:800;letter-spacing:-0.5px;text-shadow:none}
+  .hero h1 .line-text{display:inline-block;font-style:normal;color:transparent;-webkit-text-stroke:1.5px #fff;font-weight:900;letter-spacing:-1.5px;text-shadow:none}
   .hero p{color:#ddd;margin:20px 0 28px;line-height:1.6;font-size:16px;max-width:480px;text-shadow:0 1px 10px rgba(0,0,0,.9)}
-  .hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+  .hero-btns{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
   .hero-card{min-height:240px;background:transparent;border:0;border-radius:20px;padding:22px}
   section{padding:60px 0}
   .sec-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:24px;flex-wrap:wrap;gap:12px}
@@ -85,19 +85,19 @@
     .nav{height:88px}
     .logo-img{height:72px}
     .nav-links{display:none}
-    .btn{padding:9px 14px;font-size:12.5px}
+    .btn{padding:10px 18px;font-size:13.5px;width:fit-content}
     .avatar{width:40px;height:40px;font-size:16px}
     .dropdown{top:50px;width:220px}
+    .hero{min-height:440px}
     .hero-content{padding:44px 8px 38px}
     .hero-grid,.how-grid{grid-template-columns:1fr;gap:22px}
     .badge{font-size:11px;padding:5px 10px;margin-bottom:14px}
-    .hero h1{font-size:36px;line-height:1.08;letter-spacing:-0.8px}
-    .hero h1 .line-text{-webkit-text-stroke:1.1px #fff;letter-spacing:-0.3px}
+    .hero h1{font-size:38px;line-height:1.05;letter-spacing:-1.2px}
+    .hero h1 .line-text{-webkit-text-stroke:1.2px #fff;letter-spacing:-1px}
     .hero p{font-size:14px;margin:14px 0 22px;line-height:1.65;padding-right:6px}
-    .hero-btns{flex-direction:column;gap:10px}
-    .hero-btns .btn{width:100%}
+    .hero-btns{flex-direction:row;flex-wrap:wrap;gap:10px}
     .hero-card{display:none}
-    .hero-video iframe{width:300%;height:130%}
+    .hero-video iframe{width:56.25vw;min-width:177.78vh;height:100vh;min-height:100%}
     .hero-overlay{background:linear-gradient(180deg, rgba(0,0,0,.86) 0%, rgba(0,0,0,.74) 55%, rgba(0,0,0,.92) 100%)}
     section{padding:42px 0}
     .sec-head{margin-bottom:16px;gap:6px}
@@ -152,8 +152,8 @@
         <h1>Sepatu Kotor?<br><span class="line-text">Biar Removerlab</span><br>yang Urus.</h1>
         <p>Deep clean, repair, sampai unyellowing. Dikerjakan detail kayak di lab, hasilnya balik kayak baru lagi.</p>
         <div class="hero-btns">
-          <button type="button" class="btn" onclick="document.getElementById('pricelist').scrollIntoView({behavior:'smooth'})">Lihat Price List ↓</button>
-          <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20tanya%20price%20list" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Chat WA 6288219502862</a>
+          <button type="button" class="btn" onclick="document.getElementById('pricelist').scrollIntoView({behavior:'smooth'})">Lihat Price List</button>
+          <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20tanya%20price%20list" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Chat WA</a>
         </div>
       </div>
       <div class="hero-card" aria-hidden="true"></div>
@@ -197,7 +197,7 @@
   <div class="container">
     <div class="sec-head">
       <h2>Testimoni / Review Pelanggan</h2>
-      <p>Ulasan pelanggan dari Google Business Profile <b>Remover Cuci Sepatu Mataram</b>. <a href="https://www.google.com/search?q=Remover+Cuci+Sepatu+Mataram&stick=H4sIAAAAAAAA_-NgU1I1qDBKSU5JSjM2SEmyNE40Sza2MqhITTO3TLGwsDC2SE1NNTMxXMQqHZSam1-WWqTgXJqcqRCcWpBYUqrgm1iSWJSYCwBmm44GRwAAAA&hl=id&mat=CYEI2iV_JOdfElcB88OiLx4vmSkVqWynw_wm94YjNEpPxO71m5YAjYVGWNs5HTl-82SWkdfzFKj1YTG8kxH6MLIL0E3iItOVGgObbNX7B0omqT0lCJhP0PU-JBwhcDvVZ8s&authuser=0&ved=2ahUKEwig0uGaztWYAxXs8DgGHeOQADYQ-MgIegQIERAf" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">Lihat di Google ↗</a></p>
+      <p>Ulasan pelanggan dari Google Business Profile <b>Remover Cuci Sepatu Mataram</b>. <a href="https://www.google.com/search?q=Remover+Cuci+Sepatu+Mataram&stick=H4sIAAAAAAAA_-NgU1I1qDBKSU5JSjM2SEmyNE40Sza2MqhITTO3TLGwsDC2SE1NNTMxXMQqHZSam1-WWqTgXJqcqRCcWpBYUqrgm1iSWJSYCwBmm44GRwAAAA&hl=id&mat=CYEI2iV_JOdfElcB88OiLx4vmSkVqWynw_wm94YjNEpPxO71m5YAjYVGWNs5HTl-82SWkdfzFKj1YTG8kxH6MLIL0E3iItOVGgObbNX7B0omqT0lCJhP0PU-JBwhcDvVZ8s&authuser=0&ved=2ahUKEwig0uGaztWYAxXs8DgGHeOQADYQ-MgIegQIERAf" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">Lihat di Google</a></p>
     </div>
     <div class="controls-bar">
       <span style="font-size:13px;color:var(--muted);font-weight:600">Geser ulasan ke samping →</span>
@@ -381,3 +381,4 @@
 </script>
 </body>
 </html>
+```[cite: 1, 5, 6]

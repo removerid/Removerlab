@@ -73,18 +73,18 @@
 
     <div id="formRegister" style="display:none">
       <label>Username IG</label>
-      <input id="regUsername" placeholder="contoh: removerlab" oninput="previewIG()">
+      <input id="regUsername" placeholder="contoh: removerlab" oninput="previewIG()" required>
       <div class="hint">Nanti profil kamu akan terhubung ke: <a href="https://www.instagram.com/" id="igPreviewLink" target="_blank" rel="noopener noreferrer">instagram.com/</a></div>
       <label>Nama Lengkap</label>
-      <input id="regName" placeholder="Andi">
+      <input id="regName" placeholder="Removerlab Shoes Care" required>
       <label>Email</label>
-      <input id="regEmail" type="email" placeholder="emailgeng@gmail.com">
+      <input id="regEmail" type="email" placeholder="emailgeng@gmail.com" required>
       <label>No WA / Phone (format 628xxxxx)</label>
-      <input id="regPhone" placeholder="6288219502862">
+      <input id="regPhone" placeholder="6288219502862" required>
       <label>Kota / City</label>
-      <input id="regCity" placeholder="Mataram">
+      <input id="regCity" placeholder="Mataram" required>
       <label>Password</label>
-      <input id="regPass" type="password" placeholder="Minimal 6 karakter">
+      <input id="regPass" type="password" placeholder="Minimal 6 karakter" required>
       <button type="button" id="btnRegSubmit" class="btn btn-black" style="width:100%;padding:14px" onclick="doRegister()">Daftar Akun →</button>
       <div class="divider">Sudah punya akun?</div>
       <button type="button" class="btn" style="width:100%;background:#f4f4f4;border:1px solid #ddd" onclick="switchTab('login')">Masuk Aja Geng</button>
@@ -188,22 +188,48 @@
 
   async function doRegister() {
     if (typeof callApi !== "function") return showError("File assets/app.js gagal dimuat.");
-    const cleanPhone = phone62(document.getElementById("regPhone").value);
-    const payload = {
-      username: document.getElementById("regUsername").value.trim().replace(/^@+/, "").replace(/\s+/g, "").toLowerCase(),
-      name: document.getElementById("regName").value.trim(),
-      email: document.getElementById("regEmail").value.trim(),
-      phone: cleanPhone,
-      city: document.getElementById("regCity").value.trim(),
-      password: document.getElementById("regPass").value
-    };
 
-    if (!payload.username || !payload.email || !payload.password) {
-      return showError("Isi Username IG, email, password dulu ya");
+    const rawUsername = document.getElementById("regUsername").value.trim().replace(/^@+/, "").replace(/\s+/g, "").toLowerCase();
+    const rawName = document.getElementById("regName").value.trim().replace(/\s+/g, " ");
+    const rawEmail = document.getElementById("regEmail").value.trim();
+    const rawPhone = document.getElementById("regPhone").value.trim();
+    const cleanPhone = phone62(rawPhone);
+    const rawCity = document.getElementById("regCity").value.trim();
+    const rawPass = document.getElementById("regPass").value;
+
+    if (!rawUsername || !rawName || !rawEmail || !rawPhone || !rawCity || !rawPass) {
+      return showError("Semua kolom wajib diisi dulu ya sebelum mendaftar.");
     }
-    if (payload.password.length < 6) {
-      return showError("Password minimal 6 karakter");
+
+    const nameWords = rawName.split(" ").filter(Boolean);
+    if (nameWords.length < 2) {
+      document.getElementById("regName").focus();
+      return showError("Nama lengkap minimal 2 kata ya (contoh: Removerlab Shoes Care).");
     }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      document.getElementById("regEmail").focus();
+      return showError("Format email tidak valid. Contoh: emailgeng@gmail.com");
+    }
+
+    if (cleanPhone.length < 10) {
+      document.getElementById("regPhone").focus();
+      return showError("Nomor WA tidak valid. Gunakan format 628xxxxx.");
+    }
+
+    if (rawPass.length < 6) {
+      document.getElementById("regPass").focus();
+      return showError("Password minimal 6 karakter.");
+    }
+
+    const payload = {
+      username: rawUsername,
+      name: rawName,
+      email: rawEmail,
+      phone: cleanPhone,
+      city: rawCity,
+      password: rawPass
+    };
 
     const btn = document.getElementById("btnRegSubmit");
     setBtnLoading(btn, true, "Mendaftarkan akun...", "Daftar Akun →");
@@ -258,4 +284,3 @@
 </script>
 </body>
 </html>
-```[cite: 3]

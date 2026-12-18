@@ -13,8 +13,11 @@
   .nav{display:flex;align-items:center;justify-content:space-between;height:84px}
   .logo-img{height:68px;width:auto;display:block;object-fit:contain}
   .logo-fallback{font-size:20px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
-  .btn{background:#fff;color:#000;padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid #fff;cursor:pointer;display:inline-block;text-align:center}
+  .btn{background:#fff;color:#000;padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid #fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+  .btn:disabled{opacity:.75;cursor:not-allowed}
   .btn-black{background:#000;color:#fff;border:1px solid #000}
+  .spinner{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;flex-shrink:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
   .login-wrap{max-width:480px;margin:40px auto 60px;padding:0 20px}
   .login-card{background:#fff;color:#000;border-radius:24px;padding:28px}
   .login-card h1{font-size:28px;letter-spacing:-1px;margin-bottom:6px}
@@ -60,7 +63,7 @@
 
     <div id="formLogin">
       <label>Email</label>
-      <input id="loginEmail" type="email" placeholder="andi@email.com">
+      <input id="loginEmail" type="email" placeholder="emailgeng@gmail.com">
       <label>Password</label>
       <input id="loginPass" type="password" placeholder="Password kamu">
       <button type="button" id="btnLoginSubmit" class="btn btn-black" style="width:100%;padding:14px" onclick="doLogin()">Masuk →</button>
@@ -69,13 +72,13 @@
     </div>
 
     <div id="formRegister" style="display:none">
-      <label>Username IG Kamu</label>
-      <input id="regUsername" placeholder="contoh: andi.lombok" oninput="previewIG()">
+      <label>Username IG</label>
+      <input id="regUsername" placeholder="contoh: removerlab" oninput="previewIG()">
       <div class="hint">Nanti profil kamu akan terhubung ke: <a href="https://www.instagram.com/" id="igPreviewLink" target="_blank" rel="noopener noreferrer">instagram.com/</a></div>
       <label>Nama Lengkap</label>
       <input id="regName" placeholder="Andi">
       <label>Email</label>
-      <input id="regEmail" type="email" placeholder="andi@email.com">
+      <input id="regEmail" type="email" placeholder="emailgeng@gmail.com">
       <label>No WA / Phone (format 628xxxxx)</label>
       <input id="regPhone" placeholder="6288219502862">
       <label>Kota / City</label>
@@ -84,12 +87,12 @@
       <input id="regPass" type="password" placeholder="Minimal 6 karakter">
       <button type="button" id="btnRegSubmit" class="btn btn-black" style="width:100%;padding:14px" onclick="doRegister()">Daftar Akun →</button>
       <div class="divider">Sudah punya akun?</div>
-      <button type="button" class="btn" style="width:100%;background:#f4f4f4;border:1px solid #ddd" onclick="switchTab('login')">Masuk Aja</button>
+      <button type="button" class="btn" style="width:100%;background:#f4f4f4;border:1px solid #ddd" onclick="switchTab('login')">Masuk Aja Geng</button>
     </div>
 
     <a class="back" href="index.html">← Kembali ke Beranda tanpa login</a>
   </div>
-  <p style="text-align:center;font-size:12px;color:#777;margin-top:16px;line-height:1.5">Username yang kamu isi adalah username Instagram kamu,<br>biar admin bisa langsung cek IG kamu.<br>Butuh bantuan? WA <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">6288219502862</a> • IG <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700;text-decoration:underline">@removerlab</a></p>
+  <p style="text-align:center;font-size:12px;color:#777;margin-top:16px;line-height:1.5">Butuh bantuan? WA <a href="https://wa.me/6288219502862" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700">6288219502862</a> • IG <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:700;text-decoration:underline">@removerlab</a></p>
 </div>
 
 <footer>
@@ -104,14 +107,18 @@
   if (typeof initLogo === "function") initLogo();
   let mode = "login";
 
-  function normalizePhone62(val) {
-    const digits = String(val || "").replace(/\D/g, "");
-    if (!digits) return "";
-    if (digits.startsWith("628")) return digits;
-    if (digits.startsWith("62") && digits.length > 9) return "62" + digits.slice(2).replace(/^0+/, "");
-    if (digits.startsWith("08")) return "62" + digits.slice(1);
-    if (digits.startsWith("8")) return "62" + digits;
-    return digits;
+  function phone62(val) {
+    return typeof normalizePhone62 === "function" ? normalizePhone62(val) : String(val || "").replace(/\D/g, "");
+  }
+
+  function setBtnLoading(btn, isLoading, loadingText, defaultText) {
+    if (!btn) return;
+    btn.disabled = isLoading;
+    if (isLoading) {
+      btn.innerHTML = '<span class="spinner"></span><span>' + loadingText + '</span>';
+    } else {
+      btn.textContent = defaultText;
+    }
   }
 
   function previewIG() {
@@ -130,7 +137,7 @@
     document.getElementById("title").textContent = m === "login" ? "Selamat Datang 👋" : "Buat Akun Baru";
     document.getElementById("subtitle").textContent = m === "login"
       ? "Masuk untuk lihat sepatu kamu dan history treatment di Remove Laboratory."
-      : "Isi Username IG kamu, biar langsung terhubung ke Instagram kamu.";
+      : "Daftar akun untuk dapatkan Card Mamber Remove Gang.";
     hideMsg();
   }
 
@@ -160,28 +167,28 @@
     if (!email || !pass) return showError("Isi email dan password dulu ya");
 
     const btn = document.getElementById("btnLoginSubmit");
-    btn.disabled = true;
-    showSuccess("Sedang masuk...");
+    setBtnLoading(btn, true, "Sedang masuk...", "Masuk →");
+    hideMsg();
 
     try {
       const res = await callApi("login", { email, password: pass });
       if (res.success) {
         setCurrentUser(res);
-        showSuccess("Login berhasil! Halo " + (res.name || res.username));
-        setTimeout(goDashboard, 700);
+        showSuccess("Login berhasil! Mengarahkan ke Dashboard...");
+        goDashboard();
+        return;
       } else {
         showError(res.message || "Gagal login");
       }
     } catch (err) {
       showError("Error koneksi: " + err.message);
-    } finally {
-      btn.disabled = false;
     }
+    setBtnLoading(btn, false, "Sedang masuk...", "Masuk →");
   }
 
   async function doRegister() {
     if (typeof callApi !== "function") return showError("File assets/app.js gagal dimuat.");
-    const cleanPhone = normalizePhone62(document.getElementById("regPhone").value);
+    const cleanPhone = phone62(document.getElementById("regPhone").value);
     const payload = {
       username: document.getElementById("regUsername").value.trim().replace(/^@+/, "").replace(/\s+/g, "").toLowerCase(),
       name: document.getElementById("regName").value.trim(),
@@ -199,15 +206,16 @@
     }
 
     const btn = document.getElementById("btnRegSubmit");
-    btn.disabled = true;
-    showSuccess("Sedang mendaftarkan akun...");
+    setBtnLoading(btn, true, "Mendaftarkan akun...", "Daftar Akun →");
+    hideMsg();
 
     try {
       const res = await callApi("register", payload);
       if (res.success && res.user_id) {
         setCurrentUser(res);
         showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
-        setTimeout(goDashboard, 700);
+        goDashboard();
+        return;
       } else if (res.success && typeof callApiGet === "function") {
         const verified = await callApiGet({
           action: "checkUser",
@@ -217,7 +225,8 @@
         if (verified && verified.success && verified.user_id) {
           setCurrentUser(verified);
           showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
-          setTimeout(goDashboard, 700);
+          goDashboard();
+          return;
         } else {
           showSuccess("Berhasil daftar! Silahkan masuk.");
           switchTab("login");
@@ -228,9 +237,8 @@
       }
     } catch (err) {
       showError("Error koneksi: " + err.message);
-    } finally {
-      btn.disabled = false;
     }
+    setBtnLoading(btn, false, "Mendaftarkan akun...", "Daftar Akun →");
   }
 
   document.addEventListener("keydown", function (e) {
@@ -244,9 +252,10 @@
     const existingUser = getCurrentUser();
     if (existingUser && existingUser.user_id) {
       showSuccess("Kamu sudah login sebagai @" + existingUser.username + ", mengalihkan...");
-      setTimeout(goDashboard, 600);
+      goDashboard();
     }
   }
 </script>
 </body>
 </html>
+```[cite: 3]

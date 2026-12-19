@@ -41,10 +41,7 @@
   .upload-box img{width:90px;height:90px;border-radius:50%;object-fit:cover;display:none;margin:0 auto 10px}
 
   /* Flip Card Member */
-  .member-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-  .card-theme-pills{display:flex;gap:8px;flex-wrap:wrap}
-  .theme-pill{padding:7px 13px;border-radius:100px;border:1px solid #ddd;background:#f4f4f4;color:#000;font-size:12px;font-weight:800;cursor:pointer}
-  .theme-pill.active{background:#000;color:#fff;border-color:#000}
+  .member-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
   .flip-stage{width:100%;max-width:560px;margin:0 auto 14px;perspective:1400px;cursor:pointer}
   .flip-inner{position:relative;width:100%;aspect-ratio:1.414 / 1;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.22,1,.36,1)}
   .flip-stage.is-flipped .flip-inner{transform:rotateY(180deg)}
@@ -75,7 +72,7 @@
   </div>
 </header>
 
-<div class="container" style="padding-top:28px;padding-bottom:40px">
+<div class="container" style="padding-top:24px;padding-bottom:40px">
   <div id="needLogin" style="display:none;text-align:center;background:#fff;padding:40px;border-radius:20px">
     <h2>Kamu belum login</h2>
     <p style="color:#777;margin:10px 0 20px">Login dulu untuk lihat Dashboard kamu.</p>
@@ -83,6 +80,44 @@
   </div>
 
   <div id="dashboardContent" style="display:none">
+    <!-- 1. Kartu Member Bolak-Balik di Paling Atas -->
+    <div class="card">
+      <div class="member-card-head">
+        <div>
+          <h3 style="margin:0" id="cardTitleLabel">Card Member Remove Geng</h3>
+          <p style="font-size:13px;color:#777;margin-top:4px">Klik kartu untuk membalik antara identitas member dan stempel rewards.</p>
+        </div>
+        <span class="pill black" id="cardCycleBadge">Siklus 1 • 0/10 Stempel</span>
+      </div>
+
+      <div class="flip-stage" id="flipStage" onclick="toggleCardFlip()" title="Klik untuk balik kartu">
+        <div class="flip-inner">
+          <div class="flip-face front">
+            <canvas id="cardFrontCanvas" width="1414" height="1000"></canvas>
+          </div>
+          <div class="flip-face back">
+            <canvas id="cardBackCanvas" width="1414" height="1000"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button type="button" class="btn btn-black" onclick="toggleCardFlip()">↻ Balik Kartu</button>
+        <button type="button" class="btn btn-outline" onclick="downloadCardSide('front')">Download Depan</button>
+        <button type="button" class="btn btn-outline" onclick="downloadCardSide('back')">Download Rewards</button>
+        <button type="button" class="btn btn-outline" onclick="downloadCardBoth()">Download Gabungan</button>
+      </div>
+      <p class="card-note" id="cardStatusText">Sisi depan: Kartu Member • Otomatis terisi dari data akun kamu.</p>
+    </div>
+
+    <!-- 2. Statistik di Bawah Kartu -->
+    <div class="stat-grid">
+      <div class="stat"><b id="statSepatu">0</b><span>Total Sepatu</span></div>
+      <div class="stat"><b id="statTreatment">0</b><span>Total Treatment</span></div>
+      <div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div>
+    </div>
+
+    <!-- 3. Profil Member -->
     <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
       <div class="avatar-big" id="avatarBig">A</div>
       <div style="flex:1;min-width:200px">
@@ -118,46 +153,7 @@
       <button type="button" id="btnSaveProfile" class="btn btn-black" style="width:100%" onclick="saveProfile()">Simpan Perubahan</button>
     </div>
 
-    <div class="stat-grid">
-      <div class="stat"><b id="statSepatu">0</b><span>Total Sepatu</span></div>
-      <div class="stat"><b id="statTreatment">0</b><span>Total Treatment</span></div>
-      <div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div>
-    </div>
-
-    <!-- Kartu Member Bolak-Balik -->
-    <div class="card">
-      <div class="member-card-head">
-        <div>
-          <h3 style="margin:0">Card Member Remove Gang</h3>
-          <p style="font-size:13px;color:#777;margin-top:4px">Klik kartu untuk membalik antara identitas member dan stempel rewards.</p>
-        </div>
-        <div class="card-theme-pills">
-          <button type="button" class="theme-pill active" id="themeHitam" onclick="selectCardTheme('hitam')">Hitam</button>
-          <button type="button" class="theme-pill" id="themePutih" onclick="selectCardTheme('putih')">Putih</button>
-          <button type="button" class="theme-pill" id="themeEmas" onclick="selectCardTheme('emas')">Emas</button>
-        </div>
-      </div>
-
-      <div class="flip-stage" id="flipStage" onclick="toggleCardFlip()" title="Klik untuk balik kartu">
-        <div class="flip-inner">
-          <div class="flip-face front">
-            <canvas id="cardFrontCanvas" width="1414" height="1000"></canvas>
-          </div>
-          <div class="flip-face back">
-            <canvas id="cardBackCanvas" width="1414" height="1000"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-actions">
-        <button type="button" class="btn btn-black" onclick="toggleCardFlip()">↻ Balik Kartu</button>
-        <button type="button" class="btn btn-outline" onclick="downloadCardSide('front')">Download Depan</button>
-        <button type="button" class="btn btn-outline" onclick="downloadCardSide('back')">Download Rewards</button>
-        <button type="button" class="btn btn-outline" onclick="downloadCardBoth()">Download Gabungan</button>
-      </div>
-      <p class="card-note" id="cardStatusText">Sisi depan: Kartu Member • Otomatis terisi dari data akun kamu.</p>
-    </div>
-
+    <!-- 4. Sepatuku -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <h3 style="margin:0">Sepatuku</h3>
@@ -235,7 +231,6 @@
     if (imageCache[src]) return Promise.resolve(imageCache[src]);
     return new Promise((resolve, reject) => {
       const img = new Image();
-      img.crossOrigin = "anonymous";
       img.onload = () => {
         imageCache[src] = img;
         resolve(img);
@@ -277,24 +272,22 @@
     const status = document.getElementById("cardStatusText");
     if (stage) stage.classList.toggle("is-flipped", isCardFlipped);
     if (status) {
+      const cycleStamps = getCycleStamps(currentTotalTreatment);
       status.textContent = isCardFlipped
-        ? "Sisi belakang: Shoe Cleaning Rewards (" + currentTotalTreatment + "x treatment)."
+        ? "Sisi belakang: Shoe Cleaning Rewards (" + cycleStamps + "/10 stempel aktif)."
         : "Sisi depan: Kartu Member • Otomatis terisi dari data akun kamu.";
     }
   }
 
-  function selectCardTheme(theme, auto = false) {
-    if (!CARD_TEMPLATES[theme]) return;
-    activeCardTheme = theme;
-    ["hitam", "putih", "emas"].forEach((t) => {
-      const btn = document.getElementById("theme" + t.charAt(0).toUpperCase() + t.slice(1));
-      if (btn) btn.classList.toggle("active", t === theme);
-    });
-    if (!auto && isCardFlipped) {
-      isCardFlipped = false;
-      document.getElementById("flipStage").classList.remove("is-flipped");
-    }
-    renderMemberCards();
+  function getCycleInfo(total) {
+    const safeTotal = Math.max(0, Number(total || 0));
+    const cycleNumber = Math.floor(safeTotal / 10) + 1;
+    const stampsInCycle = safeTotal % 10; // Setiap 10 stempel mulai ulang ke kartu kosong (0)
+    return { cycleNumber, stampsInCycle, safeTotal };
+  }
+
+  function getCycleStamps(total) {
+    return getCycleInfo(total).stampsInCycle;
   }
 
   function drawFittedText(ctx, text, x, y, maxWidth, startSize, minSize, weight, color, align = "left") {
@@ -320,31 +313,32 @@
     ctx.fillText(out, x, y);
   }
 
-  function drawShoeStampIcon(ctx, cx, cy, radius, filled, accentColor) {
+  function drawShoeStampCenter(ctx, cx, cy, circleRadius, fillColor) {
     ctx.save();
     ctx.translate(cx, cy);
-    if (filled) {
-      ctx.beginPath();
-      ctx.arc(0, 0, radius * 0.94, 0, Math.PI * 2);
-      ctx.fillStyle = accentColor;
-      ctx.fill();
-    }
 
-    // Siluet sepatu sederhana
-    const s = radius * 0.014;
-    ctx.scale(s, s);
+    // Lingkaran stempel tepat di tengah slot
     ctx.beginPath();
-    ctx.moveTo(-36, -6);
-    ctx.lineTo(-14, -18);
-    ctx.lineTo(-4, -8);
-    ctx.lineTo(18, -2);
-    ctx.quadraticCurveTo(36, 2, 38, 12);
-    ctx.lineTo(-38, 12);
-    ctx.closePath();
-    ctx.fillStyle = filled ? "#ffffff" : "#111111";
+    ctx.arc(0, 0, circleRadius, 0, Math.PI * 2);
+    ctx.fillStyle = fillColor;
     ctx.fill();
 
-    ctx.fillRect(-38, 15, 76, 5);
+    // Siluet sepatu terpusat di (0, 0)
+    const scale = circleRadius / 56;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#ffffff";
+
+    ctx.beginPath();
+    ctx.moveTo(-30, -4);
+    ctx.lineTo(-12, -16);
+    ctx.lineTo(-2, -6);
+    ctx.lineTo(17, -1);
+    ctx.quadraticCurveTo(31, 3, 33, 11);
+    ctx.lineTo(-32, 11);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillRect(-32, 14, 64, 5);
     ctx.restore();
   }
 
@@ -380,9 +374,9 @@
 
     drawFittedText(ctx, nameVal, w * 0.07, h * 0.568, w * 0.52, Math.round(h * 0.044), Math.round(h * 0.026), 800, textColor);
     drawFittedText(ctx, idVal, w * 0.07, h * 0.728, w * 0.44, Math.round(h * 0.042), Math.round(h * 0.026), 700, textColor);
-    drawFittedText(ctx, phoneVal, w * 0.062, h * 0.902, w * 0.28, Math.round(h * 0.032), Math.round(h * 0.022), 700, textColor);
-    drawFittedText(ctx, igVal, w * 0.405, h * 0.902, w * 0.24, Math.round(h * 0.032), Math.round(h * 0.022), 700, textColor);
-    drawFittedText(ctx, cityVal, w * 0.692, h * 0.902, w * 0.24, Math.round(h * 0.032), Math.round(h * 0.022), 700, textColor);
+    drawFittedText(ctx, phoneVal, w * 0.062, h * 0.902, w * 0.27, Math.round(h * 0.032), Math.round(h * 0.022), 700, textColor);
+    drawFittedText(ctx, igVal, w * 0.405, h * 0.902, w * 0.23, Math.round(h * 0.032), Math.round(h * 0.022), 700, textColor);
+    drawFittedText(ctx, cityVal, w * 0.692, h * 0.902, w * 0.23, Math.round(h * 0.032), Math.round(h * 0.022), 700, textColor);
   }
 
   async function renderBackCard() {
@@ -403,44 +397,29 @@
 
     const w = canvas.width;
     const h = canvas.height;
-    const accent = activeCardTheme === "emas" ? "#d4af37" : "#000000";
+    const { cycleNumber, stampsInCycle } = getCycleInfo(currentTotalTreatment);
 
-    // 8 slot lingkaran stempel sepatu (2 baris x 4 kolom)
-    const colsX = [0.148, 0.312, 0.476, 0.640];
-    const rowsY = [0.556, 0.778];
-    const radius = Math.min(w, h) * 0.072;
-    const stamps = Math.min(8, Math.max(0, Number(currentTotalTreatment || 0)));
+    const badgeEl = document.getElementById("cardCycleBadge");
+    if (badgeEl) {
+      badgeEl.textContent = "Siklus " + cycleNumber + " • " + stampsInCycle + "/10 Stempel";
+    }
 
-    let idx = 0;
+    // 5 kolom x 2 baris sesuai template rewards-card-kosong.webp (slot 5 = 25% OFF, slot 10 = FREE)
+    const colsX = [0.232, 0.367, 0.502, 0.637, 0.772];
+    const rowsY = [0.562, 0.774];
+    const circleRadius = Math.min(w, h) * 0.068;
+    const stampColor = activeCardTheme === "emas" ? "#b8860b" : "#111111";
+
+    let slotIndex = 0;
     for (let r = 0; r < rowsY.length; r++) {
       for (let c = 0; c < colsX.length; c++) {
-        drawShoeStampIcon(ctx, w * colsX[c], h * rowsY[r], radius, idx < stamps, accent);
-        idx++;
+        const isShoeSlot = !(r === 0 && c === 4) && !(r === 1 && c === 4);
+        if (isShoeSlot && slotIndex < stampsInCycle) {
+          drawShoeStampCenter(ctx, w * colsX[c], h * rowsY[r], circleRadius, stampColor);
+        }
+        slotIndex++;
       }
     }
-
-    // Badge milestone aktif jika sudah memenuhi syarat
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `900 ${Math.round(h * 0.024)}px Inter, Arial, sans-serif`;
-    if (currentTotalTreatment >= 8) {
-      ctx.beginPath();
-      ctx.arc(w * 0.804, h * 0.556, radius * 0.96, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0,0,0,0.72)";
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillText("UNLOCKED", w * 0.804, h * 0.556);
-    }
-    if (currentTotalTreatment >= 10) {
-      ctx.beginPath();
-      ctx.arc(w * 0.804, h * 0.778, radius * 0.96, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0,0,0,0.78)";
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillText("CLAIMED", w * 0.804, h * 0.778);
-    }
-    ctx.restore();
   }
 
   function renderMemberCards() {
@@ -451,33 +430,40 @@
   function downloadCardSide(side) {
     const canvas = document.getElementById(side === "back" ? "cardBackCanvas" : "cardFrontCanvas");
     if (!canvas) return;
-    const cleanU = String((currentUser && currentUser.username) || "member").replace(/^@+/, "");
-    const link = document.createElement("a");
-    link.href = canvas.toDataURL("image/png");
-    link.download = `removegeng-${side}-${cleanU}.png`;
-    link.click();
+    try {
+      const cleanU = String((currentUser && currentUser.username) || "member").replace(/^@+/, "");
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = `removegeng-${side}-${cleanU}.png`;
+      link.click();
+    } catch (err) {
+      alert("Gagal mengunduh kartu: " + err.message);
+    }
   }
 
   function downloadCardBoth() {
     const front = document.getElementById("cardFrontCanvas");
     const back = document.getElementById("cardBackCanvas");
     if (!front || !back) return;
+    try {
+      const gap = 36;
+      const out = document.createElement("canvas");
+      out.width = front.width + back.width + gap;
+      out.height = Math.max(front.height, back.height);
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#0a0a0a";
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(front, 0, 0);
+      ctx.drawImage(back, front.width + gap, 0);
 
-    const gap = 36;
-    const out = document.createElement("canvas");
-    out.width = front.width + back.width + gap;
-    out.height = Math.max(front.height, back.height);
-    const ctx = out.getContext("2d");
-    ctx.fillStyle = "#0a0a0a";
-    ctx.fillRect(0, 0, out.width, out.height);
-    ctx.drawImage(front, 0, 0);
-    ctx.drawImage(back, front.width + gap, 0);
-
-    const cleanU = String((currentUser && currentUser.username) || "member").replace(/^@+/, "");
-    const link = document.createElement("a");
-    link.href = out.toDataURL("image/png");
-    link.download = `removegeng-card-bolak-balik-${cleanU}.png`;
-    link.click();
+      const cleanU = String((currentUser && currentUser.username) || "member").replace(/^@+/, "");
+      const link = document.createElement("a");
+      link.href = out.toDataURL("image/png");
+      link.download = `removegeng-card-bolak-balik-${cleanU}.png`;
+      link.click();
+    } catch (err) {
+      alert("Gagal mengunduh gabungan kartu: " + err.message);
+    }
   }
 
   function renderAvatarBig(user) {
@@ -579,7 +565,7 @@
         renderAvatarBig(currentUser);
         syncPreviewPP(currentUser);
         document.getElementById("dashName").textContent = name;
-        document.getElementById("dashMeta").textContent = (currentUser.email || "") + " - " + phone + " - " + city;
+        document.getElementById("dashMeta").textContent = phone + " • " + (city || "-");
         renderMemberCards();
 
         const m = document.getElementById("editMsg");
@@ -647,7 +633,14 @@
     }
   }
 
-  function getTier(total) {
+  function getTier(total, user) {
+    const manualTier = String((user && (user.card_tier || user.tier)) || "").toLowerCase();
+    if (manualTier === "emas" || manualTier === "keluarga") {
+      return { name: "Keluarga Remove", desc: "Member loyal keluarga besar Remove", theme: "emas" };
+    }
+    if (manualTier === "putih" || manualTier === "loyal") {
+      return { name: "Loyal Geng", desc: "Member loyal Remove Laboratory", theme: "putih" };
+    }
     if (total >= 6) return { name: "Keluarga Remove", desc: "6x+ treatment - Keluarga besar Remove", theme: "emas" };
     if (total >= 3) return { name: "Loyal Geng", desc: "3x+ treatment - Terima kasih sudah loyal", theme: "putih" };
     return { name: "Remove Geng", desc: "Member baru Remove Laboratory", theme: "hitam" };
@@ -678,10 +671,12 @@
       document.getElementById("statSepatu").textContent = data.totalSepatu ?? dashboardShoes.length;
       document.getElementById("statTreatment").textContent = currentTotalTreatment;
 
-      const tier = getTier(currentTotalTreatment);
+      const tier = getTier(currentTotalTreatment, currentUser);
+      activeCardTheme = tier.theme;
       document.getElementById("tierName").textContent = tier.name;
       document.getElementById("tierDesc").textContent = tier.desc;
-      selectCardTheme(tier.theme, true);
+      document.getElementById("cardTitleLabel").textContent = "Card Member " + tier.name;
+      renderMemberCards();
 
       if (!dashboardShoes.length) {
         shoeEl.innerHTML = '<p style="font-size:13px;color:#777">Belum ada sepatu. Klik + Tambah Sepatu di atas.</p>';
@@ -771,12 +766,16 @@
     dashU.textContent = "@" + cleanUsername;
     dashU.href = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
     document.getElementById("dashMeta").textContent =
-      (currentUser.email || "") + " - " + normPhone + " - " + (currentUser.city || "");
+      (normPhone || "-") + " • " + (currentUser.city || "-");
 
     document.getElementById("editName").value = currentUser.name || "";
     document.getElementById("editPhone").value = normPhone;
     document.getElementById("editCity").value = currentUser.city || "";
     document.getElementById("editUsernameIG").value = "@" + cleanUsername;
+
+    const initialTier = getTier(0, currentUser);
+    activeCardTheme = initialTier.theme;
+    document.getElementById("cardTitleLabel").textContent = "Card Member " + initialTier.name;
 
     renderMemberCards();
     loadDashboard();

@@ -80,44 +80,7 @@
   </div>
 
   <div id="dashboardContent" style="display:none">
-    <!-- 1. Kartu Member Bolak-Balik di Paling Atas -->
-    <div class="card">
-      <div class="member-card-head">
-        <div>
-          <h3 style="margin:0" id="cardTitleLabel">Card Member Remove Geng</h3>
-          <p style="font-size:13px;color:#777;margin-top:4px">Klik kartu untuk membalik antara identitas member dan stempel rewards.</p>
-        </div>
-        <span class="pill black" id="cardCycleBadge">Siklus 1 • 0/10 Stempel</span>
-      </div>
-
-      <div class="flip-stage" id="flipStage" onclick="toggleCardFlip()" title="Klik untuk balik kartu">
-        <div class="flip-inner">
-          <div class="flip-face front">
-            <canvas id="cardFrontCanvas" width="1414" height="1000"></canvas>
-          </div>
-          <div class="flip-face back">
-            <canvas id="cardBackCanvas" width="1414" height="1000"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-actions">
-        <button type="button" class="btn btn-black" onclick="toggleCardFlip()">↻ Balik Kartu</button>
-        <button type="button" class="btn btn-outline" onclick="downloadCardSide('front')">Download Depan</button>
-        <button type="button" class="btn btn-outline" onclick="downloadCardSide('back')">Download Rewards</button>
-        <button type="button" class="btn btn-outline" onclick="downloadCardBoth()">Download Gabungan</button>
-      </div>
-      <p class="card-note" id="cardStatusText">Sisi depan: Kartu Member • Otomatis terisi dari data akun kamu.</p>
-    </div>
-
-    <!-- 2. Statistik di Bawah Kartu -->
-    <div class="stat-grid">
-      <div class="stat"><b id="statSepatu">0</b><span>Total Sepatu</span></div>
-      <div class="stat"><b id="statTreatment">0</b><span>Total Treatment</span></div>
-      <div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div>
-    </div>
-
-    <!-- 3. Profil Member -->
+    <!-- 1. Profil Member di Paling Atas -->
     <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
       <div class="avatar-big" id="avatarBig">A</div>
       <div style="flex:1;min-width:200px">
@@ -151,6 +114,43 @@
       <label>Kota / City</label>
       <input id="editCity">
       <button type="button" id="btnSaveProfile" class="btn btn-black" style="width:100%" onclick="saveProfile()">Simpan Perubahan</button>
+    </div>
+
+    <!-- 2. Kartu Member Bolak-Balik -->
+    <div class="card">
+      <div class="member-card-head">
+        <div>
+          <h3 style="margin:0" id="cardTitleLabel">Card Member Remove Geng</h3>
+          <p style="font-size:13px;color:#777;margin-top:4px">Klik kartu untuk membalik antara identitas member dan stempel rewards.</p>
+        </div>
+        <span class="pill black" id="cardCycleBadge">Siklus 1 • 0/10 Stempel</span>
+      </div>
+
+      <div class="flip-stage" id="flipStage" onclick="toggleCardFlip()" title="Klik untuk balik kartu">
+        <div class="flip-inner">
+          <div class="flip-face front">
+            <canvas id="cardFrontCanvas" width="1414" height="1000"></canvas>
+          </div>
+          <div class="flip-face back">
+            <canvas id="cardBackCanvas" width="1414" height="1000"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button type="button" class="btn btn-black" onclick="toggleCardFlip()">↻ Balik Kartu</button>
+        <button type="button" class="btn btn-outline" onclick="downloadCardSide('front')">Download Depan</button>
+        <button type="button" class="btn btn-outline" onclick="downloadCardSide('back')">Download Rewards</button>
+        <button type="button" class="btn btn-outline" onclick="downloadCardBoth()">Download Gabungan</button>
+      </div>
+      <p class="card-note" id="cardStatusText">Sisi depan: Kartu Member • Otomatis terisi dari data akun kamu.</p>
+    </div>
+
+    <!-- 3. Statistik -->
+    <div class="stat-grid">
+      <div class="stat"><b id="statSepatu">0</b><span>Total Sepatu</span></div>
+      <div class="stat"><b id="statTreatment">0</b><span>Total Treatment</span></div>
+      <div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div>
     </div>
 
     <!-- 4. Sepatuku -->
@@ -256,6 +256,12 @@
     return digits;
   }
 
+  function getCleanCity(user) {
+    const raw = String((user && (user.city || user.kota)) || "").trim();
+    if (!raw || raw.includes("@")) return "Mataram";
+    return raw;
+  }
+
   function toggleEdit() {
     const el = document.getElementById("editBox");
     el.style.display = (el.style.display === "none" || el.style.display === "") ? "block" : "none";
@@ -282,7 +288,7 @@
   function getCycleInfo(total) {
     const safeTotal = Math.max(0, Number(total || 0));
     const cycleNumber = Math.floor(safeTotal / 10) + 1;
-    const stampsInCycle = safeTotal % 10; // Setiap 10 stempel mulai ulang ke kartu kosong (0)
+    const stampsInCycle = safeTotal % 10;
     return { cycleNumber, stampsInCycle, safeTotal };
   }
 
@@ -317,13 +323,11 @@
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Lingkaran stempel tepat di tengah slot
     ctx.beginPath();
     ctx.arc(0, 0, circleRadius, 0, Math.PI * 2);
     ctx.fillStyle = fillColor;
     ctx.fill();
 
-    // Siluet sepatu terpusat di (0, 0)
     const scale = circleRadius / 56;
     ctx.scale(scale, scale);
     ctx.fillStyle = "#ffffff";
@@ -370,7 +374,7 @@
     const idVal = currentUser.user_id || "USR-00000000";
     const phoneVal = normPhone ? "+" + normPhone : "-";
     const igVal = cleanU ? "@" + cleanU : "-";
-    const cityVal = currentUser.city || "-";
+    const cityVal = getCleanCity(currentUser);
 
     drawFittedText(ctx, nameVal, w * 0.07, h * 0.568, w * 0.52, Math.round(h * 0.044), Math.round(h * 0.026), 800, textColor);
     drawFittedText(ctx, idVal, w * 0.07, h * 0.728, w * 0.44, Math.round(h * 0.042), Math.round(h * 0.026), 700, textColor);
@@ -404,7 +408,6 @@
       badgeEl.textContent = "Siklus " + cycleNumber + " • " + stampsInCycle + "/10 Stempel";
     }
 
-    // 5 kolom x 2 baris sesuai template rewards-card-kosong.webp (slot 5 = 25% OFF, slot 10 = FREE)
     const colsX = [0.232, 0.367, 0.502, 0.637, 0.772];
     const rowsY = [0.562, 0.774];
     const circleRadius = Math.min(w, h) * 0.068;
@@ -565,7 +568,8 @@
         renderAvatarBig(currentUser);
         syncPreviewPP(currentUser);
         document.getElementById("dashName").textContent = name;
-        document.getElementById("dashMeta").textContent = phone + " • " + (city || "-");
+        document.getElementById("dashMeta").textContent =
+          (phone || "-") + " • " + getCleanCity(currentUser) + (currentUser.email ? " • " + currentUser.email : "");
         renderMemberCards();
 
         const m = document.getElementById("editMsg");
@@ -761,12 +765,14 @@
 
     const cleanUsername = String(currentUser.username || "").replace(/^@+/, "");
     const normPhone = normalizePhone62(currentUser.phone || "");
+    const cleanCity = getCleanCity(currentUser);
+
     document.getElementById("dashName").textContent = currentUser.name || cleanUsername || "-";
     const dashU = document.getElementById("dashUsername");
     dashU.textContent = "@" + cleanUsername;
     dashU.href = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
     document.getElementById("dashMeta").textContent =
-      (normPhone || "-") + " • " + (currentUser.city || "-");
+      (normPhone || "-") + " • " + cleanCity + (currentUser.email ? " • " + currentUser.email : "");
 
     document.getElementById("editName").value = currentUser.name || "";
     document.getElementById("editPhone").value = normPhone;

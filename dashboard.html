@@ -96,7 +96,7 @@
 
     <div id="editBox" class="card" style="display:none">
       <h3>Edit Profil</h3>
-      <p style="font-size:13px;color:#777;margin-bottom:14px">Username IG tidak bisa diubah di sini. Foto, Nama, WA (format 628xxxxx), dan Kota bisa diedit dan tersinkron lewat Google Drive &amp; Sheets.</p>
+      <p style="font-size:13px;color:#777;margin-bottom:14px">Edit Username IG . Foto, Nama, WA (format 628xxxxx), dan Kota .</p>
       <div id="editMsg" class="success"></div>
       <label>Foto Profil - dikompres otomatis</label>
       <div class="upload-box">
@@ -106,7 +106,7 @@
         <p id="ppSize" style="font-size:11px;color:#777;margin-top:6px"></p>
       </div>
       <label>Username IG Kamu</label>
-      <input id="editUsernameIG" disabled style="background:#f4f4f4;color:#777">
+      <input id="editUsernameIG" placeholder="contoh: removerlab">
       <label>Nama Lengkap</label>
       <input id="editName">
       <label>No WA / Phone (628xxxxx)</label>
@@ -256,6 +256,14 @@
     return digits;
   }
 
+  function normalizeUsernameIG(val) {
+    return String(val || "")
+      .trim()
+      .replace(/^@+/, "")
+      .replace(/\s+/g, "")
+      .toLowerCase();
+  }
+
   function getCleanCity(user) {
     const raw = String((user && (user.city || user.kota)) || "").trim();
     if (!raw || raw.includes("@")) return "Mataram";
@@ -367,7 +375,7 @@
     const h = canvas.height;
     const isLight = activeCardTheme === "putih";
     const textColor = isLight ? "#0a0a0a" : "#ffffff";
-    const cleanU = String(currentUser.username || "").replace(/^@+/, "");
+    const cleanU = normalizeUsernameIG(currentUser.username || "");
     const normPhone = normalizePhone62(currentUser.phone || "");
 
     const nameVal = currentUser.name || cleanU || "Member Remove";
@@ -434,7 +442,7 @@
     const canvas = document.getElementById(side === "back" ? "cardBackCanvas" : "cardFrontCanvas");
     if (!canvas) return;
     try {
-      const cleanU = String((currentUser && currentUser.username) || "member").replace(/^@+/, "");
+      const cleanU = normalizeUsernameIG((currentUser && currentUser.username) || "member");
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");
       link.download = `removegeng-${side}-${cleanU}.png`;
@@ -459,7 +467,7 @@
       ctx.drawImage(front, 0, 0);
       ctx.drawImage(back, front.width + gap, 0);
 
-      const cleanU = String((currentUser && currentUser.username) || "member").replace(/^@+/, "");
+      const cleanU = normalizeUsernameIG((currentUser && currentUser.username) || "member");
       const link = document.createElement("a");
       link.href = out.toDataURL("image/png");
       link.download = `removegeng-card-bolak-balik-${cleanU}.png`;
@@ -531,45 +539,78 @@
     });
   }
 
+  function updateProfileHeaderUI() {
+    const cleanUsername = normalizeUsernameIG(currentUser.username || "");
+    const normPhone = normalizePhone62(currentUser.phone || "");
+    const cleanCity = getCleanCity(currentUser);
+
+    document.getElementById("dashName").textContent = currentUser.name || cleanUsername || "-";
+    const dashU = document.getElementById("dashUsername");
+    dashU.textContent = "@" + (cleanUsername || "-");
+    dashU.href = cleanUsername ? "https://www.instagram.com/" + encodeURIComponent(cleanUsername) : "#";
+    document.getElementById("dashMeta").textContent =
+      (normPhone || "-") + " • " + cleanCity + (currentUser.email ? " • " + currentUser.email : "");
+  }
+
   async function saveProfile() {
+    const username = normalizeUsernameIG(document.getElementById("editUsernameIG").value);
     const name = document.getElementById("editName").value.trim();
     const phone = normalizePhone62(document.getElementById("editPhone").value);
     const city = document.getElementById("editCity").value.trim();
+
+    if (!username) {
+      alert("Isi username IG dulu");
+      return;
+    }
     if (!name) {
       alert("Isi nama dulu");
       return;
     }
 
     const btn = document.getElementById("btnSaveProfile");
+    const prevLabel = btn.textContent;
     btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+
+    const uploadedPhotoDraft = tempPPBase64 || "";
 
     try {
       const res = await callApi("updateProfile", {
         user_id: currentUser.user_id,
+        username,
         name,
         phone,
         city,
-        photoBase64: tempPPBase64 || ""
+        photoBase64: uploadedPhotoDraft
       });
 
-      if (res.success) {
+      if (res && res.success) {
         const latest = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+        const serverPhoto = res.photo || (latest && latest.photo) || "";
+        const resolvedPhoto = uploadedPhotoDraft
+          ? (serverPhoto && !String(serverPhoto).startsWith("data:") ? serverPhoto : uploadedPhotoDraft)
+          : (serverPhoto || currentUser.photo || "");
+
         currentUser = Object.assign({}, currentUser, latest || {}, {
+          username,
           name,
           phone,
           city,
-          photo: res.photo || (latest && latest.photo) || currentUser.photo || ""
+          photo: resolvedPhoto
         });
         setCurrentUser(currentUser);
+
         tempPPBase64 = "";
         document.getElementById("inputPP").value = "";
-        document.getElementById("ppSize").textContent = "";
+        document.getElementById("ppSize").textContent = uploadedPhotoDraft
+          ? "Foto tersimpan di sesi ini (sinkronisasi Drive berjalan)."
+          : "";
+        document.getElementById("editUsernameIG").value = username;
         document.getElementById("editPhone").value = phone;
+
         renderAvatarBig(currentUser);
         syncPreviewPP(currentUser);
-        document.getElementById("dashName").textContent = name;
-        document.getElementById("dashMeta").textContent =
-          (phone || "-") + " • " + getCleanCity(currentUser) + (currentUser.email ? " • " + currentUser.email : "");
+        updateProfileHeaderUI();
         renderMemberCards();
 
         const m = document.getElementById("editMsg");
@@ -578,14 +619,15 @@
         setTimeout(function () {
           m.style.display = "none";
           document.getElementById("editBox").style.display = "none";
-        }, 800);
+        }, 900);
       } else {
-        alert(res.message || "Gagal menyimpan profil");
+        alert((res && res.message) || "Gagal menyimpan profil");
       }
     } catch (err) {
       alert("Gagal simpan: " + err.message);
     } finally {
       btn.disabled = false;
+      btn.textContent = prevLabel || "Simpan Perubahan";
     }
   }
 
@@ -597,7 +639,9 @@
     }
 
     const btn = document.getElementById("btnSaveShoe");
+    const prevLabel = btn.textContent;
     btn.disabled = true;
+    btn.textContent = "Menyimpan...";
 
     try {
       const res = await callApi("addShoe", {
@@ -634,6 +678,7 @@
       alert("Gagal tambah sepatu: " + err.message);
     } finally {
       btn.disabled = false;
+      btn.textContent = prevLabel || "Simpan Sepatu";
     }
   }
 
@@ -662,10 +707,13 @@
       }
 
       if (data.user) {
+        const keepLocalPhoto = tempPPBase64 || (!data.user.photo && currentUser.photo ? currentUser.photo : "");
         currentUser = Object.assign({}, currentUser, data.user);
+        if (keepLocalPhoto) currentUser.photo = keepLocalPhoto;
         setCurrentUser(currentUser);
         renderAvatarBig(currentUser);
         syncPreviewPP(currentUser);
+        updateProfileHeaderUI();
       }
 
       dashboardShoes = data.shoes || [];
@@ -743,7 +791,7 @@
   function orderLagiByIndex(idx) {
     const s = dashboardShoes[idx];
     if (!s) return;
-    const cleanU = String(currentUser.username || "").replace(/^@+/, "");
+    const cleanU = normalizeUsernameIG(currentUser.username || "");
     const cleanPhone = normalizePhone62(currentUser.phone || "");
     const pesan =
       "Halo Remove Laboratory! Saya mau Order Lagi.\n\n" +
@@ -763,21 +811,15 @@
     renderAvatarBig(currentUser);
     syncPreviewPP(currentUser);
 
-    const cleanUsername = String(currentUser.username || "").replace(/^@+/, "");
+    const cleanUsername = normalizeUsernameIG(currentUser.username || "");
     const normPhone = normalizePhone62(currentUser.phone || "");
-    const cleanCity = getCleanCity(currentUser);
 
-    document.getElementById("dashName").textContent = currentUser.name || cleanUsername || "-";
-    const dashU = document.getElementById("dashUsername");
-    dashU.textContent = "@" + cleanUsername;
-    dashU.href = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
-    document.getElementById("dashMeta").textContent =
-      (normPhone || "-") + " • " + cleanCity + (currentUser.email ? " • " + currentUser.email : "");
+    updateProfileHeaderUI();
 
     document.getElementById("editName").value = currentUser.name || "";
     document.getElementById("editPhone").value = normPhone;
     document.getElementById("editCity").value = currentUser.city || "";
-    document.getElementById("editUsernameIG").value = "@" + cleanUsername;
+    document.getElementById("editUsernameIG").value = cleanUsername;
 
     const initialTier = getTier(0, currentUser);
     activeCardTheme = initialTier.theme;

@@ -40,7 +40,6 @@
   .upload-box{border:1px dashed #ccc;border-radius:12px;padding:14px;text-align:center;margin-bottom:12px;background:#fafafa}
   .upload-box img{width:90px;height:90px;border-radius:50%;object-fit:cover;display:none;margin:0 auto 10px}
 
-  /* Flip Card Member */
   .member-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
   .flip-stage{width:100%;max-width:560px;margin:0 auto 14px;perspective:1400px;cursor:pointer}
   .flip-inner{position:relative;width:100%;aspect-ratio:1.414 / 1;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.22,1,.36,1)}
@@ -80,7 +79,6 @@
   </div>
 
   <div id="dashboardContent" style="display:none">
-    <!-- 1. Profil Member di Paling Atas -->
     <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
       <div class="avatar-big" id="avatarBig">A</div>
       <div style="flex:1;min-width:200px">
@@ -116,7 +114,6 @@
       <button type="button" id="btnSaveProfile" class="btn btn-black" style="width:100%" onclick="saveProfile()">Simpan Perubahan</button>
     </div>
 
-    <!-- 2. Kartu Member Bolak-Balik -->
     <div class="card">
       <div class="member-card-head">
         <div>
@@ -146,14 +143,12 @@
       <p class="card-note" id="cardStatusText">Sisi depan: Kartu Member • Otomatis terisi dari data akun kamu.</p>
     </div>
 
-    <!-- 3. Statistik -->
     <div class="stat-grid">
       <div class="stat"><b id="statSepatu">0</b><span>Total Sepatu</span></div>
       <div class="stat"><b id="statTreatment">0</b><span>Total Treatment</span></div>
       <div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div>
     </div>
 
-    <!-- 4. Sepatuku -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <h3 style="margin:0">Sepatuku</h3>
@@ -517,6 +512,10 @@
     if (!input.files || !input.files[0]) return;
     document.getElementById("ppSize").textContent = "Mengompres foto...";
     compressImageFile(input.files[0], 300, 0.7, function (base64) {
+      if (!base64) {
+        document.getElementById("ppSize").textContent = "Gagal memproses foto.";
+        return;
+      }
       tempPPBase64 = base64;
       const img = document.getElementById("previewPP");
       img.src = base64;
@@ -530,6 +529,10 @@
     if (!input.files || !input.files[0]) return;
     document.getElementById("shoePhotoSize").textContent = "Mengompres foto sepatu...";
     compressImageFile(input.files[0], 800, 0.72, function (base64) {
+      if (!base64) {
+        document.getElementById("shoePhotoSize").textContent = "Gagal memproses foto sepatu.";
+        return;
+      }
       tempShoeBase64 = base64;
       const box = document.getElementById("previewShoe");
       const img = document.getElementById("previewShoeImg");
@@ -607,6 +610,7 @@
           : "";
         document.getElementById("editUsernameIG").value = username;
         document.getElementById("editPhone").value = phone;
+        document.getElementById("editCity").value = city;
 
         renderAvatarBig(currentUser);
         syncPreviewPP(currentUser);
@@ -655,7 +659,7 @@
         photoBase64: tempShoeBase64 || ""
       });
 
-      if (res.success) {
+      if (res && res.success) {
         const sm = document.getElementById("shoeMsg");
         sm.style.display = "block";
         sm.textContent = "Sepatu berhasil ditambahkan!";
@@ -672,7 +676,7 @@
         tempShoeBase64 = "";
         loadDashboard();
       } else {
-        alert(res.message || "Gagal tambah sepatu");
+        alert((res && res.message) || "Gagal tambah sepatu");
       }
     } catch (err) {
       alert("Gagal tambah sepatu: " + err.message);

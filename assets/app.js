@@ -126,8 +126,14 @@ function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
 
 function compressImageFile(file, maxSize, quality, callback) {
   const reader = new FileReader();
+  reader.onerror = function () {
+    callback("");
+  };
   reader.onload = function (e) {
     const img = new Image();
+    img.onerror = function () {
+      callback("");
+    };
     img.onload = function () {
       const canvas = document.createElement("canvas");
       let w = img.width;
@@ -219,14 +225,14 @@ async function callApi(action, payload = {}) {
     return dash;
   }
 
-  await fetch(API_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action, payload })
-  });
-
   if (action === "register") {
+    await fetch(API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action, payload })
+    });
+
     for (let attempt = 0; attempt < 3; attempt++) {
       await sleep(attempt === 0 ? 1800 : 1600);
       try {
@@ -254,10 +260,7 @@ async function callApi(action, payload = {}) {
 
     const hasPhotoUpload = Boolean(payload.photoBase64 && /^data:image\//i.test(String(payload.photoBase64)));
     const prevUser = getCurrentUser() || {};
-    const prevPhoto = prevUser.photo || "";
-    const maxAttempts = hasPhotoUpload ? 4 : 2;
-    let lastDash = null;
-    let lastError = null;
+    const prevPhoto = String(prevUser.photo || "").startsWith("data:") ? "" : (prevUser.photo || "");
     let prevShoeCount = 0;
 
     if (action === "addShoe") {
@@ -268,6 +271,17 @@ async function callApi(action, payload = {}) {
         }
       } catch (_) {}
     }
+
+    await fetch(API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action, payload })
+    });
+
+    const maxAttempts = hasPhotoUpload ? 4 : 2;
+    let lastDash = null;
+    let lastError = null;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       await sleep(attempt === 0 ? (hasPhotoUpload ? 3500 : 1800) : 2200);
@@ -282,7 +296,7 @@ async function callApi(action, payload = {}) {
             setCurrentUser(dash.user);
           }
 
-          if (!hasPhotoUpload) {
+          if (!hasPhotoUpload && action === "updateProfile") {
             return {
               success: true,
               photo: dash.user && dash.user.photo ? withCacheBust(dash.user.photo) : "",
@@ -307,7 +321,7 @@ async function callApi(action, payload = {}) {
               shoes.find(
                 (s) =>
                   String(s.model || "").trim() === String(payload.model || "").trim() &&
-                  Boolean(s.photo_url)
+                  (!hasPhotoUpload || Boolean(s.photo_url))
               ) || (shoes.length > prevShoeCount ? shoes[0] : null);
 
             if (matchedShoe) {

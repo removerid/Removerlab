@@ -1,18 +1,24 @@
 
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
- * Simpan sebagai: assets/app.js
+ * VERSION: UPDATED
+ * FILE: assets/app.js
  *******************************************************/
 
-const API_URL = "PASTE_WEB_APP_EXEC_URL_HERE";
+const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
+
 const WA_ADMIN = "6288219502862";
 const USER_STORAGE_KEY = "removerUser";
 const LOGO_LOCAL_PATH = "assets/logo-putih-no-background.webp";
 
+/* =====================================================
+   SESSION
+===================================================== */
+
 function getCurrentUser() {
   try {
     return JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "null");
-  } catch (_) {
+  } catch (e) {
     return null;
   }
 }
@@ -20,13 +26,13 @@ function getCurrentUser() {
 function setCurrentUser(userObj) {
   try {
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userObj));
-  } catch (_) {}
+  } catch (e) {
+    console.error("Gagal menyimpan sesi:", e);
+  }
 }
 
 function clearCurrentUser() {
-  try {
-    localStorage.removeItem(USER_STORAGE_KEY);
-  } catch (_) {}
+  localStorage.removeItem(USER_STORAGE_KEY);
 }
 
 function goHome() {
@@ -43,9 +49,17 @@ function goDashboard() {
 
 function doLogout(redirectToHome = true) {
   clearCurrentUser();
-  if (redirectToHome) goHome();
-  else window.location.reload();
+
+  if (redirectToHome) {
+    goHome();
+  } else {
+    window.location.reload();
+  }
 }
+
+/* =====================================================
+   UTILITIES
+===================================================== */
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -56,20 +70,30 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function normalizePhone62(val) {
-  const digits = String(val || "").replace(/\D/g, "");
+function normalizePhone62(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+
   if (!digits) return "";
   if (digits.startsWith("628")) return digits;
+
   if (digits.startsWith("62")) {
     return "62" + digits.slice(2).replace(/^0+/, "");
   }
-  if (digits.startsWith("08")) return "62" + digits.slice(1);
-  if (digits.startsWith("8")) return "62" + digits;
+
+  if (digits.startsWith("08")) {
+    return "62" + digits.slice(1);
+  }
+
+  if (digits.startsWith("8")) {
+    return "62" + digits;
+  }
+
   return digits;
 }
 
 function isSafeImageUrl(url) {
   const raw = String(url || "").trim();
+
   if (!raw) return false;
 
   if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(raw)) {
@@ -79,13 +103,14 @@ function isSafeImageUrl(url) {
   try {
     const parsed = new URL(raw);
     return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch (_) {
+  } catch (e) {
     return false;
   }
 }
 
 function normalizeDriveImageUrl(url, size = "w800") {
   const raw = String(url || "").trim();
+
   if (!isSafeImageUrl(raw)) return "";
   if (raw.startsWith("data:image/")) return raw;
 
@@ -100,6 +125,7 @@ function normalizeDriveImageUrl(url, size = "w800") {
 
   for (const pattern of patterns) {
     const match = raw.match(pattern);
+
     if (match && match[1]) {
       return "https://drive.google.com/thumbnail?id=" +
         match[1] + "&sz=" + size;
@@ -111,9 +137,13 @@ function normalizeDriveImageUrl(url, size = "w800") {
 
 function withCacheBust(url) {
   if (!isSafeImageUrl(url)) return "";
-  if (String(url).startsWith("data:image/")) return url;
+
+  if (String(url).startsWith("data:image/")) {
+    return url;
+  }
 
   const normalized = normalizeDriveImageUrl(url, "w800");
+
   const clean = normalized
     .replace(/[?&]v=\d+(&|$)/, "$1")
     .replace(/[?&]$/, "");
@@ -121,6 +151,10 @@ function withCacheBust(url) {
   return clean + (clean.includes("?") ? "&" : "?") +
     "v=" + Date.now();
 }
+
+/* =====================================================
+   LOGO
+===================================================== */
 
 function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
   const img = document.getElementById(imgId);
@@ -130,23 +164,34 @@ function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
 
   img.src = LOGO_LOCAL_PATH;
 
-  img.onerror = function () {
+  img.onerror = function() {
     img.style.display = "none";
-    if (fallback) fallback.style.display = "block";
+
+    if (fallback) {
+      fallback.style.display = "block";
+    }
   };
 }
+
+/* =====================================================
+   IMAGE COMPRESSION
+===================================================== */
 
 function compressImageFile(file, maxSize, quality, callback) {
   const reader = new FileReader();
 
-  reader.onerror = () => callback("");
+  reader.onerror = function() {
+    callback("");
+  };
 
-  reader.onload = function (event) {
+  reader.onload = function(event) {
     const img = new Image();
 
-    img.onerror = () => callback("");
+    img.onerror = function() {
+      callback("");
+    };
 
-    img.onload = function () {
+    img.onload = function() {
       const canvas = document.createElement("canvas");
 
       const scale = Math.min(
@@ -159,7 +204,10 @@ function compressImageFile(file, maxSize, quality, callback) {
 
       const ctx = canvas.getContext("2d");
 
-      if (!ctx) return callback("");
+      if (!ctx) {
+        callback("");
+        return;
+      }
 
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
@@ -172,6 +220,29 @@ function compressImageFile(file, maxSize, quality, callback) {
   reader.readAsDataURL(file);
 }
 
+/* =====================================================
+   API VALIDATION
+===================================================== */
+
+function validateApiUrl() {
+  try {
+    const url = new URL(API_URL);
+
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "script.google.com" &&
+      url.pathname.includes("/macros/s/") &&
+      url.pathname.endsWith("/exec")
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
+/* =====================================================
+   REQUEST ID
+===================================================== */
+
 function makeRequestId() {
   if (window.crypto && crypto.randomUUID) {
     return crypto.randomUUID().replace(/-/g, "");
@@ -181,19 +252,22 @@ function makeRequestId() {
     Math.random().toString(36).slice(2);
 }
 
+/* =====================================================
+   API GET — JSONP
+===================================================== */
+
 function callApiGet(params = {}) {
   return new Promise((resolve, reject) => {
-    if (
-      !API_URL ||
-      API_URL.indexOf("https://script.google.com/macros/s/") !== 0
-    ) {
+
+    if (!validateApiUrl()) {
       reject(new Error(
-        "API_URL belum diisi dengan URL deployment Apps Script yang benar."
+        "URL deployment Apps Script tidak valid."
       ));
       return;
     }
 
-    const callbackName = "rl_cb_" + Date.now() + "_" +
+    const callbackName = "rl_cb_" +
+      Date.now() + "_" +
       Math.floor(Math.random() * 100000);
 
     const url = new URL(API_URL);
@@ -226,12 +300,12 @@ function callApiGet(params = {}) {
       }
     }
 
-    window[callbackName] = function (data) {
+    window[callbackName] = function(data) {
       cleanup();
       resolve(data);
     };
 
-    script.onerror = function () {
+    script.onerror = function() {
       cleanup();
       reject(new Error(
         "Gagal menghubungi API Remove Laboratory."
@@ -243,18 +317,15 @@ function callApiGet(params = {}) {
   });
 }
 
-/*
- * POST menggunakan text/plain + no-cors untuk menghindari preflight.
- * Hasil proses diambil melalui endpoint JSONP poll dengan request_id.
- */
+/* =====================================================
+   API POST — REQUEST + POLLING
+===================================================== */
 
 async function callApiPost(action, payload = {}) {
-  if (
-    !API_URL ||
-    API_URL.indexOf("https://script.google.com/macros/s/") !== 0
-  ) {
+
+  if (!validateApiUrl()) {
     throw new Error(
-      "API_URL belum diisi dengan URL deployment Apps Script yang benar."
+      "URL deployment Apps Script tidak valid."
     );
   }
 
@@ -276,25 +347,28 @@ async function callApiPost(action, payload = {}) {
       },
       body: body
     });
-  } catch (err) {
+
+  } catch (error) {
     throw new Error(
-      "Pengiriman ke server gagal: " +
-      (err.message || "koneksi terputus")
+      "Pengiriman data gagal: " +
+      (error.message || "koneksi terputus")
     );
   }
 
-  // Polling hasil proses Apps Script.
   for (let attempt = 0; attempt < 25; attempt++) {
-    await new Promise(resolve =>
-      setTimeout(resolve, attempt < 3 ? 700 : 1000)
-    );
+
+    await new Promise(resolve => {
+      setTimeout(resolve, attempt < 3 ? 700 : 1000);
+    });
 
     const result = await callApiGet({
       action: "poll",
       request_id: requestId
     });
 
-    if (result && result.pending) continue;
+    if (result && result.pending) {
+      continue;
+    }
 
     if (result && typeof result.success === "boolean") {
       return result;
@@ -302,15 +376,21 @@ async function callApiPost(action, payload = {}) {
   }
 
   throw new Error(
-    "Server belum mengirim konfirmasi. Muat ulang dashboard " +
-    "sebelum mengulangi agar tidak membuat data ganda."
+    "Server belum memberikan konfirmasi. " +
+    "Periksa Apps Script sebelum mengirim ulang data."
   );
 }
 
+/* =====================================================
+   MAIN API ROUTER
+===================================================== */
+
 async function callApi(action, payload = {}) {
 
-  // REGISTER DAN LOGIN
+  /* REGISTER & LOGIN */
+
   if (action === "register" || action === "login") {
+
     const result = await callApiPost(action, payload);
 
     if (
@@ -325,8 +405,10 @@ async function callApi(action, payload = {}) {
     return result;
   }
 
-  // DASHBOARD
+  /* DASHBOARD */
+
   if (action === "getDashboard") {
+
     const current = getCurrentUser() || {};
 
     const token = payload.token || current.token || "";
@@ -339,6 +421,7 @@ async function callApi(action, payload = {}) {
     });
 
     if (result && result.success && result.user) {
+
       const merged = Object.assign(
         {},
         current,
@@ -352,8 +435,13 @@ async function callApi(action, payload = {}) {
     return result;
   }
 
-  // UPDATE PROFILE DAN TAMBAH SEPATU
-  if (action === "updateProfile" || action === "addShoe") {
+  /* UPDATE PROFILE & ADD SHOE */
+
+  if (
+    action === "updateProfile" ||
+    action === "addShoe"
+  ) {
+
     const current = getCurrentUser() || {};
 
     const token = payload.token || current.token || "";
@@ -363,7 +451,7 @@ async function callApi(action, payload = {}) {
       return {
         success: false,
         message:
-          "Sesi login tidak tersedia. Silakan logout lalu login kembali."
+          "Sesi login tidak tersedia. Silakan login kembali."
       };
     }
 
@@ -381,6 +469,7 @@ async function callApi(action, payload = {}) {
       action === "updateProfile" &&
       result.user
     ) {
+
       const merged = Object.assign(
         {},
         current,
@@ -403,7 +492,8 @@ async function callApi(action, payload = {}) {
     return result;
   }
 
-  // SEPATU TERBARU
+  /* RECENT SHOES */
+
   if (action === "getRecentShoes") {
     return callApiGet({
       action: "getRecentShoes",
@@ -415,4 +505,23 @@ async function callApi(action, payload = {}) {
     success: false,
     message: "Action tidak dikenali: " + action
   };
+}
+
+/* =====================================================
+   API CONNECTION TEST
+===================================================== */
+
+async function testApiConnection() {
+  try {
+    const result = await callApiGet({
+      action: "ping"
+    });
+
+    console.log("REMOVE LAB API:", result);
+    return result;
+
+  } catch (error) {
+    console.error("REMOVE LAB API ERROR:", error);
+    throw error;
+  }
 }

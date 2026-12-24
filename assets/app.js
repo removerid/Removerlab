@@ -1,3 +1,4 @@
+
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
  * VERSION: UPDATED
@@ -44,6 +45,18 @@ function goLogin() {
 
 function goDashboard() {
   window.location.href = "dashboard.html";
+}
+
+function goRoleDashboard() {
+  const user = getCurrentUser() || {};
+  const role = String(user.role || "customer").toLowerCase();
+
+  if (["cashier", "manager", "admin"].includes(role)) {
+    window.location.href = "cashier.html";
+    return;
+  }
+
+  goDashboard();
 }
 
 function doLogout(redirectToHome = true) {
@@ -114,7 +127,7 @@ function normalizeDriveImageUrl(url, size = "w800") {
   if (raw.startsWith("data:image/")) return raw;
 
   const patterns = [
-    /drive\.usercontent\.google\.com\/download\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
+    /drive\.usercontent\.googleapis\.com\/download\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
     /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i,
     /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
     /drive\.google\.com\/open\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
@@ -489,6 +502,43 @@ async function callApi(action, payload = {}) {
     }
 
     return result;
+  }
+
+  /* ROLE-BASED DASHBOARDS / ORDERS */
+
+  if (action === "getCashierDashboard" || action === "getMyOrders") {
+    const current = getCurrentUser() || {};
+
+    return callApiGet({
+      action: action,
+      user_id: current.user_id || "",
+      token: current.token || ""
+    });
+  }
+
+  const orderActions = [
+    "createOrder",
+    "offerOrder",
+    "rejectOrder",
+    "respondOrderOffer",
+    "updateOrderStatus",
+    "setUserRole"
+  ];
+
+  if (orderActions.includes(action)) {
+    const current = getCurrentUser() || {};
+
+    if (!current.user_id || !current.token) {
+      return {
+        success: false,
+        message: "Sesi login tidak tersedia. Silakan login kembali."
+      };
+    }
+
+    return callApiPost(action, Object.assign({}, payload, {
+      user_id: current.user_id,
+      token: current.token
+    }));
   }
 
   /* RECENT SHOES */

@@ -489,6 +489,37 @@
       text-align: center;
     }
 
+
+    /* FINANCE DASHBOARD */
+    .finance-toolbar {
+      display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    }
+    .finance-toolbar label { color:#777; font-size:11px; }
+    .finance-toolbar input {
+      border:1px solid var(--line); border-radius:8px; padding:10px 12px;
+      background:#fff; font:inherit; font-size:12px;
+    }
+    .finance-note {
+      padding:12px 14px; border:1px solid var(--line); border-radius:9px;
+      background:#fff; color:#777; font-size:11px; line-height:1.65; margin-bottom:18px;
+    }
+    .finance-list { display:flex; flex-direction:column; gap:13px; }
+    .finance-row { display:grid; grid-template-columns:115px 1fr auto; gap:12px; align-items:center; }
+    .finance-row-name { font-size:11px; color:#666; }
+    .finance-track { height:9px; border-radius:20px; background:#eee; overflow:hidden; }
+    .finance-fill { height:100%; background:#252525; border-radius:20px; }
+    .finance-row-value { font-size:11px; font-weight:700; text-align:right; }
+    .finance-mini { color:#999; font-size:10px; margin-top:5px; }
+    .finance-positive { color:#397b58; }
+    .finance-negative { color:#b94b4b; }
+    .finance-empty { padding:18px 0; color:#999; font-size:11px; text-align:center; }
+    .finance-table { min-width:760px; }
+    .finance-table td { white-space:nowrap; }
+    @media(max-width:700px) {
+      .finance-row { grid-template-columns:85px 1fr auto; gap:8px; }
+      .finance-toolbar { width:100%; }
+    }
+
     .section-anchor {
       scroll-margin-top: 25px;
     }
@@ -608,6 +639,10 @@
 
       <a href="#team" class="nav-link">
         <span class="nav-icon">♙</span> Team
+      </a>
+
+      <a href="#finance" class="nav-link">
+        <span class="nav-icon">▥</span> Keuangan
       </a>
     </nav>
 
@@ -769,6 +804,92 @@
           <div class="loading">Memuat data tim...</div>
         </div>
 
+      </section>
+
+
+      <section id="finance" class="section-anchor">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">REMOVE LABORATORY / FINANCE</div>
+            <h1>Keuangan</h1>
+            <div class="subtitle">Ringkasan pemasukan, pengeluaran, dan pergerakan kas dari database keuangan.</div>
+          </div>
+          <div class="finance-toolbar">
+            <label for="financePeriod">Periode</label>
+            <input type="month" id="financePeriod">
+            <button class="refresh-btn" onclick="loadFinanceDashboard()">↻ Terapkan</button>
+          </div>
+        </div>
+
+        <div class="finance-note" id="financeNotice">
+          Data historis dari Payments, Expenses, dan CashLedger. Angka merupakan pergerakan transaksi, bukan saldo rekening aktual atau laba bersih.
+        </div>
+
+        <div id="financeMessage"></div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Pemasukan</div>
+            <div class="stat-value" id="finIncome">—</div>
+            <div class="stat-foot" id="finIncomeFoot">Tunai + QRIS</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Pengeluaran Operasional</div>
+            <div class="stat-value" id="finExpense">—</div>
+            <div class="stat-foot">Dari transaksi Expenses</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Selisih Arus Kas</div>
+            <div class="stat-value" id="finNet">—</div>
+            <div class="stat-foot">Pemasukan dikurangi pengeluaran</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Jumlah Transaksi</div>
+            <div class="stat-value" id="finTransactions">—</div>
+            <div class="stat-foot" id="finMissingDates">Pembayaran tanpa tanggal: —</div>
+          </div>
+        </div>
+
+        <div class="two-columns">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <div class="panel-title">Sumber Pemasukan</div>
+                <div class="panel-subtitle">Pembagian transaksi tunai dan QRIS</div>
+              </div>
+            </div>
+            <div id="financeMethods" class="finance-list"><div class="loading">Memuat data...</div></div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <div class="panel-title">Pengeluaran per Kategori</div>
+                <div class="panel-subtitle">Rincian biaya berdasarkan kategori</div>
+              </div>
+            </div>
+            <div id="financeCategories" class="finance-list"><div class="loading">Memuat data...</div></div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <div class="panel-title">Pergerakan Harian</div>
+              <div class="panel-subtitle">Pemasukan, pengeluaran, dan selisih per tanggal</div>
+            </div>
+          </div>
+          <div class="table-wrap" id="financeDaily"><div class="loading">Memuat data...</div></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <div class="panel-title">Transaksi Terbaru</div>
+              <div class="panel-subtitle">Maksimal 50 transaksi pada periode terpilih</div>
+            </div>
+          </div>
+          <div class="table-wrap" id="financeRecent"><div class="loading">Memuat data...</div></div>
+        </section>
       </section>
 
       <div class="notice">
@@ -1058,6 +1179,148 @@
     }
   }
 
+
+  function showFinanceMessage(message, isError = false) {
+    const el = document.getElementById("financeMessage");
+    if (!el) return;
+    el.innerHTML = message
+      ? `<div class="${isError ? "error-box" : "finance-note"}">${safeText(message)}</div>`
+      : "";
+  }
+
+  function renderFinanceMethods(summary) {
+    const target = document.getElementById("financeMethods");
+    const rows = [
+      { name: "Tunai", value: Number(summary.cashIncome || 0) },
+      { name: "QRIS", value: Number(summary.qrisIncome || 0) }
+    ];
+    const max = Math.max(1, ...rows.map(x => x.value));
+    target.innerHTML = rows.map(row => `
+      <div>
+        <div class="finance-row">
+          <div class="finance-row-name">${row.name}</div>
+          <div class="finance-track"><div class="finance-fill" style="width:${Math.max(0, row.value / max * 100)}%"></div></div>
+          <div class="finance-row-value">${formatCurrency(row.value)}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderFinanceCategories(items) {
+    const target = document.getElementById("financeCategories");
+    if (!Array.isArray(items) || !items.length) {
+      target.innerHTML = '<div class="finance-empty">Belum ada pengeluaran pada periode ini.</div>';
+      return;
+    }
+    const max = Math.max(1, ...items.map(x => Number(x.amount || 0)));
+    target.innerHTML = items.map(item => `
+      <div>
+        <div class="finance-row">
+          <div class="finance-row-name">${safeText(item.category || "Lainnya")}</div>
+          <div class="finance-track"><div class="finance-fill" style="width:${Math.max(0, Number(item.amount || 0) / max * 100)}%"></div></div>
+          <div class="finance-row-value">${formatCurrency(item.amount)}</div>
+        </div>
+        <div class="finance-mini">${formatNumber(item.count)} transaksi</div>
+      </div>
+    `).join("");
+  }
+
+  function renderFinanceDaily(items) {
+    const target = document.getElementById("financeDaily");
+    if (!Array.isArray(items) || !items.length) {
+      target.innerHTML = '<div class="finance-empty">Belum ada transaksi pada periode ini.</div>';
+      return;
+    }
+    target.innerHTML = `
+      <table class="finance-table">
+        <thead><tr><th>Tanggal</th><th>Pemasukan</th><th>Pengeluaran</th><th>Selisih</th><th>Transaksi</th></tr></thead>
+        <tbody>${items.map(row => `
+          <tr>
+            <td class="primary-text">${safeText(row.dateLabel)}</td>
+            <td>${formatCurrency(row.income)}</td>
+            <td>${formatCurrency(row.expense)}</td>
+            <td class="${Number(row.net) >= 0 ? "finance-positive" : "finance-negative"}">${formatCurrency(row.net)}</td>
+            <td>${formatNumber(row.count)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  function renderFinanceRecent(items) {
+    const target = document.getElementById("financeRecent");
+    if (!Array.isArray(items) || !items.length) {
+      target.innerHTML = '<div class="finance-empty">Belum ada transaksi pada periode ini.</div>';
+      return;
+    }
+    target.innerHTML = `
+      <table class="finance-table">
+        <thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Akun</th><th>Metode</th><th>Nominal</th></tr></thead>
+        <tbody>${items.map(row => `
+          <tr>
+            <td>${safeText(row.dateLabel)}</td>
+            <td>${safeText(row.typeLabel)}</td>
+            <td class="primary-text">${safeText(row.description || "-")}</td>
+            <td>${safeText(row.account || "-")}</td>
+            <td>${safeText(row.method || "-")}</td>
+            <td class="${row.direction === "IN" ? "finance-positive" : "finance-negative"}">${row.direction === "IN" ? "+" : "−"} ${formatCurrency(row.amount)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  async function loadFinanceDashboard() {
+    const current = getCurrentUser();
+    if (!current || !current.token || !current.user_id) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    const period = document.getElementById("financePeriod").value || "";
+    showFinanceMessage("");
+    document.getElementById("financeDaily").innerHTML = '<div class="loading">Memuat data...</div>';
+    document.getElementById("financeRecent").innerHTML = '<div class="loading">Memuat data...</div>';
+
+    try {
+      const result = await callApiGet({
+        action: "getOwnerFinanceDashboard",
+        user_id: current.user_id,
+        token: current.token,
+        period: period
+      });
+      if (!result || !result.success) {
+        throw new Error(result?.message || "Gagal mengambil data keuangan.");
+      }
+
+      const s = result.summary || {};
+      setText("finIncome", formatCurrency(s.income));
+      setText("finExpense", formatCurrency(s.expense));
+      setText("finNet", formatCurrency(s.net));
+      setText("finTransactions", formatNumber(s.transactionCount));
+      setText("finIncomeFoot", `Tunai ${formatCurrency(s.cashIncome)} · QRIS ${formatCurrency(s.qrisIncome)}`);
+      setText("finMissingDates", `Pembayaran tanpa tanggal asli: ${formatNumber(s.blankPaymentDates || 0)}`);
+
+      renderFinanceMethods(s);
+      renderFinanceCategories(result.expenseCategories || []);
+      renderFinanceDaily(result.daily || []);
+      renderFinanceRecent(result.recent || []);
+
+      const scope = result.periodLabel || "Semua periode";
+      document.getElementById("financeNotice").textContent =
+        `Periode: ${scope}. Data dihitung dari tanggal transaksi CashLedger. ` +
+        `${formatNumber(s.blankPaymentDates || 0)} pembayaran lama tidak memiliki tanggal pembayaran asli; ` +
+        "tanggal pada ledger untuk transaksi tersebut menggunakan tanggal migrasi. " +
+        "Angka adalah pergerakan transaksi, bukan saldo rekening aktual atau laba bersih.";
+      showFinanceMessage("");
+    } catch (error) {
+      console.error("OWNER FINANCE ERROR:", error);
+      showFinanceMessage(error.message || "Gagal memuat data keuangan.", true);
+      document.getElementById("financeMethods").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
+      document.getElementById("financeCategories").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
+      document.getElementById("financeDaily").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
+      document.getElementById("financeRecent").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
+    }
+  }
+
   function setCurrentDate() {
     const date = new Date();
 
@@ -1082,7 +1345,10 @@
   });
 
   setCurrentDate();
+  document.getElementById("financePeriod").value =
+    new Date().toISOString().slice(0, 7);
   loadOwnerDashboard();
+  loadFinanceDashboard();
 </script>
 
 </body>

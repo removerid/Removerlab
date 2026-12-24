@@ -1,3 +1,4 @@
+
 /*******************************************************
  * REMOVE LABORATORY — BACKEND API
  * Google Apps Script Web App
@@ -14,8 +15,8 @@ const RL_CONFIG = {
   SPREADSHEET_ID: "1OGK7gei7-hSYwgFpjdftp_8nvu2pHVxYp6yaiNttUXk",
   PROFILE_FOLDER_ID: "12oLpy-RFlNrtTtWcbgOAPI_q_1xf948v",
   SHOES_FOLDER_ID: "1cdkJIaBrhJK3n2CXXh-BrS_OshVbO6a3",
-  SESSION_TTL_SECONDS: 21600, // 6 jam
-  REQUEST_TTL_SECONDS: 300,   // 5 menit
+  SESSION_TTL_SECONDS: 21600,
+  REQUEST_TTL_SECONDS: 300,
   MAX_IMAGE_BYTES: 2 * 1024 * 1024,
   WA_ADMIN: "6288219502862"
 };
@@ -47,7 +48,7 @@ function doGet(e) {
       result = {
         success: true,
         message: "Remove Laboratory API Ready",
-        version: "2.0.0"
+        version: "2.2.0"
       };
     } else if (action === "poll") {
       result = pollRequest_(p.request_id);
@@ -56,10 +57,14 @@ function doGet(e) {
     } else if (action === "getRecentShoes") {
       result = handleGetRecentShoes_(p);
     } else {
-      result = { success: false, message: "Action GET tidak dikenal: " + action };
+      result = {
+        success: false,
+        message: "Action GET tidak dikenal: " + action
+      };
     }
 
     return outputResponse_(result, p.callback);
+
   } catch (err) {
     return outputResponse_({
       success: false,
@@ -76,21 +81,32 @@ function doPost(e) {
       ? String(e.postData.contents)
       : "";
 
-    if (!raw) throw new Error("Request body kosong.");
+    if (!raw) {
+      throw new Error("Request body kosong.");
+    }
 
     const body = JSON.parse(raw);
     const action = String(body.action || "").trim();
     const payload = body.payload || {};
+
     requestId = String(body.request_id || "").trim();
 
-    if (!requestId) throw new Error("request_id wajib dikirim.");
+    if (!requestId) {
+      throw new Error("request_id wajib dikirim.");
+    }
 
     let result;
-    const writeActions = ["register", "updateProfile", "addShoe"];
+
+    const writeActions = [
+      "register",
+      "updateProfile",
+      "addShoe"
+    ];
 
     if (writeActions.indexOf(action) !== -1) {
       const lock = LockService.getScriptLock();
       lock.waitLock(20000);
+
       try {
         result = dispatchPostAction_(action, payload);
       } finally {
@@ -100,8 +116,6 @@ function doPost(e) {
       result = dispatchPostAction_(action, payload);
     }
 
-    // Hasil disimpan agar frontend external dapat mengambil respons
-    // melalui JSONP polling tanpa membaca respons POST cross-origin.
     CacheService.getScriptCache().put(
       "rl_req_" + requestId,
       JSON.stringify(result),
@@ -109,11 +123,17 @@ function doPost(e) {
     );
 
     return ContentService
-      .createTextOutput(JSON.stringify({ accepted: true, request_id: requestId }))
+      .createTextOutput(JSON.stringify({
+        accepted: true,
+        request_id: requestId
+      }))
       .setMimeType(ContentService.MimeType.JSON);
 
   } catch (err) {
-    const failure = { success: false, message: safeError_(err) };
+    const failure = {
+      success: false,
+      message: safeError_(err)
+    };
 
     if (requestId) {
       try {
@@ -133,18 +153,30 @@ function doPost(e) {
 
 function dispatchPostAction_(action, payload) {
   switch (action) {
-    case "register": return handleRegister_(payload);
-    case "login": return handleLogin_(payload);
-    case "updateProfile": return handleUpdateProfile_(payload);
-    case "addShoe": return handleAddShoe_(payload);
+    case "register":
+      return handleRegister_(payload);
+
+    case "login":
+      return handleLogin_(payload);
+
+    case "updateProfile":
+      return handleUpdateProfile_(payload);
+
+    case "addShoe":
+      return handleAddShoe_(payload);
+
     default:
-      return { success: false, message: "Action POST tidak dikenal: " + action };
+      return {
+        success: false,
+        message: "Action POST tidak dikenal: " + action
+      };
   }
 }
 
 function outputResponse_(data, callback) {
   const json = JSON.stringify(data);
-  const cb = String(callback || "").replace(/[^a-zA-Z0-9_$.]/g, "");
+  const cb = String(callback || "")
+    .replace(/[^a-zA-Z0-9_$.]/g, "");
 
   if (cb) {
     return ContentService
@@ -159,20 +191,40 @@ function outputResponse_(data, callback) {
 
 function pollRequest_(requestId) {
   const id = String(requestId || "").trim();
-  if (!id) return { success: false, message: "request_id tidak ditemukan." };
 
-  const raw = CacheService.getScriptCache().get("rl_req_" + id);
-  if (!raw) return { success: false, pending: true, message: "Menunggu proses server..." };
+  if (!id) {
+    return {
+      success: false,
+      message: "request_id tidak ditemukan."
+    };
+  }
+
+  const raw = CacheService.getScriptCache()
+    .get("rl_req_" + id);
+
+  if (!raw) {
+    return {
+      success: false,
+      pending: true,
+      message: "Menunggu proses server..."
+    };
+  }
 
   try {
     return JSON.parse(raw);
   } catch (_) {
-    return { success: false, message: "Respons server tidak valid." };
+    return {
+      success: false,
+      message: "Respons server tidak valid."
+    };
   }
 }
 
 function safeError_(err) {
-  const message = err && err.message ? err.message : String(err || "Unknown error");
+  const message = err && err.message
+    ? err.message
+    : String(err || "Unknown error");
+
   return message.substring(0, 500);
 }
 
@@ -181,7 +233,9 @@ function safeError_(err) {
 ========================= */
 
 function getSpreadsheet_() {
-  return SpreadsheetApp.openById(RL_CONFIG.SPREADSHEET_ID);
+  return SpreadsheetApp.openById(
+    RL_CONFIG.SPREADSHEET_ID
+  );
 }
 
 function getSheet_(name, requiredHeaders) {
@@ -190,26 +244,55 @@ function getSheet_(name, requiredHeaders) {
 
   if (!sheet) {
     sheet = ss.insertSheet(name);
-    sheet.getRange(1, 1, 1, requiredHeaders.length).setValues([requiredHeaders]);
+
+    sheet.getRange(
+      1,
+      1,
+      1,
+      requiredHeaders.length
+    ).setValues([requiredHeaders]);
+
     sheet.setFrozenRows(1);
     return sheet;
   }
 
-  if (sheet.getLastRow() === 0 || sheet.getLastColumn() === 0) {
-    sheet.getRange(1, 1, 1, requiredHeaders.length).setValues([requiredHeaders]);
+  if (
+    sheet.getLastRow() === 0 ||
+    sheet.getLastColumn() === 0
+  ) {
+    sheet.getRange(
+      1,
+      1,
+      1,
+      requiredHeaders.length
+    ).setValues([requiredHeaders]);
+
     sheet.setFrozenRows(1);
     return sheet;
   }
 
-  const current = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), requiredHeaders.length))
+  const current = sheet.getRange(
+    1,
+    1,
+    1,
+    Math.max(
+      sheet.getLastColumn(),
+      requiredHeaders.length
+    )
+  )
     .getDisplayValues()[0]
     .map(v => String(v || "").trim().toLowerCase());
 
-  const missing = requiredHeaders.filter(h => current.indexOf(h.toLowerCase()) === -1);
+  const missing = requiredHeaders.filter(
+    h => current.indexOf(h.toLowerCase()) === -1
+  );
+
   if (missing.length) {
     throw new Error(
-      "Header sheet " + name + " tidak sesuai. Header yang belum ditemukan: " +
-      missing.join(", ") + ". Periksa baris pertama sheet."
+      "Header sheet " + name +
+      " tidak sesuai. Header yang belum ditemukan: " +
+      missing.join(", ") +
+      ". Periksa baris pertama sheet."
     );
   }
 
@@ -217,12 +300,21 @@ function getSheet_(name, requiredHeaders) {
 }
 
 function headerMap_(sheet) {
-  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn())
+  const headers = sheet.getRange(
+    1,
+    1,
+    1,
+    sheet.getLastColumn()
+  )
     .getDisplayValues()[0]
     .map(v => String(v || "").trim().toLowerCase());
 
   const map = {};
-  headers.forEach((h, i) => { if (h) map[h] = i; });
+
+  headers.forEach((h, i) => {
+    if (h) map[h] = i;
+  });
+
   return map;
 }
 
@@ -233,7 +325,10 @@ function cell_(row, map, key) {
 
 function setCell_(row, map, key, value) {
   const index = map[key];
-  if (index !== undefined) row[index] = value;
+
+  if (index !== undefined) {
+    row[index] = value;
+  }
 }
 
 /* =========================
@@ -242,18 +337,39 @@ function setCell_(row, map, key, value) {
 
 function cleanUsername_(value) {
   let username = String(value || "").trim();
-  username = username.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "");
+
+  username = username.replace(
+    /^https?:\/\/(www\.)?instagram\.com\//i,
+    ""
+  );
+
   username = username.split(/[/?#]/)[0];
-  return username.replace(/^@+/, "").replace(/\s+/g, "").toLowerCase();
+
+  return username
+    .replace(/^@+/, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
 }
 
 function normalizePhone62_(value) {
   const digits = String(value || "").replace(/\D/g, "");
+
   if (!digits) return "";
+
   if (digits.startsWith("628")) return digits;
-  if (digits.startsWith("62")) return "62" + digits.slice(2).replace(/^0+/, "");
-  if (digits.startsWith("08")) return "62" + digits.slice(1);
-  if (digits.startsWith("8")) return "62" + digits;
+
+  if (digits.startsWith("62")) {
+    return "62" + digits.slice(2).replace(/^0+/, "");
+  }
+
+  if (digits.startsWith("08")) {
+    return "62" + digits.slice(1);
+  }
+
+  if (digits.startsWith("8")) {
+    return "62" + digits;
+  }
+
   return digits;
 }
 
@@ -263,32 +379,53 @@ function makePasswordHash_(password, salt) {
     String(salt) + ":" + String(password),
     Utilities.Charset.UTF_8
   );
-  return digest.map(b => ("0" + (b & 0xff).toString(16)).slice(-2)).join("");
+
+  return digest.map(b =>
+    ("0" + (b & 0xff).toString(16)).slice(-2)
+  ).join("");
 }
 
 function makeSalt_() {
-  return Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  return Utilities.getUuid().replace(/-/g, "") +
+    Utilities.getUuid().replace(/-/g, "");
 }
 
 function createSession_(userId) {
-  const token = Utilities.getUuid().replace(/-/g, "") +
+  const token =
+    Utilities.getUuid().replace(/-/g, "") +
     Utilities.getUuid().replace(/-/g, "");
+
   CacheService.getScriptCache().put(
     "rl_session_" + token,
     String(userId),
     RL_CONFIG.SESSION_TTL_SECONDS
   );
+
   return token;
 }
 
 function requireSession_(payload) {
   const token = String(payload.token || "").trim();
-  if (!token) throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
 
-  const userId = CacheService.getScriptCache().get("rl_session_" + token);
-  if (!userId) throw new Error("Sesi login sudah berakhir. Silakan login kembali.");
+  if (!token) {
+    throw new Error(
+      "Sesi login tidak ditemukan. Silakan login kembali."
+    );
+  }
 
-  if (payload.user_id && String(payload.user_id) !== String(userId)) {
+  const userId = CacheService.getScriptCache()
+    .get("rl_session_" + token);
+
+  if (!userId) {
+    throw new Error(
+      "Sesi login sudah berakhir. Silakan login kembali."
+    );
+  }
+
+  if (
+    payload.user_id &&
+    String(payload.user_id) !== String(userId)
+  ) {
     throw new Error("Sesi tidak cocok dengan akun.");
   }
 
@@ -298,12 +435,19 @@ function requireSession_(payload) {
 function publicUser_(row, map) {
   return {
     user_id: String(cell_(row, map, "user_id") || ""),
-    username: cleanUsername_(cell_(row, map, "username")),
+    username: cleanUsername_(
+      cell_(row, map, "username")
+    ),
     name: String(cell_(row, map, "name") || ""),
     email: String(cell_(row, map, "email") || ""),
-    phone: normalizePhone62_(cell_(row, map, "phone")),
+    phone: normalizePhone62_(
+      cell_(row, map, "phone")
+    ),
     city: String(cell_(row, map, "city") || ""),
-    photo: displayDriveUrl_(cell_(row, map, "photo_url"), "w400")
+    photo: displayDriveUrl_(
+      cell_(row, map, "photo_url"),
+      "w400"
+    )
   };
 }
 
@@ -314,22 +458,47 @@ function publicUser_(row, map) {
 function handleRegister_(payload) {
   const username = cleanUsername_(payload.username);
   const name = String(payload.name || "").trim();
-  const email = String(payload.email || "").trim().toLowerCase();
+  const email = String(payload.email || "")
+    .trim()
+    .toLowerCase();
+
   const phone = normalizePhone62_(payload.phone);
   const city = String(payload.city || "").trim();
   const password = String(payload.password || "");
 
-  if (!username || !name || !email || !phone || !city || !password) {
-    return { success: false, message: "Semua kolom wajib diisi." };
+  if (
+    !username ||
+    !name ||
+    !email ||
+    !phone ||
+    !city ||
+    !password
+  ) {
+    return {
+      success: false,
+      message: "Semua kolom wajib diisi."
+    };
   }
+
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { success: false, message: "Format email tidak valid." };
+    return {
+      success: false,
+      message: "Format email tidak valid."
+    };
   }
+
   if (name.split(/\s+/).filter(Boolean).length < 2) {
-    return { success: false, message: "Nama lengkap minimal 2 kata." };
+    return {
+      success: false,
+      message: "Nama lengkap minimal 2 kata."
+    };
   }
+
   if (password.length < 8) {
-    return { success: false, message: "Password minimal 8 karakter." };
+    return {
+      success: false,
+      message: "Password minimal 8 karakter."
+    };
   }
 
   const sheet = getSheet_("Users", RL_HEADERS.Users);
@@ -337,13 +506,32 @@ function handleRegister_(payload) {
   const rows = sheet.getDataRange().getValues();
 
   for (let i = 1; i < rows.length; i++) {
-    const oldEmail = String(cell_(rows[i], map, "email") || "").trim().toLowerCase();
-    const oldUsername = cleanUsername_(cell_(rows[i], map, "username"));
-    if (oldEmail === email) return { success: false, message: "Email sudah terdaftar. Silakan login." };
-    if (oldUsername === username) return { success: false, message: "Username IG sudah dipakai." };
+    const oldEmail = String(
+      cell_(rows[i], map, "email") || ""
+    ).trim().toLowerCase();
+
+    const oldUsername = cleanUsername_(
+      cell_(rows[i], map, "username")
+    );
+
+    if (oldEmail === email) {
+      return {
+        success: false,
+        message: "Email sudah terdaftar. Silakan login."
+      };
+    }
+
+    if (oldUsername === username) {
+      return {
+        success: false,
+        message: "Username IG sudah dipakai."
+      };
+    }
   }
 
-  const userId = "USR-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+  const userId = "USR-" +
+    Utilities.getUuid().slice(0, 8).toUpperCase();
+
   const salt = makeSalt_();
   const row = new Array(sheet.getLastColumn()).fill("");
 
@@ -353,19 +541,37 @@ function handleRegister_(payload) {
   setCell_(row, map, "email", email);
   setCell_(row, map, "phone", phone);
   setCell_(row, map, "city", city);
-  setCell_(row, map, "password", salt + ":" + makePasswordHash_(password, salt));
+
+  setCell_(
+    row,
+    map,
+    "password",
+    salt + ":" + makePasswordHash_(password, salt)
+  );
+
   setCell_(row, map, "photo_url", "");
   setCell_(row, map, "created_at", new Date());
 
   sheet.appendRow(row);
   SpreadsheetApp.flush();
 
-  const verifyRow = sheet.getRange(sheet.getLastRow(), 1, 1, sheet.getLastColumn()).getValues()[0];
-  if (String(cell_(verifyRow, map, "user_id")) !== userId) {
-    throw new Error("Akun belum berhasil diverifikasi di Google Sheets.");
+  const verifyRow = sheet.getRange(
+    sheet.getLastRow(),
+    1,
+    1,
+    sheet.getLastColumn()
+  ).getValues()[0];
+
+  if (
+    String(cell_(verifyRow, map, "user_id")) !== userId
+  ) {
+    throw new Error(
+      "Akun belum berhasil diverifikasi di Google Sheets."
+    );
   }
 
   const token = createSession_(userId);
+
   return {
     success: true,
     user_id: userId,
@@ -380,11 +586,17 @@ function handleRegister_(payload) {
 }
 
 function handleLogin_(payload) {
-  const email = String(payload.email || "").trim().toLowerCase();
+  const email = String(payload.email || "")
+    .trim()
+    .toLowerCase();
+
   const password = String(payload.password || "");
 
   if (!email || !password) {
-    return { success: false, message: "Email dan password wajib diisi." };
+    return {
+      success: false,
+      message: "Email dan password wajib diisi."
+    };
   }
 
   const sheet = getSheet_("Users", RL_HEADERS.Users);
@@ -392,36 +604,66 @@ function handleLogin_(payload) {
   const rows = sheet.getDataRange().getValues();
 
   for (let i = 1; i < rows.length; i++) {
-    const rowEmail = String(cell_(rows[i], map, "email") || "").trim().toLowerCase();
+    const rowEmail = String(
+      cell_(rows[i], map, "email") || ""
+    ).trim().toLowerCase();
+
     if (rowEmail !== email) continue;
 
-    const stored = String(cell_(rows[i], map, "password") || "");
+    const stored = String(
+      cell_(rows[i], map, "password") || ""
+    );
+
     let valid = false;
 
-    // Format baru: salt:hash. Format SHA-256 lama tetap dapat diverifikasi
-    // agar akun lama tidak terkunci jika nantinya ada migrasi.
     if (stored.indexOf(":") > 0) {
       const parts = stored.split(":");
-      valid = parts[1] === makePasswordHash_(password, parts[0]);
+
+      valid = parts[1] === makePasswordHash_(
+        password,
+        parts[0]
+      );
+
     } else {
       const digest = Utilities.computeDigest(
         Utilities.DigestAlgorithm.SHA_256,
         password,
         Utilities.Charset.UTF_8
       );
-      const legacyHash = digest.map(b => ("0" + (b & 0xff).toString(16)).slice(-2)).join("");
-      valid = stored === legacyHash || stored === password;
+
+      const legacyHash = digest.map(b =>
+        ("0" + (b & 0xff).toString(16)).slice(-2)
+      ).join("");
+
+      valid =
+        stored === legacyHash ||
+        stored === password;
     }
 
-    if (!valid) return { success: false, message: "Email atau password salah." };
+    if (!valid) {
+      return {
+        success: false,
+        message: "Email atau password salah."
+      };
+    }
 
-    const token = createSession_(String(cell_(rows[i], map, "user_id")));
+    const token = createSession_(
+      String(cell_(rows[i], map, "user_id"))
+    );
+
     const user = publicUser_(rows[i], map);
     user.token = token;
-    return Object.assign({ success: true }, user);
+
+    return Object.assign(
+      { success: true },
+      user
+    );
   }
 
-  return { success: false, message: "Email atau password salah." };
+  return {
+    success: false,
+    message: "Email atau password salah."
+  };
 }
 
 /* =========================
@@ -430,10 +672,14 @@ function handleLogin_(payload) {
 
 function handleUpdateProfile_(payload) {
   let userId;
+
   try {
     userId = requireSession_(payload);
   } catch (err) {
-    return { success: false, message: safeError_(err) };
+    return {
+      success: false,
+      message: safeError_(err)
+    };
   }
 
   const sheet = getSheet_("Users", RL_HEADERS.Users);
@@ -441,7 +687,9 @@ function handleUpdateProfile_(payload) {
   const rows = sheet.getDataRange().getValues();
 
   for (let i = 1; i < rows.length; i++) {
-    if (String(cell_(rows[i], map, "user_id")) !== userId) continue;
+    if (
+      String(cell_(rows[i], map, "user_id")) !== userId
+    ) continue;
 
     const rowNumber = i + 1;
     const row = rows[i].slice();
@@ -449,25 +697,38 @@ function handleUpdateProfile_(payload) {
     const username = payload.username !== undefined
       ? cleanUsername_(payload.username)
       : cleanUsername_(cell_(row, map, "username"));
+
     const name = payload.name !== undefined
       ? String(payload.name).trim()
       : String(cell_(row, map, "name") || "");
+
     const phone = payload.phone !== undefined
       ? normalizePhone62_(payload.phone)
       : normalizePhone62_(cell_(row, map, "phone"));
+
     const city = payload.city !== undefined
       ? String(payload.city).trim()
       : String(cell_(row, map, "city") || "");
 
     if (!username || !name) {
-      return { success: false, message: "Username IG dan nama wajib diisi." };
+      return {
+        success: false,
+        message: "Username IG dan nama wajib diisi."
+      };
     }
 
     for (let j = 1; j < rows.length; j++) {
       if (j === i) continue;
-      const otherUsername = cleanUsername_(cell_(rows[j], map, "username"));
+
+      const otherUsername = cleanUsername_(
+        cell_(rows[j], map, "username")
+      );
+
       if (otherUsername === username) {
-        return { success: false, message: "Username IG sudah digunakan akun lain." };
+        return {
+          success: false,
+          message: "Username IG sudah digunakan akun lain."
+        };
       }
     }
 
@@ -476,32 +737,69 @@ function handleUpdateProfile_(payload) {
     setCell_(row, map, "phone", phone);
     setCell_(row, map, "city", city);
 
-    const incomingPhoto = String(payload.photoBase64 || "");
+    const incomingPhoto = String(
+      payload.photoBase64 || ""
+    );
+
     if (incomingPhoto) {
       const photoUrl = saveImageToDrive_(
         incomingPhoto,
         RL_CONFIG.PROFILE_FOLDER_ID,
         "profile_" + userId
       );
-      if (!photoUrl) return { success: false, message: "Foto profil gagal diunggah." };
+
+      if (!photoUrl) {
+        return {
+          success: false,
+          message: "Foto profil gagal diunggah."
+        };
+      }
+
       setCell_(row, map, "photo_url", photoUrl);
     }
 
-    sheet.getRange(rowNumber, 1, 1, row.length).setValues([row]);
+    sheet.getRange(
+      rowNumber,
+      1,
+      1,
+      row.length
+    ).setValues([row]);
+
     SpreadsheetApp.flush();
 
-    const saved = sheet.getRange(rowNumber, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const saved = sheet.getRange(
+      rowNumber,
+      1,
+      1,
+      sheet.getLastColumn()
+    ).getValues()[0];
+
     const user = publicUser_(saved, map);
 
-    if (user.username !== username || user.name !== name || user.phone !== phone ||
-        user.city !== city || (incomingPhoto && !user.photo)) {
-      throw new Error("Pemeriksaan ulang profil gagal. Periksa data di Google Sheets.");
+    if (
+      user.username !== username ||
+      user.name !== name ||
+      user.phone !== phone ||
+      user.city !== city ||
+      (incomingPhoto && !user.photo)
+    ) {
+      throw new Error(
+        "Pemeriksaan ulang profil gagal. Periksa data di Google Sheets."
+      );
     }
 
-    return { success: true, user: user, photo: user.photo, message: "Profil berhasil disimpan." };
+    return {
+      success: true,
+      user: user,
+      photo: user.photo,
+      message: "Profil berhasil disimpan."
+    };
   }
 
-  return { success: false, message: "Akun tidak ditemukan." };
+  return {
+    success: false,
+    message: "Akun tidak ditemukan."
+  };
 }
 
 /* =========================
@@ -510,52 +808,115 @@ function handleUpdateProfile_(payload) {
 
 function handleAddShoe_(payload) {
   let userId;
+
   try {
     userId = requireSession_(payload);
   } catch (err) {
-    return { success: false, message: safeError_(err) };
+    return {
+      success: false,
+      message: safeError_(err)
+    };
   }
 
-  const model = String(payload.model || payload.shoe_name || "").trim();
-  if (!model) return { success: false, message: "Model sepatu wajib diisi." };
+  const model = String(
+    payload.model || payload.shoe_name || ""
+  ).trim();
 
-  const userSheet = getSheet_("Users", RL_HEADERS.Users);
+  if (!model) {
+    return {
+      success: false,
+      message: "Model sepatu wajib diisi."
+    };
+  }
+
+  const userSheet = getSheet_(
+    "Users",
+    RL_HEADERS.Users
+  );
+
   const userMap = headerMap_(userSheet);
   const userRows = userSheet.getDataRange().getValues();
+
   let user = null;
 
   for (let i = 1; i < userRows.length; i++) {
-    if (String(cell_(userRows[i], userMap, "user_id")) === userId) {
+    if (
+      String(cell_(userRows[i], userMap, "user_id")) === userId
+    ) {
       user = publicUser_(userRows[i], userMap);
       break;
     }
   }
-  if (!user) return { success: false, message: "Akun tidak ditemukan." };
+
+  if (!user) {
+    return {
+      success: false,
+      message: "Akun tidak ditemukan."
+    };
+  }
 
   let photoUrl = "";
-  const incomingPhoto = String(payload.photoBase64 || "");
+
+  const incomingPhoto = String(
+    payload.photoBase64 || ""
+  );
+
   if (incomingPhoto) {
     photoUrl = saveImageToDrive_(
       incomingPhoto,
       RL_CONFIG.SHOES_FOLDER_ID,
       "shoe_" + userId
     );
-    if (!photoUrl) return { success: false, message: "Foto sepatu gagal diunggah." };
+
+    if (!photoUrl) {
+      return {
+        success: false,
+        message: "Foto sepatu gagal diunggah."
+      };
+    }
   }
 
   const sheet = getSheet_("Shoes", RL_HEADERS.Shoes);
   const map = headerMap_(sheet);
+
   const row = new Array(sheet.getLastColumn()).fill("");
-  const shoeId = "SH-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+
+  const shoeId = "SH-" +
+    Utilities.getUuid().slice(0, 8).toUpperCase();
 
   setCell_(row, map, "shoe_id", shoeId);
   setCell_(row, map, "user_id", userId);
   setCell_(row, map, "username", user.username);
   setCell_(row, map, "model", model);
-  setCell_(row, map, "jenis", String(payload.jenis || "").trim());
-  setCell_(row, map, "material", String(payload.material || "").trim());
-  setCell_(row, map, "warna", String(payload.warna || "").trim());
-  setCell_(row, map, "notes", String(payload.notes || "").trim());
+
+  setCell_(
+    row,
+    map,
+    "jenis",
+    String(payload.jenis || "").trim()
+  );
+
+  setCell_(
+    row,
+    map,
+    "material",
+    String(payload.material || "").trim()
+  );
+
+  setCell_(
+    row,
+    map,
+    "warna",
+    String(payload.warna || "").trim()
+  );
+
+  setCell_(
+    row,
+    map,
+    "notes",
+    String(payload.notes || "").trim()
+  );
+
   setCell_(row, map, "photo_url", photoUrl);
   setCell_(row, map, "treatment_count", 0);
   setCell_(row, map, "created_at", new Date());
@@ -564,13 +925,26 @@ function handleAddShoe_(payload) {
   SpreadsheetApp.flush();
 
   const lastRow = sheet.getLastRow();
-  const saved = sheet.getRange(lastRow, 1, 1, sheet.getLastColumn()).getValues()[0];
 
-  if (String(cell_(saved, map, "shoe_id")) !== shoeId ||
-      String(cell_(saved, map, "user_id")) !== userId ||
-      String(cell_(saved, map, "model")) !== model ||
-      (photoUrl && String(cell_(saved, map, "photo_url")) !== photoUrl)) {
-    throw new Error("Pemeriksaan ulang sepatu gagal. Data belum terverifikasi.");
+  const saved = sheet.getRange(
+    lastRow,
+    1,
+    1,
+    sheet.getLastColumn()
+  ).getValues()[0];
+
+  if (
+    String(cell_(saved, map, "shoe_id")) !== shoeId ||
+    String(cell_(saved, map, "user_id")) !== userId ||
+    String(cell_(saved, map, "model")) !== model ||
+    (
+      photoUrl &&
+      String(cell_(saved, map, "photo_url")) !== photoUrl
+    )
+  ) {
+    throw new Error(
+      "Pemeriksaan ulang sepatu gagal. Data belum terverifikasi."
+    );
   }
 
   return {
@@ -587,83 +961,166 @@ function handleAddShoe_(payload) {
 
 function handleGetDashboard_(params) {
   let userId;
+
   try {
     userId = requireSession_(params);
   } catch (err) {
-    return { success: false, message: safeError_(err) };
+    return {
+      success: false,
+      message: safeError_(err)
+    };
   }
 
-  const userSheet = getSheet_("Users", RL_HEADERS.Users);
+  const userSheet = getSheet_(
+    "Users",
+    RL_HEADERS.Users
+  );
+
   const userMap = headerMap_(userSheet);
   const userRows = userSheet.getDataRange().getValues();
+
   let user = null;
 
   for (let i = 1; i < userRows.length; i++) {
-    if (String(cell_(userRows[i], userMap, "user_id")) === userId) {
+    if (
+      String(cell_(userRows[i], userMap, "user_id")) === userId
+    ) {
       user = publicUser_(userRows[i], userMap);
       break;
     }
   }
 
-  if (!user) return { success: false, message: "Data pengguna tidak ditemukan." };
+  if (!user) {
+    return {
+      success: false,
+      message: "Data pengguna tidak ditemukan."
+    };
+  }
 
-  const shoeSheet = getSheet_("Shoes", RL_HEADERS.Shoes);
+  const shoeSheet = getSheet_(
+    "Shoes",
+    RL_HEADERS.Shoes
+  );
+
   const shoeMap = headerMap_(shoeSheet);
   const shoeRows = shoeSheet.getDataRange().getValues();
+
   const shoes = [];
   const treatmentCountByShoe = {};
 
-  const treatmentSheet = getSpreadsheet_().getSheetByName("Treatments");
+  const treatmentSheet = getSpreadsheet_()
+    .getSheetByName("Treatments");
+
   const treatments = [];
 
-  if (treatmentSheet && treatmentSheet.getLastRow() > 1) {
+  if (
+    treatmentSheet &&
+    treatmentSheet.getLastRow() > 1
+  ) {
     const tRows = treatmentSheet.getDataRange().getValues();
-    const tHeaders = tRows[0].map(v => String(v || "").trim().toLowerCase());
-    const tMap = {};
-    tHeaders.forEach((h, i) => { if (h) tMap[h] = i; });
 
-    // Mendukung format kolom Treatments yang digunakan backend lama.
-    const idx = (name, fallback) => tMap[name] !== undefined ? tMap[name] : fallback;
+    const tHeaders = tRows[0].map(
+      v => String(v || "").trim().toLowerCase()
+    );
+
+    const tMap = {};
+
+    tHeaders.forEach((h, i) => {
+      if (h) tMap[h] = i;
+    });
+
+    const idx = (name, fallback) =>
+      tMap[name] !== undefined
+        ? tMap[name]
+        : fallback;
 
     for (let i = tRows.length - 1; i >= 1; i--) {
-      const tUserId = String(tRows[i][idx("user_id", 1)] || "").trim();
+      const tUserId = String(
+        tRows[i][idx("user_id", 1)] || ""
+      ).trim();
+
       if (tUserId !== userId) continue;
 
-      const shoeId = String(tRows[i][idx("shoe_id", 3)] || "").trim();
+      const shoeId = String(
+        tRows[i][idx("shoe_id", 3)] || ""
+      ).trim();
+
       treatments.push({
-        treatment_id: String(tRows[i][idx("treatment_id", 0)] || ""),
+        treatment_id: String(
+          tRows[i][idx("treatment_id", 0)] || ""
+        ),
         user_id: tUserId,
-        username: cleanUsername_(tRows[i][idx("username", 2)] || ""),
+        username: cleanUsername_(
+          tRows[i][idx("username", 2)] || ""
+        ),
         shoe_id: shoeId,
-        shoe_name: String(tRows[i][idx("shoe_name", 4)] || ""),
-        service: String(tRows[i][idx("service", 5)] || ""),
-        delivery: String(tRows[i][idx("delivery", 6)] || ""),
-        date: formatDateValue_(tRows[i][idx("date", 7)]),
-        recorded_at: formatDateValue_(tRows[i][idx("recorded_at", 8)])
+        shoe_name: String(
+          tRows[i][idx("shoe_name", 4)] || ""
+        ),
+        service: String(
+          tRows[i][idx("service", 5)] || ""
+        ),
+        delivery: String(
+          tRows[i][idx("delivery", 6)] || ""
+        ),
+        date: formatDateValue_(
+          tRows[i][idx("date", 7)]
+        ),
+        recorded_at: formatDateValue_(
+          tRows[i][idx("recorded_at", 8)]
+        )
       });
-      if (shoeId) treatmentCountByShoe[shoeId] = (treatmentCountByShoe[shoeId] || 0) + 1;
+
+      if (shoeId) {
+        treatmentCountByShoe[shoeId] =
+          (treatmentCountByShoe[shoeId] || 0) + 1;
+      }
     }
   }
 
   for (let i = 1; i < shoeRows.length; i++) {
-    if (String(cell_(shoeRows[i], shoeMap, "user_id")) !== userId) continue;
+    if (
+      String(cell_(shoeRows[i], shoeMap, "user_id")) !== userId
+    ) continue;
 
-    const shoeId = String(cell_(shoeRows[i], shoeMap, "shoe_id") || "");
-    const sheetCount = Number(cell_(shoeRows[i], shoeMap, "treatment_count") || 0);
-    const count = treatmentCountByShoe[shoeId] !== undefined
-      ? treatmentCountByShoe[shoeId]
-      : sheetCount;
+    const shoeId = String(
+      cell_(shoeRows[i], shoeMap, "shoe_id") || ""
+    );
+
+    const sheetCount = Number(
+      cell_(shoeRows[i], shoeMap, "treatment_count") || 0
+    );
+
+    const count =
+      treatmentCountByShoe[shoeId] !== undefined
+        ? treatmentCountByShoe[shoeId]
+        : sheetCount;
 
     shoes.push({
       shoe_id: shoeId,
       user_id: userId,
-      username: cleanUsername_(cell_(shoeRows[i], shoeMap, "username")),
-      model: String(cell_(shoeRows[i], shoeMap, "model") || ""),
-      jenis: String(cell_(shoeRows[i], shoeMap, "jenis") || ""),
-      material: String(cell_(shoeRows[i], shoeMap, "material") || ""),
-      warna: String(cell_(shoeRows[i], shoeMap, "warna") || ""),
-      notes: String(cell_(shoeRows[i], shoeMap, "notes") || ""),
-      photo_url: displayDriveUrl_(cell_(shoeRows[i], shoeMap, "photo_url"), "w800"),
+      username: cleanUsername_(
+        cell_(shoeRows[i], shoeMap, "username")
+      ),
+      model: String(
+        cell_(shoeRows[i], shoeMap, "model") || ""
+      ),
+      jenis: String(
+        cell_(shoeRows[i], shoeMap, "jenis") || ""
+      ),
+      material: String(
+        cell_(shoeRows[i], shoeMap, "material") || ""
+      ),
+      warna: String(
+        cell_(shoeRows[i], shoeMap, "warna") || ""
+      ),
+      notes: String(
+        cell_(shoeRows[i], shoeMap, "notes") || ""
+      ),
+      photo_url: displayDriveUrl_(
+        cell_(shoeRows[i], shoeMap, "photo_url"),
+        "w800"
+      ),
       treatment_count: count
     });
   }
@@ -676,14 +1133,24 @@ function handleGetDashboard_(params) {
     shoes: shoes,
     treatments: treatments,
     totalSepatu: shoes.length,
-    totalTreatment: treatments.length || shoes.reduce((sum, s) => sum + Number(s.treatment_count || 0), 0)
+    totalTreatment:
+      treatments.length ||
+      shoes.reduce(
+        (sum, s) => sum + Number(s.treatment_count || 0),
+        0
+      )
   };
 }
 
 function formatDateValue_(value) {
   if (value instanceof Date) {
-    return Utilities.formatDate(value, Session.getScriptTimeZone(), "yyyy-MM-dd");
+    return Utilities.formatDate(
+      value,
+      Session.getScriptTimeZone(),
+      "yyyy-MM-dd"
+    );
   }
+
   return String(value || "");
 }
 
@@ -693,46 +1160,141 @@ function formatDateValue_(value) {
 
 function saveImageToDrive_(dataUrl, folderId, prefix) {
   const raw = String(dataUrl || "").trim();
+
   if (!raw) return "";
 
-  // Jika URL sudah dikirim, hanya menerima URL http(s) yang valid.
-  if (/^https?:\/\//i.test(raw)) return raw;
+  // Jika sudah berupa URL, gunakan URL yang dikirim.
+  if (/^https?:\/\//i.test(raw)) {
+    return raw;
+  }
 
-  const match = raw.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([a-zA-Z0-9+/=\s]+)$/i);
-  if (!match) throw new Error("Format foto tidak valid. Gunakan JPG, PNG, atau WEBP.");
+  const match = raw.match(
+    /^data:(image\/(?:jpeg|jpg|png|webp));base64,([a-zA-Z0-9+/=\s]+)$/i
+  );
 
-  const mimeType = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
+  if (!match) {
+    throw new Error(
+      "Format foto tidak valid. Gunakan JPG, PNG, atau WEBP."
+    );
+  }
+
+  const mimeType =
+    match[1].toLowerCase() === "image/jpg"
+      ? "image/jpeg"
+      : match[1].toLowerCase();
+
   const base64 = match[2].replace(/\s/g, "");
   const bytes = Utilities.base64Decode(base64);
 
   if (bytes.length > RL_CONFIG.MAX_IMAGE_BYTES) {
-    throw new Error("Ukuran foto terlalu besar. Maksimal 2 MB setelah kompresi.");
+    throw new Error(
+      "Ukuran foto terlalu besar. Maksimal 2 MB setelah kompresi."
+    );
   }
 
-  const folder = DriveApp.getFolderById(folderId);
-  const extension = mimeType === "image/png" ? "png" :
-    (mimeType === "image/webp" ? "webp" : "jpg");
-  const filename = prefix + "_" +
-    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyyMMdd_HHmmss") +
-    "_" + Utilities.getUuid().slice(0, 6) + "." + extension;
+  let folder;
 
-  const blob = Utilities.newBlob(bytes, mimeType, filename);
-  const file = folder.createFile(blob);
+  try {
+    folder = DriveApp.getFolderById(folderId);
+  } catch (err) {
+    throw new Error(
+      "Folder Google Drive tidak dapat diakses: " +
+      safeError_(err)
+    );
+  }
 
-  // Foto dapat ditampilkan oleh website external melalui thumbnail URL.
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  // Pastikan folder memiliki akses publik.
+  let folderAccess;
 
-  return "https://drive.google.com/thumbnail?id=" + file.getId() + "&sz=w800";
+  try {
+    folderAccess = folder.getSharingAccess();
+  } catch (err) {
+    throw new Error(
+      "Tidak dapat memeriksa akses folder: " +
+      safeError_(err)
+    );
+  }
+
+  if (
+    folderAccess !== DriveApp.Access.ANYONE_WITH_LINK
+  ) {
+    throw new Error(
+      "Folder foto belum memiliki akses " +
+      "Anyone with the link. Atur akses umum folder terlebih dahulu."
+    );
+  }
+
+  const extension =
+    mimeType === "image/png"
+      ? "png"
+      : mimeType === "image/webp"
+        ? "webp"
+        : "jpg";
+
+  const filename =
+    prefix + "_" +
+    Utilities.formatDate(
+      new Date(),
+      Session.getScriptTimeZone(),
+      "yyyyMMdd_HHmmss"
+    ) +
+    "_" +
+    Utilities.getUuid().slice(0, 6) +
+    "." +
+    extension;
+
+  const blob = Utilities.newBlob(
+    bytes,
+    mimeType,
+    filename
+  );
+
+  let file;
+
+  try {
+    file = folder.createFile(blob);
+  } catch (err) {
+    throw new Error(
+      "Gagal mengunggah foto ke Google Drive: " +
+      safeError_(err)
+    );
+  }
+
+  const fileId = file.getId();
+
+  if (!fileId) {
+    throw new Error(
+      "Foto dibuat tetapi ID file tidak ditemukan."
+    );
+  }
+
+  // Tidak memanggil setSharing() pada file.
+  // Akses publik diharapkan diwariskan dari folder.
+  return (
+    "https://drive.google.com/thumbnail?id=" +
+    fileId +
+    "&sz=w800"
+  );
 }
 
 function displayDriveUrl_(url, size) {
   const raw = String(url || "").trim();
+
   if (!raw) return "";
 
-  const match = raw.match(/(?:drive\.google\.com\/(?:thumbnail\?id=|file\/d\/|open\?id=|uc\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/i);
+  const match = raw.match(
+    /(?:drive\.google\.com\/(?:thumbnail\?id=|file\/d\/|open\?id=|uc\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/i
+  );
+
   if (match && match[1]) {
-    return "https://drive.google.com/thumbnail?id=" + match[1] + "&sz=" + (size || "w800");
+    return (
+      "https://drive.google.com/thumbnail?id=" +
+      match[1] +
+      "&sz=" +
+      (size || "w800")
+    );
   }
+
   return raw;
 }
 
@@ -741,63 +1303,280 @@ function displayDriveUrl_(url, size) {
 ========================= */
 
 function handleGetRecentShoes_(params) {
-  const limit = Math.min(12, Math.max(1, parseInt(params.limit || "8", 10)));
+  const limit = Math.min(
+    12,
+    Math.max(1, parseInt(params.limit || "8", 10))
+  );
+
   const cache = CacheService.getScriptCache();
   const key = "rl_recent_shoes_v2_" + limit;
+
   const cached = cache.get(key);
+
   if (cached) {
-    try { return JSON.parse(cached); } catch (_) {}
+    try {
+      return JSON.parse(cached);
+    } catch (_) {}
   }
 
   const ss = getSpreadsheet_();
-  const sheet = ss.getSheetByName("SEPATU MASUK") || ss.getSheetByName("Sepatu Masuk");
-  if (!sheet || sheet.getLastRow() < 2) return { success: true, items: [] };
 
-  const folder = DriveApp.getFolderById("1VclZ75P_VUPgKr_SliSgc6M4ZgqvGukN");
+  const sheet =
+    ss.getSheetByName("SEPATU MASUK") ||
+    ss.getSheetByName("Sepatu Masuk");
+
+  if (!sheet || sheet.getLastRow() < 2) {
+    return {
+      success: true,
+      items: []
+    };
+  }
+
+  let folder;
+
+  try {
+    folder = DriveApp.getFolderById(
+      "1VclZ75P_VUPgKr_SliSgc6M4ZgqvGukN"
+    );
+  } catch (err) {
+    return {
+      success: true,
+      items: [],
+      warning: "Folder galeri lama tidak dapat diakses."
+    };
+  }
+
   const fileMap = {};
   const files = folder.getFiles();
+
   while (files.hasNext()) {
     const file = files.next();
-    if (!file.isTrashed()) fileMap[file.getName()] = file;
+
+    if (!file.isTrashed()) {
+      fileMap[file.getName()] = file;
+    }
   }
 
   const values = sheet.getDataRange().getValues();
   const items = [];
 
-  for (let i = values.length - 1; i >= 1 && items.length < limit; i--) {
+  for (
+    let i = values.length - 1;
+    i >= 1 && items.length < limit;
+    i--
+  ) {
     const path = String(values[i][17] || "").trim();
+
     if (!path) continue;
+
     const file = fileMap[path.split("/").pop()];
+
     if (!file) continue;
 
     items.push({
-      title: String(values[i][2] || values[i][3] || "Sepatu Remove").trim(),
-      treatment: String(values[i][4] || values[i][5] || "Shoe Care").trim(),
-      photo: "https://drive.google.com/thumbnail?id=" + file.getId() + "&sz=w800"
+      title: String(
+        values[i][2] ||
+        values[i][3] ||
+        "Sepatu Remove"
+      ).trim(),
+
+      treatment: String(
+        values[i][4] ||
+        values[i][5] ||
+        "Shoe Care"
+      ).trim(),
+
+      photo:
+        "https://drive.google.com/thumbnail?id=" +
+        file.getId() +
+        "&sz=w800"
     });
   }
 
-  const result = { success: true, items: items };
-  cache.put(key, JSON.stringify(result), 300);
+  const result = {
+    success: true,
+    items: items
+  };
+
+  cache.put(
+    key,
+    JSON.stringify(result),
+    300
+  );
+
   return result;
 }
+
+/* =========================
+   WHATSAPP ADMIN
+========================= */
 
 function getWAAdmin() {
   return RL_CONFIG.WA_ADMIN;
 }
 
-/** Jalankan manual sekali dari editor Apps Script untuk memberi izin akses. */
+/* =========================
+   DRIVE ACCESS DIAGNOSTIC
+========================= */
+
+function testDriveAccessDetailed() {
+  const result = {
+    spreadsheet: null,
+    profileFolder: null,
+    shoesFolder: null,
+    profileFolderAccess: null,
+    shoesFolderAccess: null,
+    createFile: null,
+    fileAccess: null,
+    cleanup: null
+  };
+
+  try {
+    result.spreadsheet =
+      "BERHASIL: " + getSpreadsheet_().getName();
+  } catch (err) {
+    result.spreadsheet =
+      "GAGAL: " + safeError_(err);
+  }
+
+  let profileFolder = null;
+
+  try {
+    profileFolder = DriveApp.getFolderById(
+      RL_CONFIG.PROFILE_FOLDER_ID
+    );
+
+    result.profileFolder =
+      "BERHASIL: " + profileFolder.getName();
+
+    const access = profileFolder.getSharingAccess();
+
+    result.profileFolderAccess =
+      access === DriveApp.Access.ANYONE_WITH_LINK
+        ? "ANYONE_WITH_LINK"
+        : String(access);
+
+  } catch (err) {
+    result.profileFolder =
+      "GAGAL: " + safeError_(err);
+  }
+
+  try {
+    const shoesFolder = DriveApp.getFolderById(
+      RL_CONFIG.SHOES_FOLDER_ID
+    );
+
+    result.shoesFolder =
+      "BERHASIL: " + shoesFolder.getName();
+
+    const access = shoesFolder.getSharingAccess();
+
+    result.shoesFolderAccess =
+      access === DriveApp.Access.ANYONE_WITH_LINK
+        ? "ANYONE_WITH_LINK"
+        : String(access);
+
+  } catch (err) {
+    result.shoesFolder =
+      "GAGAL: " + safeError_(err);
+  }
+
+  if (profileFolder) {
+    let testFile = null;
+
+    try {
+      testFile = profileFolder.createFile(
+        "remove-lab-drive-test.txt",
+        "Tes akses Google Drive Remove Laboratory",
+        MimeType.PLAIN_TEXT
+      );
+
+      result.createFile = "BERHASIL";
+
+    } catch (err) {
+      result.createFile =
+        "GAGAL: " + safeError_(err);
+    }
+
+    if (testFile) {
+      try {
+        const access = testFile.getSharingAccess();
+
+        result.fileAccess =
+          access === DriveApp.Access.ANYONE_WITH_LINK
+            ? "ANYONE_WITH_LINK"
+            : String(access);
+
+      } catch (err) {
+        result.fileAccess =
+          "GAGAL MEMERIKSA: " + safeError_(err);
+      }
+
+      try {
+        testFile.setTrashed(true);
+        result.cleanup = "File tes berhasil dihapus";
+
+      } catch (err) {
+        result.cleanup =
+          "GAGAL menghapus file tes: " +
+          safeError_(err);
+      }
+
+    } else {
+      result.fileAccess =
+        "TIDAK DIUJI karena createFile gagal";
+
+      result.cleanup =
+        "TIDAK DIUJI";
+    }
+
+  } else {
+    result.createFile =
+      "TIDAK DIUJI karena folder profil tidak dapat diakses";
+
+    result.fileAccess = "TIDAK DIUJI";
+    result.cleanup = "TIDAK DIUJI";
+  }
+
+  console.log(JSON.stringify(result, null, 2));
+
+  return result;
+}
+
+/* =========================
+   INITIAL SETUP
+========================= */
+
 function setupRemoveLab() {
-  const users = getSheet_("Users", RL_HEADERS.Users);
-  const shoes = getSheet_("Shoes", RL_HEADERS.Shoes);
-  const profileFolder = DriveApp.getFolderById(RL_CONFIG.PROFILE_FOLDER_ID);
-  const shoesFolder = DriveApp.getFolderById(RL_CONFIG.SHOES_FOLDER_ID);
+  const users = getSheet_(
+    "Users",
+    RL_HEADERS.Users
+  );
+
+  const shoes = getSheet_(
+    "Shoes",
+    RL_HEADERS.Shoes
+  );
+
+  const profileFolder = DriveApp.getFolderById(
+    RL_CONFIG.PROFILE_FOLDER_ID
+  );
+
+  const shoesFolder = DriveApp.getFolderById(
+    RL_CONFIG.SHOES_FOLDER_ID
+  );
+
   return {
     success: true,
+    version: "2.2.0",
     spreadsheet: getSpreadsheet_().getName(),
     usersSheet: users.getName(),
     shoesSheet: shoes.getName(),
     profileFolder: profileFolder.getName(),
-    shoesFolder: shoesFolder.getName()
+    shoesFolder: shoesFolder.getName(),
+    profileFolderAccess:
+      String(profileFolder.getSharingAccess()),
+    shoesFolderAccess:
+      String(shoesFolder.getSharingAccess())
   };
 }

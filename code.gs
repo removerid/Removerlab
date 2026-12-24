@@ -73,6 +73,8 @@ function doGet(e) {
       result = handleGetCashierDashboard_(p);
     } else if (action === "getOwnerDashboard") {
       result = handleGetOwnerDashboard_(p);
+    } else if (action === "getOwnerFinanceDashboard") {
+      result = handleGetOwnerFinanceDashboard_(p);
     } else if (action === "getMyOrders") {
       result = handleGetMyOrders_(p);
     } else {
@@ -1976,3 +1978,2569 @@ function setupRemoveLab() {
       String(shoesFolder.getSharingAccess())
   };
 }
+
+/********************************************************
+ * REMOVE LABORATORY
+ * MIGRATION AUDIT V2
+ *
+ * READ ONLY — TIDAK MENGUBAH DATA
+ * Mendeteksi header pada baris 1–10.
+ ********************************************************/
+
+function auditRemoveMigrationV2() {
+  const ss = getSpreadsheet_();
+
+  const result = {
+    success: true,
+    mode: "READ_ONLY",
+    spreadsheet: ss.getName(),
+    audited_at: new Date().toISOString(),
+    sources: {},
+    warnings: [],
+    next_step: "Periksa hasil audit sebelum migrasi."
+  };
+
+  const shoesSheet =
+    ss.getSheetByName("SEPATU MASUK") ||
+    ss.getSheetByName("Sepatu Masuk");
+
+  const expensesSheet =
+    ss.getSheetByName("PENGELUARAN") ||
+    ss.getSheetByName("Pengeluaran");
+
+  if (shoesSheet) {
+    result.sources["SEPATU MASUK"] =
+      auditLegacyShoesV2_(shoesSheet);
+  } else {
+    result.warnings.push("Sheet SEPATU MASUK tidak ditemukan.");
+  }
+
+  if (expensesSheet) {
+    result.sources["PENGELUARAN"] =
+      auditLegacyExpensesV2_(expensesSheet);
+  } else {
+    result.warnings.push("Sheet PENGELUARAN tidak ditemukan.");
+  }
+
+  console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+
+/**
+ * Normalisasi nama header.
+ */
+function auditNormalizeHeaderV2_(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+
+/**
+ * Mencari baris header otomatis.
+ */
+function auditFindHeaderV2_(sheet, keywords) {
+  const maxRow = Math.min(sheet.getLastRow(), 10);
+  const maxCol = sheet.getLastColumn();
+
+  if (!maxRow || !maxCol) {
+    throw new Error(
+      "Sheet " + sheet.getName() + " kosong."
+    );
+  }
+
+  const values = sheet.getRange(
+    1, 1, maxRow, maxCol
+  ).getDisplayValues();
+
+  let best = {
+    row: 0,
+    score: 0,
+    map: {}
+  };
+
+  for (let r = 0; r < values.length; r++) {
+    const map = {};
+
+    values[r].forEach((value, index) => {
+      const key = auditNormalizeHeaderV2_(value);
+      if (key) map[key] = index;
+    });
+
+    let score = 0;
+
+    keywords.forEach(keyword => {
+      if (map[keyword] !== undefined) score++;
+    });
+
+    if (score > best.score) {
+      best = {
+        row: r + 1,
+        score: score,
+        map: map
+      };
+    }
+  }
+
+  if (!best.row || best.score < 2) {
+    throw new Error(
+      "Header tidak berhasil dikenali pada sheet " +
+      sheet.getName()
+    );
+  }
+
+  return best;
+}
+
+
+/**
+ * Membaca nilai berdasarkan beberapa nama header.
+ */
+function auditGetV2_(row, map, aliases) {
+  for (let i = 0; i < aliases.length; i++) {
+    const key = auditNormalizeHeaderV2_(aliases[i]);
+
+    if (map[key] !== undefined) {
+      return row[map[key]];
+    }
+  }
+
+  return "";
+}
+
+
+/**
+ * Konversi nominal menjadi angka.
+ */
+function auditAmountV2_(value) {
+  if (typeof value === "number") {
+    return isFinite(value) ? value : 0;
+  }
+
+  const text = String(value || "").trim();
+
+  if (!text) return 0;
+
+  const digits = text.replace(/[^0-9-]/g, "");
+
+  return digits ? Number(digits) : 0;
+}
+
+
+/**
+ * Membaca checkbox Tunai / QRIS.
+ */
+function auditCheckedV2_(value) {
+  if (value === true) return true;
+
+  const text = String(value || "")
+    .trim()
+    .toLowerCase();
+
+  return [
+    "true",
+    "yes",
+    "ya",
+    "1",
+    "checked",
+    "✓"
+  ].indexOf(text) !== -1;
+}
+
+
+/********************************************************
+ * REMOVE LABORATORY
+ * MIGRATION AUDIT V2
+ *
+ * READ ONLY — TIDAK MENGUBAH DATA
+ * Mendeteksi header pada baris 1–10.
+ ********************************************************/
+
+function auditRemoveMigrationV2() {
+  const ss = getSpreadsheet_();
+
+  const result = {
+    success: true,
+    mode: "READ_ONLY",
+    spreadsheet: ss.getName(),
+    audited_at: new Date().toISOString(),
+    sources: {},
+    warnings: [],
+    next_step: "Periksa hasil audit sebelum migrasi."
+  };
+
+  const shoesSheet =
+    ss.getSheetByName("SEPATU MASUK") ||
+    ss.getSheetByName("Sepatu Masuk");
+
+  const expensesSheet =
+    ss.getSheetByName("PENGELUARAN") ||
+    ss.getSheetByName("Pengeluaran");
+
+  if (shoesSheet) {
+    result.sources["SEPATU MASUK"] =
+      auditLegacyShoesV2_(shoesSheet);
+  } else {
+    result.warnings.push("Sheet SEPATU MASUK tidak ditemukan.");
+  }
+
+  if (expensesSheet) {
+    result.sources["PENGELUARAN"] =
+      auditLegacyExpensesV2_(expensesSheet);
+  } else {
+    result.warnings.push("Sheet PENGELUARAN tidak ditemukan.");
+  }
+
+  console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+
+/**
+ * Normalisasi nama header.
+ */
+function auditNormalizeHeaderV2_(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+
+/**
+ * Mencari baris header otomatis.
+ */
+function auditFindHeaderV2_(sheet, keywords) {
+  const maxRow = Math.min(sheet.getLastRow(), 10);
+  const maxCol = sheet.getLastColumn();
+
+  if (!maxRow || !maxCol) {
+    throw new Error(
+      "Sheet " + sheet.getName() + " kosong."
+    );
+  }
+
+  const values = sheet.getRange(
+    1, 1, maxRow, maxCol
+  ).getDisplayValues();
+
+  let best = {
+    row: 0,
+    score: 0,
+    map: {}
+  };
+
+  for (let r = 0; r < values.length; r++) {
+    const map = {};
+
+    values[r].forEach((value, index) => {
+      const key = auditNormalizeHeaderV2_(value);
+      if (key) map[key] = index;
+    });
+
+    let score = 0;
+
+    keywords.forEach(keyword => {
+      if (map[keyword] !== undefined) score++;
+    });
+
+    if (score > best.score) {
+      best = {
+        row: r + 1,
+        score: score,
+        map: map
+      };
+    }
+  }
+
+  if (!best.row || best.score < 2) {
+    throw new Error(
+      "Header tidak berhasil dikenali pada sheet " +
+      sheet.getName()
+    );
+  }
+
+  return best;
+}
+
+
+/**
+ * Membaca nilai berdasarkan beberapa nama header.
+ */
+function auditGetV2_(row, map, aliases) {
+  for (let i = 0; i < aliases.length; i++) {
+    const key = auditNormalizeHeaderV2_(aliases[i]);
+
+    if (map[key] !== undefined) {
+      return row[map[key]];
+    }
+  }
+
+  return "";
+}
+
+
+/**
+ * Konversi nominal menjadi angka.
+ */
+function auditAmountV2_(value) {
+  if (typeof value === "number") {
+    return isFinite(value) ? value : 0;
+  }
+
+  const text = String(value || "").trim();
+
+  if (!text) return 0;
+
+  const digits = text.replace(/[^0-9-]/g, "");
+
+  return digits ? Number(digits) : 0;
+}
+
+
+/**
+ * Membaca checkbox Tunai / QRIS.
+ */
+function auditCheckedV2_(value) {
+  if (value === true) return true;
+
+  const text = String(value || "")
+    .trim()
+    .toLowerCase();
+
+  return [
+    "true",
+    "yes",
+    "ya",
+    "1",
+    "checked",
+    "✓"
+  ].indexOf(text) !== -1;
+}
+
+
+/**
+ * Audit SEPATU MASUK.
+ */
+function auditLegacyShoesV2_(sheet) {
+  const header = auditFindHeaderV2_(
+    sheet,
+    [
+      "idorder",
+      "tanggalmasuk",
+      "tanggalkeluar",
+      "kasir",
+      "nama",
+      "ket",
+      "nohp",
+      "treatment",
+      "totalpembayaran",
+      "tunai",
+      "qris",
+      "tanggalpembayaran"
+    ]
+  );
+
+  const values = sheet.getDataRange().getValues();
+  const display = sheet.getDataRange().getDisplayValues();
+
+  const map = header.map;
+  const start = header.row;
+
+  const report = {
+    exists: true,
+    header_row: start,
+    first_data_row: start + 1,
+    total_nonempty_rows: 0,
+    rows_with_order_id: 0,
+    unique_order_ids: 0,
+    duplicate_order_ids: [],
+    missing_order_id: [],
+    paid_rows: 0,
+    unpaid_or_unconfirmed_rows: 0,
+    tunai_rows: 0,
+    qris_rows: 0,
+    paid_rows_with_payment_date: 0,
+    paid_rows_with_valid_amount: 0,
+    total_paid_amount_detected: 0,
+    detected_columns: {},
+    note:
+      "Pembayaran dianggap terkonfirmasi jika checkbox Tunai atau QRIS aktif."
+  };
+
+  const ids = {};
+
+  const aliases = {
+    id: ["ID ORDER"],
+    masuk: ["TANGGAL MASUK"],
+    keluar: ["TANGGAL KELUAR"],
+    nama: ["NAMA"],
+    total: ["TOTAL PEMBAYARAN"],
+    tunai: ["TUNAI"],
+    qris: ["QRIS"],
+    paymentDate: ["TANGGAL PEMBAYARAN"]
+  };
+
+  Object.keys(aliases).forEach(key => {
+    const normalized = aliases[key].map(
+      auditNormalizeHeaderV2_
+    );
+
+    report.detected_columns[key] =
+      normalized.find(k => map[k] !== undefined) || null;
+  });
+
+  for (let i = start; i < values.length; i++) {
+    const row = values[i];
+    const shown = display[i];
+
+    const id = String(
+      auditGetV2_(shown, map, aliases.id) || ""
+    ).trim();
+
+    const name = String(
+      auditGetV2_(shown, map, aliases.nama) || ""
+    ).trim();
+
+    const masuk = auditGetV2_(
+      shown, map, aliases.masuk
+    );
+
+    const keluar = auditGetV2_(
+      shown, map, aliases.keluar
+    );
+
+    const total = auditAmountV2_(
+      auditGetV2_(row, map, aliases.total)
+    );
+
+    const tunai = auditCheckedV2_(
+      auditGetV2_(row, map, aliases.tunai)
+    );
+
+    const qris = auditCheckedV2_(
+      auditGetV2_(row, map, aliases.qris)
+    );
+
+    const paymentDate = auditGetV2_(
+      shown, map, aliases.paymentDate
+    );
+
+    const hasContent =
+      id || name || masuk || keluar || total > 0;
+
+    if (!hasContent) continue;
+
+    report.total_nonempty_rows++;
+
+    if (!id) {
+      if (report.missing_order_id.length < 50) {
+        report.missing_order_id.push(i + 1);
+      }
+      continue;
+    }
+
+    report.rows_with_order_id++;
+
+    if (ids[id]) {
+      if (report.duplicate_order_ids.length < 50) {
+        report.duplicate_order_ids.push({
+          order_id: id,
+          row: i + 1
+        });
+      }
+    } else {
+      ids[id] = true;
+    }
+
+    if (tunai) report.tunai_rows++;
+    if (qris) report.qris_rows++;
+
+    if (tunai || qris) {
+      report.paid_rows++;
+
+      if (paymentDate) {
+        report.paid_rows_with_payment_date++;
+      }
+
+      if (total > 0) {
+        report.paid_rows_with_valid_amount++;
+        report.total_paid_amount_detected += total;
+      }
+    } else {
+      report.unpaid_or_unconfirmed_rows++;
+    }
+  }
+
+  report.unique_order_ids = Object.keys(ids).length;
+
+  return report;
+}
+
+
+/**
+ * Audit PENGELUARAN.
+ */
+function auditLegacyExpensesV2_(sheet) {
+  const header = auditFindHeaderV2_(
+    sheet,
+    [
+      "tanggal",
+      "idorder",
+      "barangygdibeli",
+      "jml",
+      "kas",
+      "tunai",
+      "buktipembayaran"
+    ]
+  );
+
+  const values = sheet.getDataRange().getValues();
+  const display = sheet.getDataRange().getDisplayValues();
+
+  const map = header.map;
+  const start = header.row;
+
+  const report = {
+    exists: true,
+    header_row: start,
+    first_data_row: start + 1,
+    total_nonempty_rows: 0,
+    rows_with_cash_amount: 0,
+    total_cash_expense_detected: 0,
+    rows_with_kas_value_informational_only: 0,
+    total_kas_value_informational_only: 0,
+    missing_date: [],
+    detected_columns: {},
+    note:
+      "Kolom TUNAI dihitung sebagai pengeluaran. " +
+      "Kolom KAS hanya informasi saldo/kumpulan kas, " +
+      "bukan nominal pengeluaran."
+  };
+
+  const aliases = {
+    date: ["TANGGAL"],
+    orderId: ["ID ORDER"],
+    description: ["BARANG YG DIBELI"],
+    quantity: ["JML"],
+    kas: ["KAS"],
+    tunai: ["TUNAI"],
+    receipt: ["BUKTI PEMBAYARAN"]
+  };
+
+  Object.keys(aliases).forEach(key => {
+    const normalized = aliases[key].map(
+      auditNormalizeHeaderV2_
+    );
+
+    report.detected_columns[key] =
+      normalized.find(k => map[k] !== undefined) || null;
+  });
+
+  for (let i = start; i < values.length; i++) {
+    const row = values[i];
+    const shown = display[i];
+
+    const date = auditGetV2_(
+      shown, map, aliases.date
+    );
+
+    const orderId = auditGetV2_(
+      shown, map, aliases.orderId
+    );
+
+    const description = auditGetV2_(
+      shown, map, aliases.description
+    );
+
+    const quantity = auditGetV2_(
+      shown, map, aliases.quantity
+    );
+
+    const kas = auditAmountV2_(
+      auditGetV2_(row, map, aliases.kas)
+    );
+
+    const tunai = auditAmountV2_(
+      auditGetV2_(row, map, aliases.tunai)
+    );
+
+    const receipt = auditGetV2_(
+      shown, map, aliases.receipt
+    );
+
+    const hasContent =
+      date || orderId || description ||
+      quantity || kas > 0 || tunai > 0 || receipt;
+
+    if (!hasContent) continue;
+
+    report.total_nonempty_rows++;
+
+    if (!date && report.missing_date.length < 50) {
+      report.missing_date.push(i + 1);
+    }
+
+    if (tunai > 0) {
+      report.rows_with_cash_amount++;
+      report.total_cash_expense_detected += tunai;
+    }
+
+    if (kas > 0) {
+      report.rows_with_kas_value_informational_only++;
+      report.total_kas_value_informational_only += kas;
+    }
+  }
+
+  return report;
+}
+
+/********************************************************
+ * REMOVE LABORATORY — MIGRATION AUDIT V3
+ * Memperbaiki deteksi header dan checkbox pembayaran.
+ * READ ONLY — TIDAK MEMINDAHKAN ATAU MENGUBAH DATA.
+ ********************************************************/
+
+function auditNormalizeV3_(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function auditFindHeaderV3_(sheet) {
+  const maxRow = Math.min(sheet.getLastRow(), 10);
+  const maxCol = sheet.getLastColumn();
+
+  const required = [
+    "idorder",
+    "tanggalmasuk",
+    "totalpembayaran",
+    "tunai",
+    "qris",
+    "tanggalpembayaran"
+  ];
+
+  let best = null;
+
+  for (let r = 1; r <= maxRow; r++) {
+    const headers = sheet.getRange(
+      r, 1, 1, maxCol
+    ).getDisplayValues()[0];
+
+    const map = {};
+
+    headers.forEach((value, index) => {
+      const key = auditNormalizeV3_(value);
+      if (key) map[key] = index;
+    });
+
+    const score = required.filter(
+      key => map[key] !== undefined
+    ).length;
+
+    if (!best || score > best.score) {
+      best = {
+        row: r,
+        score: score,
+        map: map
+      };
+    }
+  }
+
+  if (!best || best.score < 4) {
+    throw new Error(
+      "Header SEPATU MASUK tidak dikenali. " +
+      "Skor deteksi: " + (best ? best.score : 0)
+    );
+  }
+
+  return best;
+}
+
+function auditCheckedV3_(value) {
+  if (value === true) return true;
+
+  const text = String(value || "")
+    .trim()
+    .toLowerCase();
+
+  return [
+    "true",
+    "yes",
+    "ya",
+    "1",
+    "checked",
+    "✓",
+    "☑"
+  ].indexOf(text) !== -1;
+}
+
+function auditAmountV3_(value) {
+  if (typeof value === "number") {
+    return isFinite(value) ? value : 0;
+  }
+
+  const text = String(value || "").trim();
+  if (!text) return 0;
+
+  const digits = text.replace(/[^0-9-]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+function auditLegacyShoesV3_(sheet) {
+  const header = auditFindHeaderV3_(sheet);
+  const map = header.map;
+
+  const range = sheet.getDataRange();
+  const values = range.getValues();
+  const display = range.getDisplayValues();
+
+  const col = key => map[
+    auditNormalizeV3_(key)
+  ];
+
+  const report = {
+    exists: true,
+    header_row: header.row,
+    first_data_row: header.row + 1,
+    detected_columns: {},
+    total_nonempty_rows: 0,
+    rows_with_order_id: 0,
+    unique_order_ids: 0,
+    duplicate_order_ids: [],
+    missing_order_id: [],
+    paid_rows: 0,
+    unpaid_or_unconfirmed_rows: 0,
+    tunai_rows: 0,
+    qris_rows: 0,
+    both_methods_rows: 0,
+    paid_rows_with_payment_date: 0,
+    paid_rows_without_payment_date: 0,
+    paid_rows_with_valid_amount: 0,
+    paid_rows_without_valid_amount: 0,
+    total_paid_amount_detected: 0,
+    warnings: []
+  };
+
+  [
+    "ID ORDER",
+    "TANGGAL MASUK",
+    "TANGGAL KELUAR",
+    "NAMA",
+    "TOTAL PEMBAYARAN",
+    "TUNAI",
+    "QRIS",
+    "TANGGAL PEMBAYARAN"
+  ].forEach(name => {
+    const index = col(name);
+    report.detected_columns[
+      auditNormalizeV3_(name)
+    ] = index === undefined ? null : index + 1;
+  });
+
+  const requiredColumns = [
+    "idorder",
+    "totalpembayaran",
+    "tunai",
+    "qris"
+  ];
+
+  requiredColumns.forEach(key => {
+    if (map[key] === undefined) {
+      report.warnings.push(
+        "Kolom " + key + " tidak ditemukan."
+      );
+    }
+  });
+
+  const ids = {};
+
+  for (let i = header.row; i < values.length; i++) {
+    const row = values[i];
+    const shown = display[i];
+
+    const get = (key, useDisplay) => {
+      const index = col(key);
+      if (index === undefined) return "";
+      return useDisplay ? shown[index] : row[index];
+    };
+
+    const id = String(
+      get("ID ORDER", true) || ""
+    ).trim();
+
+    const name = String(
+      get("NAMA", true) || ""
+    ).trim();
+
+    const masuk = get("TANGGAL MASUK", true);
+    const keluar = get("TANGGAL KELUAR", true);
+
+    const amount = auditAmountV3_(
+      get("TOTAL PEMBAYARAN", false)
+    );
+
+    const tunai = auditCheckedV3_(
+      get("TUNAI", false)
+    );
+
+    const qris = auditCheckedV3_(
+      get("QRIS", false)
+    );
+
+    const paymentDate = get(
+      "TANGGAL PEMBAYARAN", true
+    );
+
+    const hasContent =
+      id || name || masuk || keluar ||
+      amount > 0 || tunai || qris;
+
+    if (!hasContent) continue;
+
+    report.total_nonempty_rows++;
+
+    if (!id) {
+      if (report.missing_order_id.length < 50) {
+        report.missing_order_id.push(i + 1);
+      }
+      continue;
+    }
+
+    report.rows_with_order_id++;
+
+    if (ids[id]) {
+      if (report.duplicate_order_ids.length < 50) {
+        report.duplicate_order_ids.push({
+          order_id: id,
+          row: i + 1
+        });
+      }
+    } else {
+      ids[id] = true;
+    }
+
+    if (tunai) report.tunai_rows++;
+    if (qris) report.qris_rows++;
+
+    if (tunai && qris) {
+      report.both_methods_rows++;
+    }
+
+    if (tunai || qris) {
+      report.paid_rows++;
+
+      if (paymentDate) {
+        report.paid_rows_with_payment_date++;
+      } else {
+        report.paid_rows_without_payment_date++;
+      }
+
+      if (amount > 0) {
+        report.paid_rows_with_valid_amount++;
+        report.total_paid_amount_detected += amount;
+      } else {
+        report.paid_rows_without_valid_amount++;
+      }
+    } else {
+      report.unpaid_or_unconfirmed_rows++;
+    }
+  }
+
+  report.unique_order_ids = Object.keys(ids).length;
+
+  if (
+    report.paid_rows === 0 &&
+    report.detected_columns.tunai !== null &&
+    report.detected_columns.qris !== null
+  ) {
+    report.warnings.push(
+      "Kolom ditemukan, tetapi tidak ada checkbox pembayaran aktif. " +
+      "Periksa nilai checkbox pada data sumber."
+    );
+  }
+
+  return report;
+}
+
+function auditRemoveMigrationV3() {
+  const ss = getSpreadsheet_();
+
+  const result = {
+    success: true,
+    mode: "READ_ONLY",
+    version: "V3",
+    spreadsheet: ss.getName(),
+    audited_at: new Date().toISOString(),
+    sources: {},
+    warnings: [],
+    next_step: "Periksa hasil audit V3 sebelum migrasi."
+  };
+
+  const shoes = ss.getSheetByName("SEPATU MASUK");
+  const expenses = ss.getSheetByName("PENGELUARAN");
+
+  if (shoes) {
+    result.sources["SEPATU MASUK"] =
+      auditLegacyShoesV3_(shoes);
+  } else {
+    result.warnings.push(
+      "Sheet SEPATU MASUK tidak ditemukan."
+    );
+  }
+
+  if (expenses) {
+    result.sources["PENGELUARAN"] =
+      auditLegacyExpensesV2_(expenses);
+  } else {
+    result.warnings.push(
+      "Sheet PENGELUARAN tidak ditemukan."
+    );
+  }
+
+  console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+/********************************************************
+ * REMOVE LABORATORY — MIGRATION AUDIT V4
+ * Header SEPATU MASUK dikunci pada baris 2.
+ * READ ONLY.
+ ********************************************************/
+
+function auditRemoveMigrationV4() {
+  const ss = getSpreadsheet_();
+  const sheet = ss.getSheetByName("SEPATU MASUK");
+
+  if (!sheet) {
+    throw new Error("Sheet SEPATU MASUK tidak ditemukan.");
+  }
+
+  const HEADER_ROW = 2;
+  const FIRST_DATA_ROW = 3;
+  const lastRow = sheet.getLastRow();
+
+  const result = {
+    success: true,
+    version: "V4",
+    mode: "READ_ONLY",
+    spreadsheet: ss.getName(),
+    header_row: HEADER_ROW,
+    first_data_row: FIRST_DATA_ROW,
+    detected_columns: {
+      id_order: "A",
+      tanggal_masuk: "B",
+      tanggal_keluar: "C",
+      nama: "E",
+      total_pembayaran: "K",
+      tunai: "L",
+      qris: "M",
+      tanggal_pembayaran: "N"
+    },
+    total_nonempty_rows: 0,
+    rows_with_order_id: 0,
+    unique_order_ids: 0,
+    duplicate_order_ids: [],
+    paid_rows: 0,
+    unpaid_or_unconfirmed_rows: 0,
+    tunai_rows: 0,
+    qris_rows: 0,
+    both_methods_rows: 0,
+    paid_rows_with_payment_date: 0,
+    paid_rows_without_payment_date: 0,
+    paid_rows_with_valid_amount: 0,
+    paid_rows_without_valid_amount: 0,
+    total_paid_amount_detected: 0,
+    sample_checkbox_values: [],
+    warnings: []
+  };
+
+  if (lastRow < FIRST_DATA_ROW) {
+    result.warnings.push("Belum ada data transaksi.");
+    console.log(JSON.stringify(result, null, 2));
+    return result;
+  }
+
+  const rowCount = lastRow - FIRST_DATA_ROW + 1;
+
+  const values = sheet.getRange(
+    FIRST_DATA_ROW, 1, rowCount, 14
+  ).getValues();
+
+  const display = sheet.getRange(
+    FIRST_DATA_ROW, 1, rowCount, 14
+  ).getDisplayValues();
+
+  const ids = {};
+
+  function checked(value) {
+    if (value === true) return true;
+
+    const v = String(value || "")
+      .trim()
+      .toLowerCase();
+
+    return [
+      "true", "yes", "ya", "1",
+      "checked", "✓", "☑"
+    ].includes(v);
+  }
+
+  function amount(value) {
+    if (typeof value === "number") {
+      return isFinite(value) ? value : 0;
+    }
+
+    const digits = String(value || "")
+      .replace(/[^0-9-]/g, "");
+
+    return digits ? Number(digits) : 0;
+  }
+
+  for (let i = 0; i < rowCount; i++) {
+    const row = values[i];
+    const shown = display[i];
+    const sheetRow = FIRST_DATA_ROW + i;
+
+    const id = String(shown[0] || "").trim();
+    const name = String(shown[4] || "").trim();
+
+    const hasContent = row.some(
+      value => value !== "" && value !== null
+    );
+
+    if (!hasContent) continue;
+
+    result.total_nonempty_rows++;
+
+    if (!id) continue;
+
+    result.rows_with_order_id++;
+
+    if (ids[id]) {
+      if (result.duplicate_order_ids.length < 50) {
+        result.duplicate_order_ids.push({
+          id_order: id,
+          row: sheetRow
+        });
+      }
+    } else {
+      ids[id] = true;
+    }
+
+    const tunai = checked(row[11]);
+    const qris = checked(row[12]);
+    const nominal = amount(row[10]);
+    const tanggalBayar = shown[13];
+
+    if (i < 10) {
+      result.sample_checkbox_values.push({
+        row: sheetRow,
+        nama: name,
+        tunai_raw: row[11],
+        qris_raw: row[12],
+        nominal_raw: shown[10],
+        tanggal_bayar: tanggalBayar
+      });
+    }
+
+    if (tunai) result.tunai_rows++;
+    if (qris) result.qris_rows++;
+
+    if (tunai && qris) {
+      result.both_methods_rows++;
+    }
+
+    if (tunai || qris) {
+      result.paid_rows++;
+
+      if (tanggalBayar) {
+        result.paid_rows_with_payment_date++;
+      } else {
+        result.paid_rows_without_payment_date++;
+      }
+
+      if (nominal > 0) {
+        result.paid_rows_with_valid_amount++;
+        result.total_paid_amount_detected += nominal;
+      } else {
+        result.paid_rows_without_valid_amount++;
+      }
+    } else {
+      result.unpaid_or_unconfirmed_rows++;
+    }
+  }
+
+  result.unique_order_ids = Object.keys(ids).length;
+
+  if (result.paid_rows === 0) {
+    result.warnings.push(
+      "Tidak ada checkbox pembayaran aktif. " +
+      "Periksa sample_checkbox_values."
+    );
+  }
+
+  if (result.duplicate_order_ids.length > 0) {
+    result.warnings.push(
+      "Ditemukan ID order duplikat."
+    );
+  }
+
+  result.next_step =
+    "Periksa jumlah order dan nominal pembayaran sebelum migrasi.";
+
+  console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+function previewRemoveMigrationV1() {
+  const SPREADSHEET_ID = "1OGK7gei7-hSYwgFpjdftp_8nvu2pHVxYp6yaiNttUXk";
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sepatuSheet = ss.getSheetByName("SEPATU MASUK");
+  const pengeluaranSheet = ss.getSheetByName("PENGELUARAN");
+
+  if (!sepatuSheet || !pengeluaranSheet) {
+    throw new Error("Sheet SEPATU MASUK atau PENGELUARAN tidak ditemukan.");
+  }
+
+  function isChecked(value) {
+    if (value === true) return true;
+    const v = String(value == null ? "" : value).trim().toUpperCase();
+    return ["TRUE", "YES", "YA", "Y", "1", "CHECKED"].includes(v);
+  }
+
+  function validDate(value) {
+    if (value instanceof Date) {
+      return !isNaN(value.getTime());
+    }
+    if (value === "" || value == null) return false;
+    const d = new Date(value);
+    return !isNaN(d.getTime());
+  }
+
+  function amount(value) {
+    if (typeof value === "number") {
+      return isFinite(value) ? value : 0;
+    }
+
+    if (value == null || value === "") return 0;
+
+    let s = String(value).trim().replace(/[^\d,.-]/g, "");
+
+    if (s.includes(".") && s.includes(",")) {
+      s = s.replace(/\./g, "").replace(",", ".");
+    } else if (s.includes(",")) {
+      s = s.replace(",", ".");
+    }
+
+    const n = Number(s);
+    return isFinite(n) ? n : 0;
+  }
+
+  function isNonEmpty(row) {
+    return row.some(v => v !== "" && v !== null);
+  }
+
+  const result = {
+    success: true,
+    version: "PREVIEW_V1",
+    mode: "READ_ONLY",
+    spreadsheet: ss.getName(),
+    payments: {},
+    expenses: {},
+    target_sheets: {},
+    warnings: [],
+    sample_review_rows: {
+      payments: [],
+      expenses: []
+    }
+  };
+
+  // =====================================================
+  // 1. SIMULASI PEMBAYARAN DARI SEPATU MASUK
+  // Header baris 2, data mulai baris 3
+  // =====================================================
+
+  const lastShoeRow = sepatuSheet.getLastRow();
+  const shoeRows = lastShoeRow >= 3
+    ? sepatuSheet.getRange(3, 1, lastShoeRow - 2, 14).getValues()
+    : [];
+
+  const ids = {};
+  const payment = {
+    source_rows: 0,
+    rows_with_order_id: 0,
+    paid_rows: 0,
+    unpaid_rows: 0,
+    cash_only_rows: 0,
+    qris_only_rows: 0,
+    both_methods_rows: 0,
+    missing_order_id: 0,
+    duplicate_order_id: 0,
+    missing_payment_date: 0,
+    invalid_amount: 0,
+    eligible_rows: 0,
+    review_rows: 0,
+    eligible_amount: 0,
+    total_paid_amount_detected: 0
+  };
+
+  shoeRows.forEach((row, index) => {
+    if (!isNonEmpty(row)) return;
+
+    const sheetRow = index + 3;
+    const orderId = String(row[0] || "").trim();
+    const paymentDate = row[13];
+    const total = amount(row[10]);
+    const cash = isChecked(row[11]);
+    const qris = isChecked(row[12]);
+    const paid = cash || qris;
+
+    payment.source_rows++;
+
+    if (orderId) {
+      payment.rows_with_order_id++;
+      ids[orderId] = (ids[orderId] || 0) + 1;
+    } else {
+      payment.missing_order_id++;
+    }
+
+    if (!paid) {
+      payment.unpaid_rows++;
+      return;
+    }
+
+    payment.paid_rows++;
+
+    if (cash && qris) {
+      payment.both_methods_rows++;
+    } else if (cash) {
+      payment.cash_only_rows++;
+    } else if (qris) {
+      payment.qris_only_rows++;
+    }
+
+    if (total > 0) {
+      payment.total_paid_amount_detected += total;
+    }
+
+    const issues = [];
+
+    if (!orderId) issues.push("ID_ORDER_KOSONG");
+    if (!validDate(paymentDate)) {
+      payment.missing_payment_date++;
+      issues.push("TANGGAL_PEMBAYARAN_KOSONG_TIDAK_VALID");
+    }
+    if (total <= 0) {
+      payment.invalid_amount++;
+      issues.push("NOMINAL_TIDAK_VALID");
+    }
+    if (cash && qris) {
+      issues.push("TUNAI_DAN_QRIS_SEKALIGUS");
+    }
+
+    if (issues.length > 0) {
+      payment.review_rows++;
+
+      if (result.sample_review_rows.payments.length < 20) {
+        result.sample_review_rows.payments.push({
+          row: sheetRow,
+          order_id: orderId,
+          amount: total,
+          cash: cash,
+          qris: qris,
+          issues: issues
+        });
+      }
+    } else {
+      payment.eligible_rows++;
+      payment.eligible_amount += total;
+    }
+  });
+
+  Object.keys(ids).forEach(id => {
+    if (ids[id] > 1) {
+      payment.duplicate_order_id += ids[id];
+
+      if (result.sample_review_rows.payments.length < 20) {
+        result.sample_review_rows.payments.push({
+          order_id: id,
+          occurrences: ids[id],
+          issues: ["ID_ORDER_DUPLIKAT"]
+        });
+      }
+    }
+  });
+
+  // Keluarkan ID duplikat dari kandidat migrasi.
+  // Semua baris dengan ID duplikat harus diperiksa.
+  const duplicateIds = new Set(
+    Object.keys(ids).filter(id => ids[id] > 1)
+  );
+
+  if (duplicateIds.size > 0) {
+    const duplicatePaidRows = shoeRows.filter(row => {
+      const id = String(row[0] || "").trim();
+      return duplicateIds.has(id) &&
+        (isChecked(row[11]) || isChecked(row[12]));
+    }).length;
+
+    payment.eligible_rows -= duplicatePaidRows;
+
+    // Hitung ulang nominal kandidat yang benar-benar aman.
+    payment.eligible_amount = 0;
+
+    shoeRows.forEach(row => {
+      const id = String(row[0] || "").trim();
+      const cash = isChecked(row[11]);
+      const qris = isChecked(row[12]);
+      const total = amount(row[10]);
+
+      if (
+        id &&
+        !duplicateIds.has(id) &&
+        (cash || qris) &&
+        !(cash && qris) &&
+        validDate(row[13]) &&
+        total > 0
+      ) {
+        payment.eligible_amount += total;
+      }
+    });
+
+    payment.review_rows += duplicatePaidRows;
+  }
+
+  result.payments = payment;
+
+  // =====================================================
+  // 2. SIMULASI PENGELUARAN
+  // Header baris 3, data mulai baris 4
+  // Kolom E = KAS (informasi, bukan pengeluaran)
+  // Kolom F = TUNAI (pengeluaran sebenarnya)
+  // =====================================================
+
+  const lastExpenseRow = pengeluaranSheet.getLastRow();
+  const expenseRows = lastExpenseRow >= 4
+    ? pengeluaranSheet.getRange(
+        4, 1, lastExpenseRow - 3, 7
+      ).getValues()
+    : [];
+
+  const expense = {
+    source_rows: 0,
+    rows_with_cash_expense: 0,
+    rows_without_cash_amount: 0,
+    missing_date: 0,
+    missing_description: 0,
+    eligible_rows: 0,
+    review_rows: 0,
+    total_cash_expense_detected: 0,
+    eligible_amount: 0,
+    kas_informational_total_ignored: 0
+  };
+
+  expenseRows.forEach((row, index) => {
+    if (!isNonEmpty(row)) return;
+
+    const sheetRow = index + 4;
+    const date = row[0];
+    const description = String(row[2] || "").trim();
+    const quantity = amount(row[3]);
+    const kas = amount(row[4]);
+    const cashExpense = amount(row[5]);
+
+    expense.source_rows++;
+
+    // KAS hanya dicatat sebagai informasi.
+    expense.kas_informational_total_ignored += kas;
+
+    if (cashExpense <= 0) {
+      expense.rows_without_cash_amount++;
+      return;
+    }
+
+    expense.rows_with_cash_expense++;
+    expense.total_cash_expense_detected += cashExpense;
+
+    const issues = [];
+
+    if (!validDate(date)) {
+      expense.missing_date++;
+      issues.push("TANGGAL_TIDAK_VALID");
+    }
+
+    if (!description) {
+      expense.missing_description++;
+      issues.push("DESKRIPSI_KOSONG");
+    }
+
+    if (issues.length > 0) {
+      expense.review_rows++;
+
+      if (result.sample_review_rows.expenses.length < 20) {
+        result.sample_review_rows.expenses.push({
+          row: sheetRow,
+          description: description,
+          quantity: quantity,
+          cash_expense: cashExpense,
+          issues: issues
+        });
+      }
+    } else {
+      expense.eligible_rows++;
+      expense.eligible_amount += cashExpense;
+    }
+  });
+
+  result.expenses = expense;
+
+  // =====================================================
+  // 3. PERIKSA KEBERADAAN SHEET TUJUAN
+  // Hanya membaca, tidak membuat sheet.
+  // =====================================================
+
+  [
+    "Payments",
+    "Expenses",
+    "CashLedger",
+    "MigrationLog"
+  ].forEach(name => {
+    const sheet = ss.getSheetByName(name);
+
+    result.target_sheets[name] = {
+      exists: !!sheet,
+      current_data_rows: sheet
+        ? Math.max(0, sheet.getLastRow() - 1)
+        : null
+    };
+  });
+
+  // =====================================================
+  // 4. RINGKASAN
+  // =====================================================
+
+  result.warnings.push(
+    "Mode READ_ONLY: tidak ada data yang ditulis atau diubah."
+  );
+
+  result.warnings.push(
+    "Kolom KAS pada PENGELUARAN tidak dihitung sebagai biaya."
+  );
+
+  result.warnings.push(
+    "Baris pembayaran dengan Tunai dan QRIS sekaligus harus diperiksa."
+  );
+
+  result.next_step =
+    "Periksa hasil simulasi sebelum menjalankan migrasi sebenarnya.";
+
+  console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+function previewRemoveMigrationV2() {
+  const ss = SpreadsheetApp.openById(
+    "1OGK7gei7-hSYwgFpjdftp_8nvu2pHVxYp6yaiNttUXk"
+  );
+
+  const shoeSheet = ss.getSheetByName("SEPATU MASUK");
+  const expenseSheet = ss.getSheetByName("PENGELUARAN");
+
+  if (!shoeSheet || !expenseSheet) {
+    throw new Error("Sheet sumber tidak ditemukan.");
+  }
+
+  function checked(v) {
+    if (v === true) return true;
+    return ["TRUE", "YES", "YA", "Y", "1", "CHECKED"]
+      .includes(String(v || "").trim().toUpperCase());
+  }
+
+  function toAmount(v) {
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    if (v === null || v === "") return 0;
+
+    let s = String(v).trim().replace(/[^\d,.-]/g, "");
+
+    if (s.includes(".") && s.includes(",")) {
+      s = s.replace(/\./g, "").replace(",", ".");
+    } else if (s.includes(",")) {
+      s = s.replace(",", ".");
+    }
+
+    const n = Number(s);
+    return isFinite(n) ? n : 0;
+  }
+
+  function validDate(v) {
+    if (v instanceof Date) return !isNaN(v.getTime());
+    if (v === "" || v === null || v === undefined) return false;
+    return !isNaN(new Date(v).getTime());
+  }
+
+  function blank(v) {
+    return v === "" || v === null || v === undefined;
+  }
+
+  const result = {
+    success: true,
+    version: "PREVIEW_V2",
+    mode: "READ_ONLY",
+    payment_policy: "Tanggal kosong boleh dimigrasikan tanpa tanggal.",
+    payments: {},
+    expenses: {},
+    expected_cashledger_rows: 0,
+    review_samples: {
+      payments: [],
+      expenses: []
+    }
+  };
+
+  // =========================================
+  // PEMBAYARAN
+  // SEPATU MASUK: header row 2, data row 3
+  // A = ID ORDER
+  // E = NAMA
+  // K = TOTAL PEMBAYARAN
+  // L = TUNAI
+  // M = QRIS
+  // N = TANGGAL PEMBAYARAN
+  // =========================================
+
+  const shoeLast = shoeSheet.getLastRow();
+  const shoeData = shoeLast >= 3
+    ? shoeSheet.getRange(3, 1, shoeLast - 2, 14).getValues()
+    : [];
+
+  const idCounts = {};
+
+  shoeData.forEach(row => {
+    const id = String(row[0] || "").trim();
+    if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+  });
+
+  const p = {
+    paid_rows: 0,
+    eligible_rows: 0,
+    eligible_with_date: 0,
+    eligible_without_date: 0,
+    review_rows: 0,
+    unpaid_rows: 0,
+    both_methods_rows: 0,
+    invalid_amount_rows: 0,
+    duplicate_id_rows: 0,
+    missing_id_rows: 0,
+    invalid_nonblank_date_rows: 0,
+    eligible_amount: 0,
+    eligible_cash_rows: 0,
+    eligible_qris_rows: 0
+  };
+
+  shoeData.forEach((row, i) => {
+    const sheetRow = i + 3;
+    const id = String(row[0] || "").trim();
+    const name = String(row[4] || "").trim();
+    const total = toAmount(row[10]);
+    const cash = checked(row[11]);
+    const qris = checked(row[12]);
+    const date = row[13];
+
+    if (!cash && !qris) {
+      p.unpaid_rows++;
+      return;
+    }
+
+    p.paid_rows++;
+
+    const issues = [];
+
+    if (!id) {
+      p.missing_id_rows++;
+      issues.push("ID_ORDER_KOSONG");
+    } else if (idCounts[id] > 1) {
+      p.duplicate_id_rows++;
+      issues.push("ID_ORDER_DUPLIKAT");
+    }
+
+    if (cash && qris) {
+      p.both_methods_rows++;
+      issues.push("DUA_METODE_PEMBAYARAN");
+    }
+
+    if (total <= 0) {
+      p.invalid_amount_rows++;
+      issues.push("NOMINAL_TIDAK_VALID");
+    }
+
+    const dateIsBlank = blank(date);
+
+    if (!dateIsBlank && !validDate(date)) {
+      p.invalid_nonblank_date_rows++;
+      issues.push("FORMAT_TANGGAL_TIDAK_VALID");
+    }
+
+    if (issues.length > 0) {
+      p.review_rows++;
+
+      if (result.review_samples.payments.length < 30) {
+        result.review_samples.payments.push({
+          row: sheetRow,
+          order_id: id,
+          customer_name: name,
+          amount: total,
+          issues: issues
+        });
+      }
+
+      return;
+    }
+
+    p.eligible_rows++;
+    p.eligible_amount += total;
+
+    if (dateIsBlank) {
+      p.eligible_without_date++;
+    } else {
+      p.eligible_with_date++;
+    }
+
+    if (cash) p.eligible_cash_rows++;
+    if (qris) p.eligible_qris_rows++;
+  });
+
+  result.payments = p;
+
+  // =========================================
+  // PENGELUARAN
+  // Header row 3, data row 4
+  // A = TANGGAL
+  // B = ID ORDER
+  // C = BARANG YG DIBELI
+  // D = JML
+  // E = KAS (BUKAN PENGELUARAN)
+  // F = TUNAI (PENGELUARAN)
+  // G = BUKTI PEMBAYARAN
+  // =========================================
+
+  const expenseLast = expenseSheet.getLastRow();
+  const expenseData = expenseLast >= 4
+    ? expenseSheet.getRange(4, 1, expenseLast - 3, 7).getValues()
+    : [];
+
+  const e = {
+    source_rows: 0,
+    eligible_rows: 0,
+    review_rows: 0,
+    rows_without_cash_amount: 0,
+    missing_description_rows: 0,
+    invalid_date_rows: 0,
+    eligible_amount: 0
+  };
+
+  expenseData.forEach((row, i) => {
+    const sheetRow = i + 4;
+
+    if (!row.some(v => v !== "" && v !== null)) return;
+
+    e.source_rows++;
+
+    const date = row[0];
+    const description = String(row[2] || "").trim();
+    const quantity = toAmount(row[3]);
+    const cashExpense = toAmount(row[5]);
+
+    if (cashExpense <= 0) {
+      e.rows_without_cash_amount++;
+      return;
+    }
+
+    const issues = [];
+
+    if (!validDate(date)) {
+      e.invalid_date_rows++;
+      issues.push("TANGGAL_TIDAK_VALID");
+    }
+
+    if (!description) {
+      e.missing_description_rows++;
+      issues.push("DESKRIPSI_KOSONG");
+    }
+
+    if (issues.length > 0) {
+      e.review_rows++;
+
+      if (result.review_samples.expenses.length < 30) {
+        result.review_samples.expenses.push({
+          row: sheetRow,
+          description: description,
+          quantity: quantity,
+          amount: cashExpense,
+          issues: issues
+        });
+      }
+
+      return;
+    }
+
+    e.eligible_rows++;
+    e.eligible_amount += cashExpense;
+  });
+
+  result.expenses = e;
+
+  // Satu CashLedger untuk setiap pembayaran dan pengeluaran
+  result.expected_cashledger_rows =
+    p.eligible_rows + e.eligible_rows;
+
+  result.target_sheets = {};
+
+  ["Payments", "Expenses", "CashLedger", "MigrationLog"]
+    .forEach(name => {
+      const sh = ss.getSheetByName(name);
+      result.target_sheets[name] = {
+        exists: !!sh,
+        data_rows: sh ? Math.max(0, sh.getLastRow() - 1) : null
+      };
+    });
+
+  result.warnings = [
+    "READ_ONLY: tidak ada data yang ditulis.",
+    "Tanggal pembayaran kosong akan tetap kosong.",
+    "Pembayaran dua metode dan nominal tidak valid ditahan.",
+    "Pengeluaran tanpa deskripsi ditahan.",
+    "Kolom KAS tidak dihitung sebagai pengeluaran."
+  ];
+
+  result.next_step =
+    "Periksa hasil V2 sebelum fungsi migrasi sebenarnya dibuat.";
+
+  console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+function migrateRemoveLegacyV1() {
+  const SPREADSHEET_ID = "1OGK7gei7-hSYwgFpjdftp_8nvu2pHVxYp6yaiNttUXk";
+
+  const lock = LockService.getScriptLock();
+
+  if (!lock.tryLock(30000)) {
+    throw new Error("Proses lain sedang berjalan. Coba kembali.");
+  }
+
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+    const shoeSheet = ss.getSheetByName("SEPATU MASUK");
+    const expenseSheet = ss.getSheetByName("PENGELUARAN");
+
+    const paymentsSheet = ss.getSheetByName("Payments");
+    const expensesSheet = ss.getSheetByName("Expenses");
+    const ledgerSheet = ss.getSheetByName("CashLedger");
+    const logSheet = ss.getSheetByName("MigrationLog");
+
+    const requiredSheets = [
+      shoeSheet, expenseSheet, paymentsSheet,
+      expensesSheet, ledgerSheet, logSheet
+    ];
+
+    if (requiredSheets.some(s => !s)) {
+      throw new Error("Ada sheet sumber atau tujuan yang tidak ditemukan.");
+    }
+
+    // Pastikan header database tujuan sesuai.
+    const expectedHeaders = {
+      Payments: [
+        "payment_id", "order_id", "user_id", "customer_name",
+        "payment_date", "amount", "payment_method",
+        "payment_status", "payment_reference", "recorded_by",
+        "source", "source_record_id", "notes", "created_at"
+      ],
+      Expenses: [
+        "expense_id", "expense_date", "category", "description",
+        "quantity", "unit_price", "total_amount",
+        "payment_method", "paid_from", "responsible_id",
+        "responsible_name", "receipt_url", "source",
+        "source_record_id", "notes", "created_at"
+      ],
+      CashLedger: [
+        "transaction_id", "transaction_date", "transaction_type",
+        "account", "direction", "amount", "reference_type",
+        "reference_id", "description", "recorded_by",
+        "source", "created_at"
+      ],
+      MigrationLog: [
+        "migration_id", "source_sheet", "source_record_id",
+        "target_sheet", "target_record_id", "migration_status",
+        "validation_notes", "migrated_at"
+      ]
+    };
+
+    const targetSheets = {
+      Payments: paymentsSheet,
+      Expenses: expensesSheet,
+      CashLedger: ledgerSheet,
+      MigrationLog: logSheet
+    };
+
+    Object.keys(expectedHeaders).forEach(name => {
+      const sh = targetSheets[name];
+      const expected = expectedHeaders[name];
+      const actual = sh.getRange(1, 1, 1, expected.length)
+        .getDisplayValues()[0]
+        .map(v => String(v).trim());
+
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        throw new Error(
+          "Header sheet " + name + " tidak sesuai. Migrasi dibatalkan."
+        );
+      }
+    });
+
+    function checked(v) {
+      if (v === true) return true;
+      return ["TRUE", "YES", "YA", "Y", "1", "CHECKED"]
+        .includes(String(v || "").trim().toUpperCase());
+    }
+
+    function toAmount(v) {
+      if (typeof v === "number") return isFinite(v) ? v : 0;
+      if (v === "" || v === null || v === undefined) return 0;
+
+      let s = String(v).trim().replace(/[^\d,.-]/g, "");
+
+      if (s.includes(".") && s.includes(",")) {
+        s = s.replace(/\./g, "").replace(",", ".");
+      } else if (s.includes(",")) {
+        s = s.replace(",", ".");
+      }
+
+      const n = Number(s);
+      return isFinite(n) ? n : 0;
+    }
+
+    function validDate(v) {
+      if (v instanceof Date) return !isNaN(v.getTime());
+      if (v === "" || v === null || v === undefined) return false;
+      return !isNaN(new Date(v).getTime());
+    }
+
+    function isBlank(v) {
+      return v === "" || v === null || v === undefined;
+    }
+
+    function readExistingIds(sheet) {
+      const last = sheet.getLastRow();
+      if (last < 2) return new Set();
+
+      return new Set(
+        sheet.getRange(2, 1, last - 1, 1)
+          .getDisplayValues()
+          .flat()
+          .map(v => String(v).trim())
+          .filter(Boolean)
+      );
+    }
+
+    function appendBatch(sheet, rows) {
+      if (!rows.length) return;
+
+      const startRow = sheet.getLastRow() + 1;
+      sheet.getRange(startRow, 1, rows.length, rows[0].length)
+        .setValues(rows);
+    }
+
+    const existingPaymentIds = readExistingIds(paymentsSheet);
+    const existingExpenseIds = readExistingIds(expensesSheet);
+    const existingLedgerIds = readExistingIds(ledgerSheet);
+    const existingLogIds = readExistingIds(logSheet);
+
+    const paymentRowsToWrite = [];
+    const expenseRowsToWrite = [];
+    const ledgerRowsToWrite = [];
+    const logRowsToWrite = [];
+
+    const result = {
+      success: true,
+      version: "MIGRATION_V1",
+      mode: "WRITE",
+      payments: {
+        source_eligible: 0,
+        inserted: 0,
+        already_existing: 0,
+        ledger_inserted: 0
+      },
+      expenses: {
+        source_eligible: 0,
+        inserted: 0,
+        already_existing: 0,
+        ledger_inserted: 0
+      },
+      skipped: {
+        payments: 0,
+        expenses: 0
+      },
+      totals: {
+        payment_amount: 0,
+        expense_amount: 0
+      },
+      completed_at: new Date()
+    };
+
+    // =================================================
+    // 1. MIGRASI PEMBAYARAN
+    // =================================================
+
+    const shoeLast = shoeSheet.getLastRow();
+    const shoeData = shoeLast >= 3
+      ? shoeSheet.getRange(3, 1, shoeLast - 2, 14).getValues()
+      : [];
+
+    const idCounts = {};
+
+    shoeData.forEach(row => {
+      const id = String(row[0] || "").trim();
+      if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+    });
+
+    shoeData.forEach((row, index) => {
+      const sourceRow = index + 3;
+
+      const orderId = String(row[0] || "").trim();
+      const customerName = String(row[4] || "").trim();
+      const total = toAmount(row[10]);
+      const cash = checked(row[11]);
+      const qris = checked(row[12]);
+      const paymentDate = row[13];
+
+      if (!cash && !qris) return;
+
+      // Anomali ditahan, tidak diimpor.
+      if (
+        !orderId ||
+        idCounts[orderId] !== 1 ||
+        (cash && qris) ||
+        total <= 0 ||
+        (!isBlank(paymentDate) && !validDate(paymentDate))
+      ) {
+        result.skipped.payments++;
+        return;
+      }
+
+      result.payments.source_eligible++;
+      result.totals.payment_amount += total;
+
+      const paymentId =
+        "LEGACY-PAY-" + String(sourceRow).padStart(5, "0");
+
+      const ledgerId =
+        "LEGACY-LEDGER-PAY-" + String(sourceRow).padStart(5, "0");
+
+      const sourceRecordId =
+        "SEPATU MASUK:ROW:" + sourceRow + ":" + orderId;
+
+      const method = cash ? "TUNAI" : "QRIS";
+      const account = cash ? "CASH" : "QRIS";
+
+      const notes = isBlank(paymentDate)
+        ? "Tanggal pembayaran tidak tersedia pada data AppSheet lama."
+        : "Migrasi dari AppSheet lama.";
+
+      if (!existingPaymentIds.has(paymentId)) {
+        paymentRowsToWrite.push([
+          paymentId,
+          orderId,
+          "",
+          customerName,
+          isBlank(paymentDate) ? "" : paymentDate,
+          total,
+          method,
+          "PAID",
+          "",
+          "SYSTEM_MIGRATION",
+          "APPSHEET_LEGACY",
+          sourceRecordId,
+          notes,
+          new Date()
+        ]);
+
+        existingPaymentIds.add(paymentId);
+        result.payments.inserted++;
+      } else {
+        result.payments.already_existing++;
+      }
+
+      if (!existingLedgerIds.has(ledgerId)) {
+        ledgerRowsToWrite.push([
+          ledgerId,
+          isBlank(paymentDate) ? new Date() : paymentDate,
+          "PAYMENT",
+          account,
+          "IN",
+          total,
+          "PAYMENT",
+          paymentId,
+          "Pembayaran order " + orderId + " - " + customerName,
+          "SYSTEM_MIGRATION",
+          "APPSHEET_LEGACY",
+          new Date()
+        ]);
+
+        existingLedgerIds.add(ledgerId);
+        result.payments.ledger_inserted++;
+      }
+
+      const migrationId =
+        "MIG-PAY-" + String(sourceRow).padStart(5, "0");
+
+      if (!existingLogIds.has(migrationId)) {
+        logRowsToWrite.push([
+          migrationId,
+          "SEPATU MASUK",
+          sourceRecordId,
+          "Payments",
+          paymentId,
+          "MIGRATED",
+          isBlank(paymentDate)
+            ? "Tanggal pembayaran kosong; nilai tetap kosong."
+            : "Pembayaran berhasil dimigrasikan.",
+          new Date()
+        ]);
+
+        existingLogIds.add(migrationId);
+      }
+    });
+
+    // =================================================
+    // 2. MIGRASI PENGELUARAN
+    // =================================================
+
+    const expenseLast = expenseSheet.getLastRow();
+    const expenseData = expenseLast >= 4
+      ? expenseSheet.getRange(4, 1, expenseLast - 3, 7).getValues()
+      : [];
+
+    expenseData.forEach((row, index) => {
+      const sourceRow = index + 4;
+
+      const expenseDate = row[0];
+      const description = String(row[2] || "").trim();
+      const quantity = toAmount(row[3]);
+      const cashExpense = toAmount(row[5]);
+      const receiptUrl = String(row[6] || "").trim();
+
+      if (cashExpense <= 0) return;
+
+      // Pengeluaran tanpa tanggal atau deskripsi ditahan.
+      if (!validDate(expenseDate) || !description) {
+        result.skipped.expenses++;
+        return;
+      }
+
+      result.expenses.source_eligible++;
+      result.totals.expense_amount += cashExpense;
+
+      const expenseId =
+        "LEGACY-EXP-" + String(sourceRow).padStart(5, "0");
+
+      const ledgerId =
+        "LEGACY-LEDGER-EXP-" + String(sourceRow).padStart(5, "0");
+
+      const sourceRecordId =
+        "PENGELUARAN:ROW:" + sourceRow;
+
+      const unitPrice = quantity > 0
+        ? cashExpense / quantity
+        : "";
+
+      if (!existingExpenseIds.has(expenseId)) {
+        expenseRowsToWrite.push([
+          expenseId,
+          expenseDate,
+          "OPERASIONAL",
+          description,
+          quantity,
+          unitPrice,
+          cashExpense,
+          "TUNAI",
+          "CASH",
+          "",
+          "",
+          receiptUrl,
+          "APPSHEET_LEGACY",
+          sourceRecordId,
+          "Migrasi dari AppSheet lama. Kolom KAS tidak diimpor sebagai pengeluaran.",
+          new Date()
+        ]);
+
+        existingExpenseIds.add(expenseId);
+        result.expenses.inserted++;
+      } else {
+        result.expenses.already_existing++;
+      }
+
+      if (!existingLedgerIds.has(ledgerId)) {
+        ledgerRowsToWrite.push([
+          ledgerId,
+          expenseDate,
+          "EXPENSE",
+          "CASH",
+          "OUT",
+          cashExpense,
+          "EXPENSE",
+          expenseId,
+          "Pengeluaran: " + description,
+          "SYSTEM_MIGRATION",
+          "APPSHEET_LEGACY",
+          new Date()
+        ]);
+
+        existingLedgerIds.add(ledgerId);
+        result.expenses.ledger_inserted++;
+      }
+
+      const migrationId =
+        "MIG-EXP-" + String(sourceRow).padStart(5, "0");
+
+      if (!existingLogIds.has(migrationId)) {
+        logRowsToWrite.push([
+          migrationId,
+          "PENGELUARAN",
+          sourceRecordId,
+          "Expenses",
+          expenseId,
+          "MIGRATED",
+          "Pengeluaran tunai berhasil dimigrasikan.",
+          new Date()
+        ]);
+
+        existingLogIds.add(migrationId);
+      }
+    });
+
+    // =================================================
+    // 3. TULIS DATA KE DATABASE TUJUAN
+    // Urutan ini membantu pemulihan jika proses terhenti.
+    // =================================================
+
+    appendBatch(paymentsSheet, paymentRowsToWrite);
+    appendBatch(expensesSheet, expenseRowsToWrite);
+    appendBatch(ledgerSheet, ledgerRowsToWrite);
+    appendBatch(logSheet, logRowsToWrite);
+
+    result.write_summary = {
+      payment_rows_written: paymentRowsToWrite.length,
+      expense_rows_written: expenseRowsToWrite.length,
+      ledger_rows_written: ledgerRowsToWrite.length,
+      migration_log_rows_written: logRowsToWrite.length
+    };
+
+    result.final_database_counts = {
+      Payments: Math.max(0, paymentsSheet.getLastRow() - 1),
+      Expenses: Math.max(0, expensesSheet.getLastRow() - 1),
+      CashLedger: Math.max(0, ledgerSheet.getLastRow() - 1),
+      MigrationLog: Math.max(0, logSheet.getLastRow() - 1)
+    };
+
+    console.log(JSON.stringify(result, null, 2));
+    return result;
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function verifyRemoveMigrationV1() {
+  const ss = SpreadsheetApp.openById(
+    "1OGK7gei7-hSYwgFpjdftp_8nvu2pHVxYp6yaiNttUXk"
+  );
+
+  const payments = ss.getSheetByName("Payments");
+  const expenses = ss.getSheetByName("Expenses");
+  const ledger = ss.getSheetByName("CashLedger");
+  const logs = ss.getSheetByName("MigrationLog");
+
+  if (!payments || !expenses || !ledger || !logs) {
+    throw new Error("Database keuangan tidak lengkap.");
+  }
+
+  function readRows(sheet) {
+    const last = sheet.getLastRow();
+    const width = sheet.getLastColumn();
+
+    return last < 2
+      ? []
+      : sheet.getRange(2, 1, last - 1, width).getValues();
+  }
+
+  function sum(rows, index) {
+    return rows.reduce((total, row) => {
+      const n = Number(row[index]);
+      return total + (isFinite(n) ? n : 0);
+    }, 0);
+  }
+
+  function duplicates(rows, index) {
+    const seen = new Set();
+    const dup = new Set();
+
+    rows.forEach(row => {
+      const id = String(row[index] || "").trim();
+      if (!id) return;
+      if (seen.has(id)) dup.add(id);
+      seen.add(id);
+    });
+
+    return Array.from(dup);
+  }
+
+  const p = readRows(payments);
+  const e = readRows(expenses);
+  const l = readRows(ledger);
+  const m = readRows(logs);
+
+  const incoming = l.filter(r =>
+    String(r[4]).toUpperCase() === "IN"
+  );
+
+  const outgoing = l.filter(r =>
+    String(r[4]).toUpperCase() === "OUT"
+  );
+
+  const paymentLedger = l.filter(r =>
+    String(r[2]).toUpperCase() === "PAYMENT"
+  );
+
+  const expenseLedger = l.filter(r =>
+    String(r[2]).toUpperCase() === "EXPENSE"
+  );
+
+  const missingPaymentDates = p.filter(r =>
+    r[4] === "" || r[4] === null
+  ).length;
+
+  const invalidLedgerDates = l.filter(r =>
+    !(r[1] instanceof Date) || isNaN(r[1].getTime())
+  ).length;
+
+  const result = {
+    success: true,
+    version: "VERIFY_V1",
+    mode: "READ_ONLY",
+    counts: {
+      Payments: p.length,
+      Expenses: e.length,
+      CashLedger: l.length,
+      MigrationLog: m.length
+    },
+    totals: {
+      payments: sum(p, 5),
+      expenses: sum(e, 6),
+      ledger_in: sum(incoming, 5),
+      ledger_out: sum(outgoing, 5)
+    },
+    ledger_types: {
+      payment_transactions: paymentLedger.length,
+      expense_transactions: expenseLedger.length
+    },
+    payment_checks: {
+      blank_payment_dates: missingPaymentDates,
+      paid_status_rows: p.filter(r =>
+        String(r[7]).toUpperCase() === "PAID"
+      ).length
+    },
+    ledger_checks: {
+      invalid_transaction_dates: invalidLedgerDates,
+      cash_in_rows: incoming.filter(r =>
+        String(r[3]).toUpperCase() === "CASH"
+      ).length,
+      qris_in_rows: incoming.filter(r =>
+        String(r[3]).toUpperCase() === "QRIS"
+      ).length,
+      cash_out_rows: outgoing.filter(r =>
+        String(r[3]).toUpperCase() === "CASH"
+      ).length
+    },
+    duplicate_ids: {
+      Payments: duplicates(p, 0),
+      Expenses: duplicates(e, 0),
+      CashLedger: duplicates(l, 0),
+      MigrationLog: duplicates(m, 0)
+    },
+    migration_status: {
+      migrated: m.filter(r =>
+        String(r[5]).toUpperCase() === "MIGRATED"
+      ).length,
+      other: m.filter(r =>
+        String(r[5]).toUpperCase() !== "MIGRATED"
+      ).length
+    }
+  };
+
+  result.expected = {
+    Payments: 805,
+    Expenses: 235,
+    CashLedger: 1040,
+    MigrationLog: 1040,
+    payment_amount: 56816000,
+    expense_amount: 14292500
+  };
+
+  result.checks = {
+    payment_count_ok: p.length === 805,
+    expense_count_ok: e.length === 235,
+    ledger_count_ok: l.length === 1040,
+    log_count_ok: m.length === 1040,
+    payment_total_ok: sum(p, 5) === 56816000,
+    expense_total_ok: sum(e, 6) === 14292500,
+    ledger_in_matches_payments: sum(incoming, 5) === sum(p, 5),
+    ledger_out_matches_expenses: sum(outgoing, 5) === sum(e, 6),
+    no_duplicate_ids:
+      duplicates(p, 0).length === 0 &&
+      duplicates(e, 0).length === 0 &&
+      duplicates(l, 0).length === 0 &&
+      duplicates(m, 0).length === 0,
+    all_logs_migrated: m.every(r =>
+      String(r[5]).toUpperCase() === "MIGRATED"
+    )
+  };
+
+  result.all_checks_passed =
+    Object.values(result.checks).every(v => v === true);
+
+  console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+
+
+/* =========================================================
+   OWNER FINANCE DASHBOARD — READ ONLY
+   Sumber: Payments, Expenses, CashLedger, MigrationLog
+   Tidak membuat sheet dan tidak mengubah data.
+========================================================= */
+
+function handleGetOwnerFinanceDashboard_(params) {
+  let owner;
+  try {
+    owner = requireRole_(params, ["admin"]);
+  } catch (err) {
+    return { success: false, message: safeError_(err) };
+  }
+
+  const ownerEmail = String(owner.user.email || "").trim().toLowerCase();
+  if (ownerEmail !== "info.removerid@gmail.com") {
+    return { success: false, message: "Akses khusus Owner Remove Laboratory." };
+  }
+
+  const ss = getSpreadsheet_();
+  const paymentsSheet = ss.getSheetByName("Payments");
+  const expensesSheet = ss.getSheetByName("Expenses");
+  const ledgerSheet = ss.getSheetByName("CashLedger");
+  const logsSheet = ss.getSheetByName("MigrationLog");
+
+  if (!paymentsSheet || !expensesSheet || !ledgerSheet || !logsSheet) {
+    return {
+      success: false,
+      message: "Database keuangan belum lengkap. Pastikan Payments, Expenses, CashLedger, dan MigrationLog tersedia."
+    };
+  }
+
+  function readFinanceRows_(sheet) {
+    if (sheet.getLastRow() < 2) return { map: headerMap_(sheet), rows: [] };
+    return {
+      map: headerMap_(sheet),
+      rows: sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues()
+    };
+  }
+
+  function dateObject_(value) {
+    if (value instanceof Date && !isNaN(value.getTime())) return value;
+    if (value === "" || value === null || value === undefined) return null;
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function dateKey_(value) {
+    const d = dateObject_(value);
+    return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), "yyyy-MM-dd") : "";
+  }
+
+  function dateLabel_(value) {
+    const d = dateObject_(value);
+    return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), "dd MMM yyyy") : "-";
+  }
+
+  function amount_(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  const period = String(params.period || "").trim();
+  if (period && !/^\d{4}-\d{2}$/.test(period)) {
+    return { success: false, message: "Format periode tidak valid. Gunakan YYYY-MM." };
+  }
+
+  const pData = readFinanceRows_(paymentsSheet);
+  const eData = readFinanceRows_(expensesSheet);
+  const lData = readFinanceRows_(ledgerSheet);
+  const logData = readFinanceRows_(logsSheet);
+
+  // Pisahkan pembayaran historis yang memang tidak memiliki tanggal asli.
+  // Tanggal migrasi tidak boleh dianggap sebagai tanggal transaksi sebenarnya.
+  const undatedPaymentIds = {};
+  let blankPaymentDates = 0;
+  pData.rows.forEach(row => {
+    const paymentId = String(cell_(row, pData.map, "payment_id") || "");
+    const paymentDate = cell_(row, pData.map, "payment_date");
+    if (paymentId && !dateObject_(paymentDate)) {
+      undatedPaymentIds[paymentId] = {
+        amount: amount_(cell_(row, pData.map, "amount")),
+        method: String(cell_(row, pData.map, "payment_method") || "").toUpperCase()
+      };
+      blankPaymentDates++;
+    }
+  });
+
+  // Index biaya untuk melengkapi deskripsi/kategori ledger.
+  const expenseById = {};
+  eData.rows.forEach(row => {
+    const id = String(cell_(row, eData.map, "expense_id") || "");
+    if (!id) return;
+    expenseById[id] = {
+      category: String(cell_(row, eData.map, "category") || "Lainnya"),
+      description: String(cell_(row, eData.map, "description") || "")
+    };
+  });
+
+  const summary = {
+    income: 0,
+    cashIncome: 0,
+    qrisIncome: 0,
+    expense: 0,
+    net: 0,
+    transactionCount: 0,
+    blankPaymentDates: blankPaymentDates,
+    undatedHistoricalIncome: Object.keys(undatedPaymentIds).reduce((sum, id) => sum + undatedPaymentIds[id].amount, 0),
+    undatedHistoricalCount: blankPaymentDates
+  };
+
+  const dailyMap = {};
+  const categoryMap = {};
+  const recent = [];
+
+  lData.rows.forEach(row => {
+    const rawDate = cell_(row, lData.map, "transaction_date");
+    const d = dateObject_(rawDate);
+    if (!d) return;
+
+    const key = dateKey_(d);
+    if (period && key.slice(0, 7) !== period) return;
+
+    const direction = String(cell_(row, lData.map, "direction") || "").toUpperCase();
+    const account = String(cell_(row, lData.map, "account") || "").toUpperCase();
+    const type = String(cell_(row, lData.map, "transaction_type") || "").toUpperCase();
+    const amount = amount_(cell_(row, lData.map, "amount"));
+    if (!amount || (direction !== "IN" && direction !== "OUT")) return;
+
+    summary.transactionCount++;
+
+    if (!dailyMap[key]) {
+      dailyMap[key] = { date: key, dateLabel: dateLabel_(d), income: 0, expense: 0, net: 0, count: 0 };
+    }
+    dailyMap[key].count++;
+
+    let description = String(cell_(row, lData.map, "description") || "");
+    let method = account === "QRIS" ? "QRIS" : (account === "CASH" ? "Tunai" : account);
+    let typeLabel = type === "PAYMENT" ? "Pemasukan" : (type === "EXPENSE" ? "Pengeluaran" : type);
+    const referenceId = String(cell_(row, lData.map, "reference_id") || "");
+    const referenceType = String(cell_(row, lData.map, "reference_type") || "").toUpperCase();
+
+    // Jangan menumpuk transaksi lama tanpa tanggal ke tanggal migrasi.
+    if (direction === "IN" && referenceType === "PAYMENT" && undatedPaymentIds[referenceId]) {
+      if (!period) {
+        summary.income += amount;
+        summary.transactionCount++;
+        if (account === "CASH") summary.cashIncome += amount;
+        if (account === "QRIS") summary.qrisIncome += amount;
+      }
+      return;
+    }
+
+    if (direction === "IN") {
+      summary.income += amount;
+      dailyMap[key].income += amount;
+      if (account === "CASH") summary.cashIncome += amount;
+      if (account === "QRIS") summary.qrisIncome += amount;
+    } else {
+      summary.expense += amount;
+      dailyMap[key].expense += amount;
+
+      const expenseInfo = expenseById[referenceId] || {};
+      if (expenseInfo.description) description = expenseInfo.description;
+      const category = expenseInfo.category || "Lainnya";
+      if (!categoryMap[category]) categoryMap[category] = { category: category, amount: 0, count: 0 };
+      categoryMap[category].amount += amount;
+      categoryMap[category].count++;
+    }
+
+    dailyMap[key].net = dailyMap[key].income - dailyMap[key].expense;
+
+    recent.push({
+      date: key,
+      dateLabel: dateLabel_(d),
+      type: type,
+      typeLabel: typeLabel,
+      description: description,
+      account: account,
+      method: method,
+      direction: direction,
+      amount: amount,
+      referenceId: referenceId
+    });
+  });
+
+  summary.net = summary.income - summary.expense;
+
+  const daily = Object.keys(dailyMap).sort().reverse().map(key => dailyMap[key]);
+  const expenseCategories = Object.keys(categoryMap)
+    .map(key => categoryMap[key])
+    .sort((a, b) => b.amount - a.amount);
+
+  recent.sort((a, b) => b.date.localeCompare(a.date));
+  const recentLimited = recent.slice(0, 50);
+
+  const logStatuses = {};
+  logData.rows.forEach(row => {
+    const status = String(cell_(row, logData.map, "migration_status") || "").toUpperCase();
+    if (status) logStatuses[status] = (logStatuses[status] || 0) + 1;
+  });
+
+  return {
+    success: true,
+    version: "OWNER_FINANCE_V1",
+    mode: "READ_ONLY",
+    period: period || "ALL",
+    periodLabel: period || "Semua periode (termasuk transaksi historis tanpa tanggal)",
+    owner: { name: owner.user.name, role: "admin" },
+    summary: summary,
+    daily: daily,
+    expenseCategories: expenseCategories,
+    recent: recentLimited,
+    database: {
+      payments: pData.rows.length,
+      expenses: eData.rows.length,
+      cashLedger: lData.rows.length,
+      migrationLogs: logData.rows.length,
+      migrationStatuses: logStatuses
+    },
+    notes: [
+      "Data dihitung dari CashLedger.",
+      "Pembayaran lama tanpa tanggal asli dipisahkan dan tidak dimasukkan ke periode bulanan maupun grafik harian.",
+      "Pada semua periode, nilai historis tanpa tanggal tetap masuk total pemasukan tetapi dipisahkan dari tren harian.",
+      "Nilai net adalah pergerakan kas tercatat, bukan saldo rekening aktual atau laba bersih."
+    ]
+  };
+}
+

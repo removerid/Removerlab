@@ -24,12 +24,25 @@ const RL_CONFIG = {
 const RL_HEADERS = {
   Users: [
     "user_id", "username", "name", "email", "phone",
-    "city", "password", "photo_url", "created_at"
+    "city", "password", "photo_url", "created_at",
+    "role", "account_status"
   ],
   Shoes: [
     "shoe_id", "user_id", "username", "model", "jenis",
     "material", "warna", "notes", "photo_url",
     "treatment_count", "created_at"
+  ],
+  Orders: [
+    "order_id", "user_id", "shoe_id", "username", "customer_name",
+    "phone", "city", "shoe_model", "shoe_jenis", "shoe_material",
+    "shoe_warna", "shoe_photo_url", "customer_notes", "service",
+    "addons", "price", "cashier_id", "cashier_name", "cashier_notes",
+    "status", "payment_method", "payment_status", "created_at",
+    "offered_at", "responded_at", "approved_at", "updated_at"
+  ],
+  OrderLogs: [
+    "log_id", "order_id", "actor_id", "actor_name", "action",
+    "old_status", "new_status", "notes", "created_at"
   ]
 };
 
@@ -48,7 +61,7 @@ function doGet(e) {
       result = {
         success: true,
         message: "Remove Laboratory API Ready",
-        version: "2.2.0"
+        version: "2.3.0"
       };
     } else if (action === "poll") {
       result = pollRequest_(p.request_id);
@@ -56,6 +69,10 @@ function doGet(e) {
       result = handleGetDashboard_(p);
     } else if (action === "getRecentShoes") {
       result = handleGetRecentShoes_(p);
+    } else if (action === "getCashierDashboard") {
+      result = handleGetCashierDashboard_(p);
+    } else if (action === "getMyOrders") {
+      result = handleGetMyOrders_(p);
     } else {
       result = {
         success: false,
@@ -100,7 +117,13 @@ function doPost(e) {
     const writeActions = [
       "register",
       "updateProfile",
-      "addShoe"
+      "addShoe",
+      "createOrder",
+      "offerOrder",
+      "rejectOrder",
+      "respondOrderOffer",
+      "updateOrderStatus",
+      "setUserRole"
     ];
 
     if (writeActions.indexOf(action) !== -1) {
@@ -164,6 +187,24 @@ function dispatchPostAction_(action, payload) {
 
     case "addShoe":
       return handleAddShoe_(payload);
+
+    case "createOrder":
+      return handleCreateOrder_(payload);
+
+    case "offerOrder":
+      return handleOfferOrder_(payload);
+
+    case "rejectOrder":
+      return handleRejectOrder_(payload);
+
+    case "respondOrderOffer":
+      return handleRespondOrderOffer_(payload);
+
+    case "updateOrderStatus":
+      return handleUpdateOrderStatus_(payload);
+
+    case "setUserRole":
+      return handleSetUserRole_(payload);
 
     default:
       return {
@@ -287,13 +328,12 @@ function getSheet_(name, requiredHeaders) {
     h => current.indexOf(h.toLowerCase()) === -1
   );
 
+  // Migrasi aman: hanya menambahkan kolom baru di paling kanan.
+  // Data dan urutan kolom lama tidak disentuh.
   if (missing.length) {
-    throw new Error(
-      "Header sheet " + name +
-      " tidak sesuai. Header yang belum ditemukan: " +
-      missing.join(", ") +
-      ". Periksa baris pertama sheet."
-    );
+    sheet.getRange(1, sheet.getLastColumn() + 1, 1, missing.length)
+      .setValues([missing]);
+    sheet.setFrozenRows(1);
   }
 
   return sheet;
@@ -447,7 +487,9 @@ function publicUser_(row, map) {
     photo: displayDriveUrl_(
       cell_(row, map, "photo_url"),
       "w400"
-    )
+    ),
+    role: String(cell_(row, map, "role") || "customer").toLowerCase(),
+    account_status: String(cell_(row, map, "account_status") || "active").toLowerCase()
   };
 }
 
@@ -551,6 +593,9 @@ function handleRegister_(payload) {
 
   setCell_(row, map, "photo_url", "");
   setCell_(row, map, "created_at", new Date());
+  // Role dari form registrasi sengaja diabaikan. Semua pendaftar = customer.
+  setCell_(row, map, "role", "customer");
+  setCell_(row, map, "account_status", "active");
 
   sheet.appendRow(row);
   SpreadsheetApp.flush();
@@ -645,6 +690,11 @@ function handleLogin_(payload) {
         success: false,
         message: "Email atau password salah."
       };
+    }
+
+    const accountStatus = String(cell_(rows[i], map, "account_status") || "active").toLowerCase();
+    if (accountStatus !== "active") {
+      return { success: false, message: "Akun sedang dinonaktifkan. Hubungi Remove Laboratory." };
     }
 
     const token = createSession_(
@@ -1142,6 +1192,258 @@ function handleGetDashboard_(params) {
   };
 }
 
+/* =========================
+   ROLE / ORDER MANAGEMENT
+========================= */
+
+function findUserById_(userId) {
+  const sheet = getSheet_("Users", RL_HEADERS.Users);
+  const map = headerMap_(sheet);
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(cell_(rows[i], map, "user_id")) === String(userId)) {
+      return { sheet: sheet, map: map, row: rows[i], rowNumber: i + 1, user: publicUser_(rows[i], map) };
+    }
+  }
+  return null;
+}
+
+function requireRole_(payload, allowedRoles) {
+  const userId = requireSession_(payload);
+  const found = findUserById_(userId);
+  if (!found) throw new Error("Akun tidak ditemukan.");
+  if (found.user.account_status !== "active") throw new Error("Akun sedang dinonaktifkan.");
+  if (allowedRoles.indexOf(found.user.role) === -1) throw new Error("Akses ditolak. Role akun tidak memiliki izin.");
+  return found;
+}
+
+function appendOrderLog_(orderId, actor, action, oldStatus, newStatus, notes) {
+  const sheet = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+  const map = headerMap_(sheet);
+  const row = new Array(sheet.getLastColumn()).fill("");
+  setCell_(row, map, "log_id", "LOG-" + Utilities.getUuid().slice(0, 10).toUpperCase());
+  setCell_(row, map, "order_id", orderId);
+  setCell_(row, map, "actor_id", actor.user_id || "system");
+  setCell_(row, map, "actor_name", actor.name || "System");
+  setCell_(row, map, "action", action);
+  setCell_(row, map, "old_status", oldStatus || "");
+  setCell_(row, map, "new_status", newStatus || "");
+  setCell_(row, map, "notes", notes || "");
+  setCell_(row, map, "created_at", new Date());
+  sheet.appendRow(row);
+}
+
+function readOrders_() {
+  const sheet = getSheet_("Orders", RL_HEADERS.Orders);
+  const map = headerMap_(sheet);
+  const rows = sheet.getDataRange().getValues();
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!cell_(r, map, "order_id")) continue;
+    out.push({
+      order_id: String(cell_(r, map, "order_id")), user_id: String(cell_(r, map, "user_id")),
+      shoe_id: String(cell_(r, map, "shoe_id")), username: String(cell_(r, map, "username")),
+      customer_name: String(cell_(r, map, "customer_name")), phone: String(cell_(r, map, "phone")),
+      city: String(cell_(r, map, "city")), shoe_model: String(cell_(r, map, "shoe_model")),
+      shoe_jenis: String(cell_(r, map, "shoe_jenis")), shoe_material: String(cell_(r, map, "shoe_material")),
+      shoe_warna: String(cell_(r, map, "shoe_warna")), shoe_photo_url: displayDriveUrl_(cell_(r, map, "shoe_photo_url"), "w800"),
+      customer_notes: String(cell_(r, map, "customer_notes")), service: String(cell_(r, map, "service")),
+      addons: String(cell_(r, map, "addons")), price: Number(cell_(r, map, "price") || 0),
+      cashier_id: String(cell_(r, map, "cashier_id")), cashier_name: String(cell_(r, map, "cashier_name")),
+      cashier_notes: String(cell_(r, map, "cashier_notes")), status: String(cell_(r, map, "status")),
+      payment_method: String(cell_(r, map, "payment_method")), payment_status: String(cell_(r, map, "payment_status")),
+      created_at: formatDateValue_(cell_(r, map, "created_at")), offered_at: formatDateValue_(cell_(r, map, "offered_at")),
+      responded_at: formatDateValue_(cell_(r, map, "responded_at")), approved_at: formatDateValue_(cell_(r, map, "approved_at")),
+      updated_at: formatDateValue_(cell_(r, map, "updated_at")), _row: i + 1
+    });
+  }
+  return { sheet: sheet, map: map, orders: out };
+}
+
+function handleCreateOrder_(payload) {
+  let customer;
+  try { customer = requireRole_(payload, ["customer", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const shoeId = String(payload.shoe_id || "").trim();
+  if (!shoeId) return { success: false, message: "Pilih sepatu yang akan diorder." };
+  const shoes = getSheet_("Shoes", RL_HEADERS.Shoes);
+  const sm = headerMap_(shoes);
+  const data = shoes.getDataRange().getValues();
+  let shoe = null;
+  for (let i = 1; i < data.length; i++) {
+    if (String(cell_(data[i], sm, "shoe_id")) === shoeId && String(cell_(data[i], sm, "user_id")) === customer.user.user_id) { shoe = data[i]; break; }
+  }
+  if (!shoe) return { success: false, message: "Sepatu tidak ditemukan di akun kamu." };
+  const sheet = getSheet_("Orders", RL_HEADERS.Orders);
+  const map = headerMap_(sheet);
+  const row = new Array(sheet.getLastColumn()).fill("");
+  const id = "ORD-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+  const fields = {
+    order_id: id, user_id: customer.user.user_id, shoe_id: shoeId, username: customer.user.username,
+    customer_name: customer.user.name, phone: customer.user.phone, city: customer.user.city,
+    shoe_model: cell_(shoe, sm, "model"), shoe_jenis: cell_(shoe, sm, "jenis"),
+    shoe_material: cell_(shoe, sm, "material"), shoe_warna: cell_(shoe, sm, "warna"),
+    shoe_photo_url: cell_(shoe, sm, "photo_url"), customer_notes: String(payload.notes || cell_(shoe, sm, "notes") || ""),
+    service: "", addons: "", price: 0, cashier_id: "", cashier_name: "", cashier_notes: "",
+    status: "PENDING", payment_method: "", payment_status: "UNPAID", created_at: new Date(), updated_at: new Date()
+  };
+  Object.keys(fields).forEach(k => setCell_(row, map, k, fields[k]));
+  sheet.appendRow(row);
+  appendOrderLog_(id, customer.user, "ORDER_CREATED", "", "PENDING", "Order dibuat pelanggan");
+  return { success: true, order_id: id, status: "PENDING", message: "Order berhasil dikirim ke kasir." };
+}
+
+function handleGetMyOrders_(params) {
+  let customer;
+  try { customer = requireRole_(params, ["customer", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const data = readOrders_();
+  return { success: true, orders: data.orders.filter(o => o.user_id === customer.user.user_id).reverse() };
+}
+
+function handleGetCashierDashboard_(params) {
+  let staff;
+  try { staff = requireRole_(params, ["cashier", "manager", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const data = readOrders_();
+  const orders = data.orders.slice().reverse();
+  return {
+    success: true, user: staff.user, orders: orders,
+    summary: {
+      pending: orders.filter(o => o.status === "PENDING").length,
+      waitingCustomer: orders.filter(o => o.status === "WAITING_CUSTOMER").length,
+      inProgress: orders.filter(o => o.status === "IN_PROGRESS").length,
+      ready: orders.filter(o => o.status === "READY").length,
+      today: orders.filter(o => String(o.created_at).slice(0, 10) === Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd")).length
+    }
+  };
+}
+
+function findOrderRow_(orderId) {
+  const data = readOrders_();
+  const order = data.orders.find(o => o.order_id === String(orderId));
+  if (!order) return null;
+  return { sheet: data.sheet, map: data.map, order: order, row: data.sheet.getRange(order._row, 1, 1, data.sheet.getLastColumn()).getValues()[0], rowNumber: order._row };
+}
+
+function handleOfferOrder_(payload) {
+  let cashier;
+  try { cashier = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const found = findOrderRow_(payload.order_id);
+  if (!found) return { success: false, message: "Order tidak ditemukan." };
+  if (found.order.status !== "PENDING") return { success: false, message: "Order ini sudah diproses atau bukan berstatus PENDING." };
+  const service = String(payload.service || "").trim();
+  const price = Number(payload.price);
+  if (!service || !Number.isFinite(price) || price < 0) return { success: false, message: "Pilih layanan dan masukkan harga yang valid." };
+  const addons = String(payload.addons || "").trim();
+  const notes = String(payload.cashier_notes || "").trim();
+  setCell_(found.row, found.map, "service", service);
+  setCell_(found.row, found.map, "addons", addons);
+  setCell_(found.row, found.map, "price", price);
+  setCell_(found.row, found.map, "cashier_id", cashier.user.user_id);
+  setCell_(found.row, found.map, "cashier_name", cashier.user.name);
+  setCell_(found.row, found.map, "cashier_notes", notes);
+  setCell_(found.row, found.map, "status", "WAITING_CUSTOMER");
+  setCell_(found.row, found.map, "offered_at", new Date());
+  setCell_(found.row, found.map, "updated_at", new Date());
+  found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
+  appendOrderLog_(found.order.order_id, cashier.user, "PRICE_OFFERED", "PENDING", "WAITING_CUSTOMER", service + " / Rp" + price);
+  return { success: true, message: "Penawaran layanan dan harga dikirim ke pelanggan." };
+}
+
+function handleRejectOrder_(payload) {
+  let staff;
+  try { staff = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const found = findOrderRow_(payload.order_id);
+  if (!found) return { success: false, message: "Order tidak ditemukan." };
+  if (found.order.status !== "PENDING") return { success: false, message: "Hanya order PENDING yang bisa ditolak." };
+  const note = String(payload.cashier_notes || "").trim();
+  setCell_(found.row, found.map, "status", "REJECTED");
+  setCell_(found.row, found.map, "cashier_id", staff.user.user_id);
+  setCell_(found.row, found.map, "cashier_name", staff.user.name);
+  setCell_(found.row, found.map, "cashier_notes", note);
+  setCell_(found.row, found.map, "updated_at", new Date());
+  found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
+  appendOrderLog_(found.order.order_id, staff.user, "ORDER_REJECTED", "PENDING", "REJECTED", note);
+  return { success: true, message: "Order ditolak." };
+}
+
+function handleRespondOrderOffer_(payload) {
+  let customer;
+  try { customer = requireRole_(payload, ["customer", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const found = findOrderRow_(payload.order_id);
+  if (!found || found.order.user_id !== customer.user.user_id) return { success: false, message: "Order tidak ditemukan." };
+  if (found.order.status !== "WAITING_CUSTOMER") return { success: false, message: "Order tidak sedang menunggu konfirmasi." };
+  const accepted = payload.accept === true || String(payload.accept) === "true";
+  const status = accepted ? "APPROVED" : "REJECTED";
+  setCell_(found.row, found.map, "status", status);
+  setCell_(found.row, found.map, "responded_at", new Date());
+  setCell_(found.row, found.map, "approved_at", accepted ? new Date() : "");
+  setCell_(found.row, found.map, "updated_at", new Date());
+  found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
+  appendOrderLog_(found.order.order_id, customer.user, accepted ? "OFFER_ACCEPTED" : "OFFER_REJECTED", "WAITING_CUSTOMER", status, "Respons pelanggan");
+  return { success: true, status: status, message: accepted ? "Penawaran diterima. Order masuk antrean." : "Penawaran ditolak." };
+}
+
+function handleUpdateOrderStatus_(payload) {
+  let staff;
+  try { staff = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const found = findOrderRow_(payload.order_id);
+  if (!found) return { success: false, message: "Order tidak ditemukan." };
+  const next = String(payload.status || "").trim().toUpperCase();
+  const allowed = { APPROVED: ["IN_PROGRESS"], IN_PROGRESS: ["READY"], READY: ["COMPLETED"] };
+  if (!allowed[found.order.status] || allowed[found.order.status].indexOf(next) < 0) return { success: false, message: "Perubahan status tidak diizinkan." };
+  setCell_(found.row, found.map, "status", next);
+  setCell_(found.row, found.map, "updated_at", new Date());
+  if (payload.payment_method) setCell_(found.row, found.map, "payment_method", String(payload.payment_method));
+  if (payload.payment_status) setCell_(found.row, found.map, "payment_status", String(payload.payment_status));
+  found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
+  appendOrderLog_(found.order.order_id, staff.user, "STATUS_UPDATED", found.order.status, next, String(payload.notes || ""));
+  return { success: true, status: next, message: "Status order diperbarui." };
+}
+
+function handleSetUserRole_(payload) {
+  let admin;
+  try { admin = requireRole_(payload, ["admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const targetId = String(payload.target_user_id || "").trim();
+  const role = String(payload.role || "").toLowerCase();
+  if (["customer", "cashier", "manager", "admin"].indexOf(role) < 0) return { success: false, message: "Role tidak valid." };
+  const target = findUserById_(targetId);
+  if (!target) return { success: false, message: "Akun target tidak ditemukan." };
+  const targetEmail = String(target.user.email || "").toLowerCase();
+  if (targetEmail === "info.removerid@gmail.com" && role !== "admin") return { success: false, message: "Admin utama tidak dapat diturunkan role-nya." };
+  setCell_(target.row, target.map, "role", role);
+  if (payload.account_status) setCell_(target.row, target.map, "account_status", String(payload.account_status).toLowerCase() === "inactive" ? "inactive" : "active");
+  target.sheet.getRange(target.rowNumber, 1, 1, target.row.length).setValues([target.row]);
+  appendOrderLog_("USER-" + targetId, admin.user, "ROLE_CHANGED", target.user.role, role, targetEmail);
+  return { success: true, message: "Role akun berhasil diperbarui." };
+}
+
+// Jalankan manual satu kali dari Apps Script sebagai pemilik project.
+// Fungsi hanya mengangkat email pemilik yang sudah terdaftar; tidak membuat akun.
+function bootstrapRemoveAdmin() {
+  const email = "info.removerid@gmail.com";
+  const sheet = getSheet_("Users", RL_HEADERS.Users);
+  const map = headerMap_(sheet);
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(cell_(rows[i], map, "email") || "").trim().toLowerCase() === email) {
+      setCell_(rows[i], map, "role", "admin");
+      setCell_(rows[i], map, "account_status", "active");
+      sheet.getRange(i + 1, 1, 1, rows[i].length).setValues([rows[i]]);
+      SpreadsheetApp.flush();
+      return { success: true, email: email, role: "admin", user_id: String(cell_(rows[i], map, "user_id")) };
+    }
+  }
+  throw new Error("Akun admin utama belum ditemukan. Tidak ada akun yang diubah.");
+}
+
 function formatDateValue_(value) {
   if (value instanceof Date) {
     return Utilities.formatDate(
@@ -1558,6 +1860,9 @@ function setupRemoveLab() {
     RL_HEADERS.Shoes
   );
 
+  const orders = getSheet_("Orders", RL_HEADERS.Orders);
+  const orderLogs = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+
   const profileFolder = DriveApp.getFolderById(
     RL_CONFIG.PROFILE_FOLDER_ID
   );
@@ -1568,10 +1873,12 @@ function setupRemoveLab() {
 
   return {
     success: true,
-    version: "2.2.0",
+    version: "2.3.0",
     spreadsheet: getSpreadsheet_().getName(),
     usersSheet: users.getName(),
     shoesSheet: shoes.getName(),
+    ordersSheet: orders.getName(),
+    orderLogsSheet: orderLogs.getName(),
     profileFolder: profileFolder.getName(),
     shoesFolder: shoesFolder.getName(),
     profileFolderAccess:

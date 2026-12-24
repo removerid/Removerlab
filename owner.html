@@ -816,7 +816,7 @@
           </div>
           <div class="finance-toolbar">
             <label for="financePeriod">Periode</label>
-            <input type="month" id="financePeriod">
+            <input type="month" id="financePeriod" onchange="loadFinanceDashboard()">
             <button class="refresh-btn" onclick="loadFinanceDashboard()">↻ Terapkan</button>
           </div>
         </div>
@@ -1307,8 +1307,8 @@
       const scope = result.periodLabel || "Semua periode";
       document.getElementById("financeNotice").textContent =
         `Periode: ${scope}. Data dihitung dari tanggal transaksi CashLedger. ` +
-        `${formatNumber(s.blankPaymentDates || 0)} pembayaran lama tidak memiliki tanggal pembayaran asli; ` +
-        "tanggal pada ledger untuk transaksi tersebut menggunakan tanggal migrasi. " +
+        `${formatNumber(s.blankPaymentDates || 0)} pembayaran lama tidak memiliki tanggal pembayaran asli. ` +
+        `Nilai historis tanpa tanggal: ${formatCurrency(s.undatedHistoricalIncome || 0)} (tidak dimasukkan ke grafik/periode bulanan). ` +
         "Angka adalah pergerakan transaksi, bukan saldo rekening aktual atau laba bersih.";
       showFinanceMessage("");
     } catch (error) {
@@ -1345,8 +1345,9 @@
   });
 
   setCurrentDate();
+  const financeNow = new Date();
   document.getElementById("financePeriod").value =
-    new Date().toISOString().slice(0, 7);
+    `${financeNow.getFullYear()}-${String(financeNow.getMonth() + 1).padStart(2, "0")}`;
   loadOwnerDashboard();
   loadFinanceDashboard();
 </script>

@@ -4,18 +4,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Owner Dashboard - Remove Laboratory</title>
-
-  <script src="assets/app.js"></script>
+  <title>Owner Dashboard | Remove Laboratory</title>
 
   <style>
     :root {
-      --black: #111;
+      --black: #111111;
       --dark: #1b1b1b;
-      --gray: #777;
-      --light: #f5f5f5;
-      --line: #e8e8e8;
-      --white: #fff;
+      --white: #ffffff;
+      --bg: #f5f5f3;
+      --muted: #888888;
+      --line: #e8e8e5;
+      --green: #397b58;
+      --yellow: #b58a36;
+      --red: #b94b4b;
     }
 
     * {
@@ -26,17 +27,25 @@
 
     body {
       font-family: Arial, Helvetica, sans-serif;
-      background: var(--light);
+      background: var(--bg);
       color: var(--black);
+      min-height: 100vh;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
     }
 
     .layout {
-      min-height: 100vh;
       display: flex;
+      min-height: 100vh;
     }
 
+    /* SIDEBAR */
+
     .sidebar {
-      width: 245px;
+      width: 250px;
       background: var(--black);
       color: white;
       padding: 28px 20px;
@@ -46,312 +55,524 @@
     }
 
     .brand {
-      padding: 8px 10px 30px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 5px 30px;
       border-bottom: 1px solid #333;
     }
 
-    .brand h2 {
-      font-size: 19px;
-      letter-spacing: 2px;
+    .brand img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      border-radius: 50%;
     }
 
-    .brand p {
+    .brand-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+
+    .brand-sub {
       color: #aaa;
       font-size: 10px;
-      letter-spacing: 3px;
-      margin-top: 6px;
+      margin-top: 5px;
     }
 
-    .owner-label {
-      margin: 28px 10px 12px;
-      color: #888;
+    .side-label {
+      color: #777;
       font-size: 10px;
       letter-spacing: 2px;
+      margin: 30px 10px 12px;
     }
 
-    .nav {
-      display: grid;
-      gap: 7px;
-    }
-
-    .nav a {
-      color: #ccc;
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 13px 14px;
+      border-radius: 9px;
+      color: #bcbcbc;
       text-decoration: none;
-      padding: 13px 12px;
-      border-radius: 7px;
       font-size: 13px;
-      display: block;
+      margin-bottom: 5px;
+      transition: .2s;
     }
 
-    .nav a.active,
-    .nav a:hover {
-      background: #333;
+    .nav-link:hover,
+    .nav-link.active {
+      background: #303030;
       color: white;
+    }
+
+    .nav-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 17px;
     }
 
     .sidebar-bottom {
       margin-top: auto;
-      padding-top: 25px;
+      padding: 25px 10px 0;
       border-top: 1px solid #333;
     }
 
-    .sidebar-bottom p {
-      color: #999;
-      font-size: 10px;
-      line-height: 1.8;
-      margin-bottom: 15px;
+    .slogan {
+      font-size: 11px;
+      line-height: 1.9;
+      letter-spacing: 2px;
+      color: #aaa;
     }
 
-    .logout {
-      width: 100%;
-      padding: 11px;
-      background: transparent;
-      border: 1px solid #555;
-      color: white;
-      border-radius: 6px;
-      cursor: pointer;
+    .version {
+      color: #666;
+      font-size: 10px;
+      margin-top: 25px;
     }
+
+    /* MAIN */
 
     .main {
       flex: 1;
       min-width: 0;
-      padding: 30px;
     }
 
     .topbar {
+      height: 76px;
+      background: white;
+      border-bottom: 1px solid var(--line);
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 15px;
-      margin-bottom: 35px;
+      justify-content: space-between;
+      padding: 0 35px;
+    }
+
+    .top-brand {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+
+    .top-brand span {
+      display: block;
+      color: #888;
+      font-weight: 400;
+      font-size: 10px;
+      margin-top: 5px;
+      letter-spacing: 1px;
+    }
+
+    .top-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--black);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .user-name {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .user-role {
+      font-size: 10px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .content {
+      padding: 35px;
+      max-width: 1600px;
+      margin: auto;
+    }
+
+    .page-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 28px;
     }
 
     .eyebrow {
+      color: #888;
       font-size: 10px;
       letter-spacing: 2px;
-      color: var(--gray);
-      margin-bottom: 9px;
-    }
-
-    .topbar h1 {
-      font-size: 27px;
-    }
-
-    .account {
-      background: white;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 12px 16px;
-      font-size: 12px;
-      text-align: right;
-    }
-
-    .account strong {
-      display: block;
-      margin-bottom: 5px;
-    }
-
-    .account span {
-      color: var(--gray);
-    }
-
-    .welcome {
-      background: var(--black);
-      color: white;
-      padding: 28px;
-      border-radius: 10px;
-      margin-bottom: 25px;
-    }
-
-    .welcome .eyebrow {
-      color: #aaa;
-    }
-
-    .welcome h2 {
-      font-size: 22px;
       margin-bottom: 10px;
     }
 
-    .welcome p {
-      color: #bbb;
+    h1 {
+      font-size: 29px;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      color: #888;
       font-size: 13px;
-      line-height: 1.7;
+      margin-top: 8px;
     }
 
-    .section-title {
-      font-size: 15px;
-      margin: 28px 0 15px;
+    .date-text {
+      color: #777;
+      font-size: 11px;
     }
 
-    .stats {
+    .refresh-btn {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-size: 11px;
+    }
+
+    .refresh-btn:hover {
+      background: #eee;
+    }
+
+    /* CARDS */
+
+    .stats-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 15px;
+      gap: 16px;
+      margin-bottom: 22px;
     }
 
     .stat-card {
       background: white;
-      padding: 20px;
       border: 1px solid var(--line);
-      border-radius: 9px;
-      min-height: 115px;
+      border-radius: 12px;
+      padding: 21px;
+      min-height: 135px;
     }
 
-    .stat-card span {
+    .stat-label {
+      color: #888;
       font-size: 11px;
-      color: var(--gray);
     }
 
-    .stat-card h3 {
-      font-size: 22px;
-      margin-top: 18px;
+    .stat-value {
+      font-size: 30px;
+      font-weight: 700;
+      margin-top: 17px;
+      letter-spacing: -1px;
     }
 
-    .stat-card small {
-      display: block;
+    .stat-foot {
       color: #999;
       font-size: 10px;
       margin-top: 7px;
     }
 
-    .content-grid {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 15px;
-      margin-top: 15px;
-    }
+    /* PANELS */
 
     .panel {
       background: white;
       border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 22px;
-      min-height: 180px;
+      border-radius: 12px;
+      padding: 23px;
+      margin-bottom: 22px;
     }
 
-    .panel h3 {
-      font-size: 14px;
-      margin-bottom: 12px;
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 22px;
     }
 
-    .panel p {
-      font-size: 12px;
-      color: var(--gray);
-      line-height: 1.8;
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
     }
 
-    .status {
+    .panel-subtitle {
+      font-size: 10px;
+      color: #999;
+      margin-top: 5px;
+    }
+
+    .two-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    /* STATUS */
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 17px 0;
+    }
+
+    .status-name {
+      width: 125px;
+      color: #666;
+      font-size: 11px;
+    }
+
+    .status-track {
+      flex: 1;
+      height: 8px;
+      background: #eeeeec;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .status-fill {
+      height: 100%;
+      background: #252525;
+      border-radius: 20px;
+      min-width: 0;
+    }
+
+    .status-count {
+      width: 30px;
+      text-align: right;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    /* TABLE */
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 580px;
+    }
+
+    th {
+      text-align: left;
+      color: #999;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 15px 12px;
+      border-bottom: 1px solid #f0f0ee;
+      font-size: 11px;
+      color: #555;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .primary-text {
+      font-weight: 700;
+      color: #222;
+    }
+
+    .status-badge {
       display: inline-block;
+      padding: 6px 9px;
+      border-radius: 20px;
       background: #eee;
       color: #555;
-      padding: 5px 9px;
-      border-radius: 20px;
-      font-size: 10px;
-      margin-top: 15px;
+      font-size: 9px;
+      white-space: nowrap;
     }
 
-    .quick-links {
+    .status-badge.pending,
+    .status-badge.waiting_customer {
+      background: #f8f0df;
+      color: #98732c;
+    }
+
+    .status-badge.in_progress,
+    .status-badge.approved {
+      background: #e8eef8;
+      color: #45638e;
+    }
+
+    .status-badge.ready,
+    .status-badge.completed {
+      background: #e5f1e9;
+      color: #397b58;
+    }
+
+    .status-badge.rejected {
+      background: #f8e8e8;
+      color: #a44343;
+    }
+
+    /* TEAM */
+
+    .team-list {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
-      margin-top: 15px;
     }
 
-    .quick-link {
-      background: white;
+    .team-card {
+      padding: 17px;
       border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 18px;
-      text-decoration: none;
-      color: var(--black);
-      font-size: 12px;
+      border-radius: 9px;
     }
 
-    .quick-link strong {
-      display: block;
-      margin-bottom: 7px;
-    }
-
-    .quick-link span {
-      color: var(--gray);
-      font-size: 10px;
-    }
-
-    footer {
-      margin-top: 35px;
+    .team-role {
       color: #999;
       font-size: 10px;
+      text-transform: uppercase;
       letter-spacing: 1px;
+    }
+
+    .team-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 9px;
+    }
+
+    .team-email {
+      color: #999;
+      font-size: 10px;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .empty {
+      color: #999;
+      font-size: 12px;
+      padding: 20px 0;
       text-align: center;
     }
 
-    @media (max-width: 900px) {
-      .stats {
+    .notice {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+      color: #777;
+      font-size: 12px;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .error-box {
+      background: #fff0f0;
+      border: 1px solid #f0cccc;
+      color: #a33;
+      padding: 18px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .loading {
+      color: #888;
+      font-size: 12px;
+      padding: 30px 0;
+      text-align: center;
+    }
+
+    .section-anchor {
+      scroll-margin-top: 25px;
+    }
+
+    @media(max-width: 1100px) {
+      .stats-grid {
         grid-template-columns: repeat(2, 1fr);
       }
 
-      .content-grid {
+      .two-columns {
         grid-template-columns: 1fr;
       }
     }
 
-    @media (max-width: 600px) {
+    @media(max-width: 700px) {
       .layout {
         display: block;
       }
 
       .sidebar {
         width: 100%;
-        padding: 18px;
+        padding: 15px;
       }
 
       .brand {
-        padding-bottom: 15px;
+        padding-bottom: 12px;
       }
 
-      .owner-label {
-        margin-top: 15px;
-      }
-
-      .nav {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
+      .side-label,
       .sidebar-bottom {
-        margin-top: 20px;
+        display: none;
       }
 
-      .main {
-        padding: 20px 15px;
+      .sidebar nav {
+        display: flex;
+        gap: 5px;
+        overflow-x: auto;
+        padding-top: 12px;
+      }
+
+      .nav-link {
+        white-space: nowrap;
+        padding: 10px;
+        margin: 0;
+        font-size: 11px;
       }
 
       .topbar {
+        height: 65px;
+        padding: 0 16px;
+      }
+
+      .content {
+        padding: 22px 15px;
+      }
+
+      .page-heading {
         align-items: flex-start;
+        flex-direction: column;
       }
 
-      .topbar h1 {
-        font-size: 22px;
+      h1 {
+        font-size: 24px;
       }
 
-      .account {
-        max-width: 155px;
-        overflow-wrap: anywhere;
-      }
-
-      .stats {
-        gap: 9px;
+      .stats-grid {
+        gap: 10px;
       }
 
       .stat-card {
-        padding: 14px;
+        padding: 15px;
+        min-height: 115px;
       }
 
-      .stat-card h3 {
-        font-size: 18px;
+      .stat-value {
+        font-size: 25px;
       }
 
-      .quick-links {
+      .team-list {
         grid-template-columns: 1fr;
+      }
+
+      .panel {
+        padding: 17px;
       }
     }
   </style>
@@ -359,198 +580,510 @@
 
 <body>
 
-  <div class="layout">
+<div class="layout">
 
-    <aside class="sidebar">
+  <aside class="sidebar">
 
-      <div class="brand">
-        <h2>REMOVE</h2>
-        <p>LABORATORY</p>
+    <div class="brand">
+      <img src="assets/logo-putih-no-background.webp"
+           alt="Remove Laboratory"
+           onerror="this.style.display='none'">
+
+      <div>
+        <div class="brand-name">REMOVE LABORATORY</div>
+        <div class="brand-sub">Shoes and Care</div>
+      </div>
+    </div>
+
+    <div class="side-label">OWNER MANAGEMENT</div>
+
+    <nav>
+      <a href="#overview" class="nav-link active">
+        <span class="nav-icon">⌂</span> Overview
+      </a>
+
+      <a href="#orders" class="nav-link">
+        <span class="nav-icon">▤</span> Orders
+      </a>
+
+      <a href="#team" class="nav-link">
+        <span class="nav-icon">♙</span> Team
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="slogan">
+        KEMBALI<br>
+        BERGERAK<br>
+        DENGAN<br>
+        PERCAYA DIRI
       </div>
 
-      <div class="owner-label">OWNER CONTROL CENTER</div>
+      <div class="version">REMOVE LABORATORY · OWNER</div>
+    </div>
 
-      <nav class="nav">
-        <a href="owner.html" class="active">▦ &nbsp; Overview</a>
-        <a href="manager.html">▣ &nbsp; Manager</a>
-        <a href="cashier.html">▤ &nbsp; Cashier</a>
-        <a href="#" onclick="showNotice(event)">♙ &nbsp; Customers</a>
-        <a href="#" onclick="showNotice(event)">▧ &nbsp; Finance</a>
-        <a href="#" onclick="showNotice(event)">⚙ &nbsp; Settings</a>
-      </nav>
+  </aside>
 
-      <div class="sidebar-bottom">
-        <p>
-          KEMBALI BERGERAK<br>
-          DENGAN PERCAYA DIRI
-        </p>
-        <button class="logout" onclick="logoutOwner()">
-          Logout
-        </button>
+  <main class="main">
+
+    <header class="topbar">
+
+      <div class="top-brand">
+        REMOVE LABORATORY
+        <span>OWNER CONTROL CENTER</span>
       </div>
 
-    </aside>
-
-    <main class="main">
-
-      <header class="topbar">
+      <div class="top-user">
+        <div class="avatar" id="avatar">O</div>
         <div>
-          <div class="eyebrow">REMOVE LABORATORY · OWNER</div>
-          <h1>Owner Dashboard</h1>
+          <div class="user-name" id="ownerName">Owner</div>
+          <div class="user-role">OWNER / ADMIN</div>
+        </div>
+      </div>
+
+    </header>
+
+    <div class="content">
+
+      <section id="overview" class="section-anchor">
+
+        <div class="page-heading">
+
+          <div>
+            <div class="eyebrow">REMOVE LABORATORY / MANAGEMENT</div>
+            <h1>Owner Dashboard</h1>
+            <div class="subtitle">
+              Pantau bisnis dan kendalikan operasional Remove.
+            </div>
+          </div>
+
+          <div>
+            <button class="refresh-btn" onclick="loadOwnerDashboard()">
+              ↻ Refresh Data
+            </button>
+            <div class="date-text" id="currentDate"
+                 style="margin-top:9px;text-align:right"></div>
+          </div>
+
         </div>
 
-        <div class="account">
-          <strong id="ownerName">Owner</strong>
-          <span id="ownerEmail">Memeriksa akun...</span>
-        </div>
-      </header>
+        <div id="messageArea"></div>
 
-      <section class="welcome">
-        <div class="eyebrow">OWNER CONTROL CENTER</div>
-        <h2>Welcome to Remove Laboratory.</h2>
-        <p>
-          Pusat kendali bisnis Remove Laboratory.
-          Pantau operasional, keuangan, tim, dan perkembangan bisnis
-          dari satu tempat.
-        </p>
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <div class="stat-label">Total Pengguna</div>
+            <div class="stat-value" id="totalUsers">—</div>
+            <div class="stat-foot">Seluruh akun terdaftar</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Total Pesanan</div>
+            <div class="stat-value" id="totalOrders">—</div>
+            <div class="stat-foot">Seluruh pesanan tercatat</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Customer</div>
+            <div class="stat-value" id="totalCustomers">—</div>
+            <div class="stat-foot">Akun pelanggan</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Tim Operasional</div>
+            <div class="stat-value" id="totalStaff">—</div>
+            <div class="stat-foot">Manager dan kasir</div>
+          </div>
+
+        </div>
+
+        <div class="two-columns">
+
+          <section class="panel">
+
+            <div class="panel-heading">
+              <div>
+                <div class="panel-title">Order Overview</div>
+                <div class="panel-subtitle">
+                  Distribusi status pesanan
+                </div>
+              </div>
+            </div>
+
+            <div id="statusOverview">
+              <div class="loading">Memuat data pesanan...</div>
+            </div>
+
+          </section>
+
+          <section class="panel">
+
+            <div class="panel-heading">
+              <div>
+                <div class="panel-title">Business Structure</div>
+                <div class="panel-subtitle">
+                  Komposisi akun Remove Laboratory
+                </div>
+              </div>
+            </div>
+
+            <div id="accountOverview">
+              <div class="loading">Memuat data akun...</div>
+            </div>
+
+          </section>
+
+        </div>
+
       </section>
 
-      <h2 class="section-title">Business Overview</h2>
+      <section id="orders" class="panel section-anchor">
 
-      <section class="stats">
-
-        <div class="stat-card">
-          <span>Total Revenue</span>
-          <h3>—</h3>
-          <small>Menunggu integrasi data</small>
+        <div class="panel-heading">
+          <div>
+            <div class="panel-title">Recent Orders</div>
+            <div class="panel-subtitle">
+              Sepuluh pesanan terbaru
+            </div>
+          </div>
         </div>
 
-        <div class="stat-card">
-          <span>Total Orders</span>
-          <h3>—</h3>
-          <small>Menunggu integrasi data</small>
-        </div>
-
-        <div class="stat-card">
-          <span>Active Customers</span>
-          <h3>—</h3>
-          <small>Menunggu integrasi data</small>
-        </div>
-
-        <div class="stat-card">
-          <span>Team Members</span>
-          <h3>—</h3>
-          <small>Menunggu integrasi data</small>
+        <div class="table-wrap" id="ordersTable">
+          <div class="loading">Memuat pesanan...</div>
         </div>
 
       </section>
 
-      <h2 class="section-title">Business Performance</h2>
+      <section id="team" class="panel section-anchor">
 
-      <section class="content-grid">
-
-        <div class="panel">
-          <h3>Revenue & Sales Overview</h3>
-          <p>
-            Grafik omzet dan penjualan akan ditampilkan setelah
-            data transaksi dan pembayaran terhubung.
-          </p>
-          <span class="status">Belum terhubung ke database</span>
+        <div class="panel-heading">
+          <div>
+            <div class="panel-title">Team Directory</div>
+            <div class="panel-subtitle">
+              Akun dengan akses operasional
+            </div>
+          </div>
         </div>
 
-        <div class="panel">
-          <h3>Order Overview</h3>
-          <p>
-            Ringkasan pesanan berdasarkan status akan ditampilkan
-            setelah integrasi data Orders selesai.
-          </p>
-          <span class="status">Belum terhubung ke database</span>
+        <div class="team-list" id="teamList">
+          <div class="loading">Memuat data tim...</div>
         </div>
 
       </section>
 
-      <h2 class="section-title">Management Access</h2>
+      <div class="notice">
+        <strong>Owner Access</strong><br>
+        Dashboard ini merupakan pusat pemantauan pemilik Remove Laboratory.
+        Pengelolaan role akun dan konfigurasi sistem akan dibuat sebagai
+        modul terpisah setelah dashboard utama selesai diuji.
+      </div>
 
-      <section class="quick-links">
+    </div>
 
-        <a href="manager.html" class="quick-link">
-          <strong>Manager Dashboard →</strong>
-          <span>Monitoring dan laporan operasional</span>
-        </a>
+  </main>
 
-        <a href="cashier.html" class="quick-link">
-          <strong>Cashier Dashboard →</strong>
-          <span>Pesanan dan transaksi pelanggan</span>
-        </a>
+</div>
 
-        <a href="#" class="quick-link" onclick="showNotice(event)">
-          <strong>Account Management →</strong>
-          <span>Pengelolaan akun dan hak akses</span>
-        </a>
+<script src="assets/app.js"></script>
 
-      </section>
+<script>
+  "use strict";
 
-      <footer>
-        REMOVE LABORATORY · SHOES AND CARE
-      </footer>
+  const OWNER_EMAIL = "info.removerid@gmail.com";
 
-    </main>
-  </div>
+  function formatNumber(value) {
+    return Number(value || 0).toLocaleString("id-ID");
+  }
 
-  <script>
-    function checkOwnerAccess() {
-      let user = null;
+  function formatCurrency(value) {
+    return "Rp " + Number(value || 0).toLocaleString("id-ID");
+  }
 
-      try {
-        user = JSON.parse(
-          localStorage.getItem("removerUser") || "null"
+  function safeText(value) {
+    return typeof escapeHtml === "function"
+      ? escapeHtml(value)
+      : String(value ?? "");
+  }
+
+  function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+
+  function showMessage(message, isError = false) {
+    const area = document.getElementById("messageArea");
+
+    area.innerHTML = isError
+      ? '<div class="error-box">' + safeText(message) + '</div>'
+      : "";
+  }
+
+  function formatStatus(status) {
+    const labels = {
+      PENDING: "Menunggu ACC",
+      WAITING_CUSTOMER: "Menunggu Customer",
+      APPROVED: "Disetujui",
+      IN_PROGRESS: "Dalam Proses",
+      READY: "Siap Diambil",
+      COMPLETED: "Selesai",
+      REJECTED: "Ditolak"
+    };
+
+    return labels[status] || status || "-";
+  }
+
+  function statusClass(status) {
+    return String(status || "")
+      .toLowerCase()
+      .replace(/[^a-z_]/g, "");
+  }
+
+  function renderStatus(summary) {
+    const statuses = [
+      ["PENDING", "Menunggu ACC"],
+      ["WAITING_CUSTOMER", "Menunggu Customer"],
+      ["APPROVED", "Disetujui"],
+      ["IN_PROGRESS", "Dalam Proses"],
+      ["READY", "Siap Diambil"],
+      ["COMPLETED", "Selesai"],
+      ["REJECTED", "Ditolak"]
+    ];
+
+    const total = Number(summary.totalOrders || 0);
+
+    document.getElementById("statusOverview").innerHTML =
+      statuses.map(item => {
+        const count = Number(summary[
+          item[0] === "WAITING_CUSTOMER"
+            ? "waitingCustomer"
+            : item[0] === "IN_PROGRESS"
+              ? "inProgress"
+              : item[0].toLowerCase()
+        ] || 0);
+
+        const width = total
+          ? Math.min(100, count / total * 100)
+          : 0;
+
+        return `
+          <div class="status-row">
+            <div class="status-name">${item[1]}</div>
+            <div class="status-track">
+              <div class="status-fill" style="width:${width}%"></div>
+            </div>
+            <div class="status-count">${formatNumber(count)}</div>
+          </div>
+        `;
+      }).join("");
+  }
+
+  function renderAccounts(summary) {
+    const rows = [
+      ["Customer", summary.totalCustomers],
+      ["Kasir", summary.totalCashiers],
+      ["Manager", summary.totalManagers],
+      ["Owner / Admin", Math.max(0,
+        Number(summary.totalUsers || 0) -
+        Number(summary.totalCustomers || 0) -
+        Number(summary.totalCashiers || 0) -
+        Number(summary.totalManagers || 0)
+      )]
+    ];
+
+    document.getElementById("accountOverview").innerHTML =
+      rows.map(row => `
+        <div class="status-row">
+          <div class="status-name">${row[0]}</div>
+          <div class="status-track">
+            <div class="status-fill"
+                 style="width:${summary.totalUsers
+                   ? Math.min(100, Number(row[1] || 0) /
+                       Number(summary.totalUsers) * 100)
+                   : 0}%"></div>
+          </div>
+          <div class="status-count">${formatNumber(row[1])}</div>
+        </div>
+      `).join("");
+  }
+
+  function renderOrders(orders) {
+    const container = document.getElementById("ordersTable");
+
+    if (!Array.isArray(orders) || !orders.length) {
+      container.innerHTML =
+        '<div class="empty">Belum ada pesanan tercatat.</div>';
+      return;
+    }
+
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>ORDER ID</th>
+            <th>PELANGGAN</th>
+            <th>MODEL SEPATU</th>
+            <th>LAYANAN</th>
+            <th>HARGA</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${orders.map(order => `
+            <tr>
+              <td class="primary-text">${safeText(order.order_id)}</td>
+              <td>${safeText(order.customer_name)}</td>
+              <td>${safeText(order.shoe_model)}</td>
+              <td>${safeText(order.service || "Belum ditentukan")}</td>
+              <td>${formatCurrency(order.price)}</td>
+              <td>
+                <span class="status-badge ${statusClass(order.status)}">
+                  ${safeText(formatStatus(order.status))}
+                </span>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderTeam(team) {
+    const container = document.getElementById("teamList");
+
+    if (!Array.isArray(team) || !team.length) {
+      container.innerHTML =
+        '<div class="empty">Belum ada data tim.</div>';
+      return;
+    }
+
+    container.innerHTML = team.map(member => `
+      <div class="team-card">
+        <div class="team-role">${safeText(member.role)}</div>
+        <div class="team-name">${safeText(member.name)}</div>
+        <div class="team-email">${safeText(member.email)}</div>
+        <div class="team-email">
+          Status: ${safeText(member.account_status)}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function loadOwnerDashboard() {
+    const current = getCurrentUser();
+
+    if (!current || !current.token || !current.user_id) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Pemeriksaan awal di browser. Validasi utama tetap dilakukan server.
+    if (
+      String(current.email || "").toLowerCase() !== OWNER_EMAIL ||
+      String(current.role || "").toLowerCase() !== "admin"
+    ) {
+      document.querySelector(".content").innerHTML = `
+        <div class="error-box">
+          Akses ditolak. Halaman ini hanya tersedia untuk Owner
+          Remove Laboratory.
+          <br><br>
+          <a href="cashier.html">Kembali ke dashboard</a>
+        </div>
+      `;
+      return;
+    }
+
+    showMessage("");
+
+    document.getElementById("statusOverview").innerHTML =
+      '<div class="loading">Memuat data...</div>';
+
+    try {
+      const result = await callApiGet({
+        action: "getOwnerDashboard",
+        user_id: current.user_id,
+        token: current.token
+      });
+
+      if (!result || !result.success) {
+        throw new Error(
+          result && result.message
+            ? result.message
+            : "Gagal mengambil data Owner."
         );
-      } catch (error) {
-        user = null;
       }
 
-      if (!user || !user.token || !user.user_id) {
-        alert("Silakan login terlebih dahulu.");
-        window.location.href = "login.html";
-        return;
-      }
+      const summary = result.summary || {};
 
-      const role = String(user.role || "").toLowerCase();
-
-      if (role !== "admin") {
-        alert("Halaman ini khusus Owner Remove Laboratory.");
-        window.location.href =
-          role === "cashier" ? "cashier.html" :
-          role === "manager" ? "manager.html" :
-          "dashboard.html";
-        return;
-      }
-
-      document.getElementById("ownerName").textContent =
-        user.name || "Owner";
-
-      document.getElementById("ownerEmail").textContent =
-        user.email || "";
-    }
-
-    function logoutOwner() {
-      if (typeof doLogout === "function") {
-        doLogout(true);
-      } else {
-        localStorage.removeItem("removerUser");
-        window.location.href = "index.html";
-      }
-    }
-
-    function showNotice(event) {
-      event.preventDefault();
-      alert(
-        "Fitur ini akan dibuat pada tahap pengembangan berikutnya."
+      setText("ownerName", result.owner?.name || "Owner");
+      setText(
+        "avatar",
+        (result.owner?.name || "O").trim().charAt(0).toUpperCase()
       );
-    }
 
-    checkOwnerAccess();
-  </script>
+      setText("totalUsers", formatNumber(summary.totalUsers));
+      setText("totalOrders", formatNumber(summary.totalOrders));
+      setText("totalCustomers", formatNumber(summary.totalCustomers));
+
+      setText(
+        "totalStaff",
+        formatNumber(
+          Number(summary.totalCashiers || 0) +
+          Number(summary.totalManagers || 0)
+        )
+      );
+
+      renderStatus(summary);
+      renderAccounts(summary);
+      renderOrders(result.recentOrders || []);
+      renderTeam(result.team || []);
+
+      showMessage("");
+
+    } catch (error) {
+      console.error("OWNER DASHBOARD ERROR:", error);
+
+      showMessage(
+        error.message || "Terjadi kesalahan saat memuat dashboard.",
+        true
+      );
+
+      document.getElementById("statusOverview").innerHTML =
+        '<div class="empty">Data belum dapat dimuat.</div>';
+
+      document.getElementById("ordersTable").innerHTML =
+        '<div class="empty">Data pesanan belum tersedia.</div>';
+
+      document.getElementById("teamList").innerHTML =
+        '<div class="empty">Data tim belum tersedia.</div>';
+    }
+  }
+
+  function setCurrentDate() {
+    const date = new Date();
+
+    setText(
+      "currentDate",
+      date.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      })
+    );
+  }
+
+  document.querySelectorAll(".nav-link").forEach(link => {
+    link.addEventListener("click", function() {
+      document.querySelectorAll(".nav-link").forEach(item =>
+        item.classList.remove("active")
+      );
+      this.classList.add("active");
+    });
+  });
+
+  setCurrentDate();
+  loadOwnerDashboard();
+</script>
 
 </body>
 </html>

@@ -199,6 +199,12 @@
         <button type="button" id="btnSaveShoe" class="btn btn-black" style="width:100%" onclick="saveShoe()">Simpan Sepatu</button>
       </div>
 
+      <div id="shoeSelectionBar" style="display:none;border:1px solid #111;border-radius:14px;padding:14px;margin:12px 0;background:#fafafa">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div><b id="selectedShoeCount">0 sepatu dipilih</b><div style="font-size:12px;color:#777;margin-top:4px">Pilih beberapa sepatu untuk dikirim dalam satu pengajuan.</div></div>
+          <button type="button" id="btnSubmitShoeSelection" class="btn btn-black" onclick="submitSelectedShoes()" style="padding:10px 16px">Kirim Pengajuan</button>
+        </div>
+      </div>
       <div id="listSepatu">Memuat...</div>
     </div>
 
@@ -215,6 +221,7 @@
 
   let currentUser = typeof getCurrentUser === "function" ? getCurrentUser() : null;
   let dashboardShoes = [];
+  let selectedShoeIds = new Set();
   let dashboardTreatments = [];
   let currentTotalTreatment = 0;
   let tempPPBase64 = "";
@@ -707,6 +714,59 @@
     return { name: "Remove Geng", desc: "Member baru Remove Laboratory", theme: "hitam" };
   }
 
+  function updateShoeSelectionBar() {
+    const bar = document.getElementById("shoeSelectionBar");
+    const count = document.getElementById("selectedShoeCount");
+    const btn = document.getElementById("btnSubmitShoeSelection");
+    if (!bar || !count || !btn) return;
+    const validIds = new Set(dashboardShoes.map(s => String(s.shoe_id)));
+    selectedShoeIds = new Set(Array.from(selectedShoeIds).filter(id => validIds.has(id)));
+    const total = selectedShoeIds.size;
+    bar.style.display = total ? "block" : "none";
+    count.textContent = total + " sepatu dipilih";
+    btn.textContent = "Kirim " + total + " Sepatu";
+  }
+
+  function toggleShoeSelection(shoeId, checked) {
+    const id = String(shoeId || "");
+    if (!id) return;
+    if (checked) selectedShoeIds.add(id);
+    else selectedShoeIds.delete(id);
+    updateShoeSelectionBar();
+  }
+
+  async function submitSelectedShoes() {
+    const shoeIds = Array.from(selectedShoeIds);
+    if (!shoeIds.length) return alert("Pilih minimal satu sepatu.");
+    const selected = dashboardShoes.filter(s => shoeIds.includes(String(s.shoe_id)));
+    const names = selected.map(s => s.model).join("\n- ");
+    if (!confirm("Kirim " + selected.length + " sepatu dalam satu pengajuan ke kasir?\n\n- " + names)) return;
+
+    const btn = document.getElementById("btnSubmitShoeSelection");
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Mengirim...";
+    try {
+      const result = await callApi("createOrder", { shoe_ids: shoeIds });
+      if (!result || !result.success) {
+        alert((result && result.message) || "Pengajuan gagal dikirim.");
+        return;
+      }
+      selectedShoeIds.clear();
+      updateShoeSelectionBar();
+      alert("Pengajuan berhasil dikirim!\nID Transaksi: " + result.order_group_id +
+        "\nJumlah sepatu: " + result.total_shoes +
+        "\nKasir akan memeriksa setiap sepatu dan mengirim penawaran layanan.");
+      loadDashboard();
+      loadMyOrders();
+    } catch (err) {
+      alert("Gagal mengirim pengajuan: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  }
+
   async function loadDashboard() {
     const shoeEl = document.getElementById("listSepatu");
     shoeEl.innerHTML = "Memuat...";
@@ -743,6 +803,8 @@
       renderMemberCards();
 
       if (!dashboardShoes.length) {
+        selectedShoeIds.clear();
+        updateShoeSelectionBar();
         shoeEl.innerHTML = '<p style="font-size:13px;color:#777">Belum ada sepatu. Klik + Tambah Sepatu di atas.</p>';
         return;
       }
@@ -784,10 +846,18 @@
         }
         html +=
             "</div>" +
-            '<div><button type="button" class="small-btn" onclick="createOrderByIndex(' + i + ')">Buat Order</button></div>' +
+            '<div style="min-width:110px;text-align:center">' +
+              '<label style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer">' +
+                '<input type="checkbox" class="shoe-select-checkbox" value="' + escapeHtml(s.shoe_id) + '"' +
+                  (selectedShoeIds.has(String(s.shoe_id)) ? " checked" : "") +
+                  ' onchange="toggleShoeSelection(this.value,this.checked)" style="width:18px;height:18px;accent-color:#111">' +
+                'Pilih untuk order' +
+              '</label>' +
+            '</div>' +
           "</div>";
       }
       shoeEl.innerHTML = html;
+      updateShoeSelectionBar();
 
       shoeEl.querySelectorAll(".shoe-photo img").forEach(function (img) {
         img.onerror = function () {
@@ -803,13 +873,9 @@
   async function createOrderByIndex(idx) {
     const shoe = dashboardShoes[idx];
     if (!shoe) return;
-    if (!confirm("Kirim order " + shoe.model + " ke kasir Remove Laboratory?")) return;
-    try {
-      const result = await callApi("createOrder", { shoe_id: shoe.shoe_id, notes: shoe.notes || "" });
-      if (!result.success) return alert(result.message || "Order gagal dikirim.");
-      alert("Order berhasil dikirim. ID: " + result.order_id + "\nTunggu kasir mengirim penawaran layanan dan harga.");
-      loadMyOrders();
-    } catch (err) { alert("Gagal mengirim order: " + err.message); }
+    selectedShoeIds.add(String(shoe.shoe_id));
+    updateShoeSelectionBar();
+    await submitSelectedShoes();
   }
 
   async function loadMyOrders() {
@@ -820,12 +886,13 @@
       const result = await callApi("getMyOrders");
       if (!result.success) { box.textContent = result.message || "Gagal memuat pesanan."; return; }
       const orders = result.orders || [];
-      if (!orders.length) { box.textContent = "Belum ada pesanan. Klik Buat Order pada sepatu kamu."; return; }
+      if (!orders.length) { box.textContent = "Belum ada pesanan. Pilih sepatu dari katalog untuk membuat pengajuan."; return; }
       box.innerHTML = orders.map(o => {
         const waiting = o.status === "WAITING_CUSTOMER";
         const buttons = waiting ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-black" onclick="respondOffer(\'' + escapeHtml(o.order_id) + '\',true)">Terima Penawaran</button><button class="btn btn-outline" onclick="respondOffer(\'' + escapeHtml(o.order_id) + '\',false)">Tolak</button></div>' : '';
         return '<div style="border:1px solid #eee;border-radius:14px;padding:13px;margin-bottom:10px">' +
-          '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>' + escapeHtml(o.order_id) + ' · ' + escapeHtml(o.shoe_model) + '</b><span class="pill black">' + escapeHtml(o.status) + '</span></div>' +
+          '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>' + escapeHtml(o.shoe_model) + '</b><span class="pill black">' + escapeHtml(o.status) + '</span></div>' +
+          '<p style="font-size:11px;color:#777;margin:4px 0">Transaksi: ' + escapeHtml(o.order_group_id || o.order_id) + ' · Item: ' + escapeHtml(o.order_id) + '</p>' +
           '<p style="margin-top:7px">Layanan: ' + escapeHtml(o.service || "Menunggu pemeriksaan kasir") + '</p>' +
           (o.price ? '<p>Harga: <b>Rp ' + Number(o.price).toLocaleString("id-ID") + '</b></p>' : '') +
           (o.cashier_notes ? '<p>Catatan kasir: ' + escapeHtml(o.cashier_notes) + '</p>' : '') + buttons + '</div>';

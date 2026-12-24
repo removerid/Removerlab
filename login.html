@@ -261,7 +261,7 @@
       if (res.success) {
         setCurrentUser(res);
         showSuccess("Login berhasil! Mengarahkan ke Dashboard...");
-        goDashboard();
+        goRoleDashboard();
         return;
       } else {
         showError(res.message || "Gagal login");
@@ -326,7 +326,7 @@
       if (res.success && res.user_id) {
         setCurrentUser(res);
         showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
-        goDashboard();
+        goRoleDashboard();
         return;
       } else if (res.success && typeof callApiGet === "function") {
         const verified = await callApiGet({
@@ -337,7 +337,7 @@
         if (verified && verified.success && verified.user_id) {
           setCurrentUser(verified);
           showSuccess("Berhasil daftar! Mengarahkan ke Dashboard...");
-          goDashboard();
+          goRoleDashboard();
           return;
         } else {
           showSuccess("Berhasil daftar! Silahkan masuk.");
@@ -364,7 +364,7 @@
     const existingUser = getCurrentUser();
     if (existingUser && existingUser.user_id) {
       showSuccess("Kamu sudah login sebagai @" + existingUser.username + ", mengalihkan...");
-      goDashboard();
+      goRoleDashboard();
     }
   }
 </script>

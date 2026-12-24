@@ -1,0 +1,556 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard - Remove Laboratory</title>
+
+  <script src="assets/app.js"></script>
+
+  <style>
+    :root {
+      --black: #111;
+      --dark: #1b1b1b;
+      --gray: #777;
+      --light: #f5f5f5;
+      --line: #e8e8e8;
+      --white: #fff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--light);
+      color: var(--black);
+    }
+
+    .layout {
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 245px;
+      background: var(--black);
+      color: white;
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      padding: 8px 10px 30px;
+      border-bottom: 1px solid #333;
+    }
+
+    .brand h2 {
+      font-size: 19px;
+      letter-spacing: 2px;
+    }
+
+    .brand p {
+      color: #aaa;
+      font-size: 10px;
+      letter-spacing: 3px;
+      margin-top: 6px;
+    }
+
+    .owner-label {
+      margin: 28px 10px 12px;
+      color: #888;
+      font-size: 10px;
+      letter-spacing: 2px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 7px;
+    }
+
+    .nav a {
+      color: #ccc;
+      text-decoration: none;
+      padding: 13px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      display: block;
+    }
+
+    .nav a.active,
+    .nav a:hover {
+      background: #333;
+      color: white;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-top: 25px;
+      border-top: 1px solid #333;
+    }
+
+    .sidebar-bottom p {
+      color: #999;
+      font-size: 10px;
+      line-height: 1.8;
+      margin-bottom: 15px;
+    }
+
+    .logout {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      border: 1px solid #555;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 30px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 35px;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--gray);
+      margin-bottom: 9px;
+    }
+
+    .topbar h1 {
+      font-size: 27px;
+    }
+
+    .account {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .account strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .account span {
+      color: var(--gray);
+    }
+
+    .welcome {
+      background: var(--black);
+      color: white;
+      padding: 28px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+    }
+
+    .welcome .eyebrow {
+      color: #aaa;
+    }
+
+    .welcome h2 {
+      font-size: 22px;
+      margin-bottom: 10px;
+    }
+
+    .welcome p {
+      color: #bbb;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .section-title {
+      font-size: 15px;
+      margin: 28px 0 15px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      min-height: 115px;
+    }
+
+    .stat-card span {
+      font-size: 11px;
+      color: var(--gray);
+    }
+
+    .stat-card h3 {
+      font-size: 22px;
+      margin-top: 18px;
+    }
+
+    .stat-card small {
+      display: block;
+      color: #999;
+      font-size: 10px;
+      margin-top: 7px;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 22px;
+      min-height: 180px;
+    }
+
+    .panel h3 {
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .panel p {
+      font-size: 12px;
+      color: var(--gray);
+      line-height: 1.8;
+    }
+
+    .status {
+      display: inline-block;
+      background: #eee;
+      color: #555;
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 10px;
+      margin-top: 15px;
+    }
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .quick-link {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      text-decoration: none;
+      color: var(--black);
+      font-size: 12px;
+    }
+
+    .quick-link strong {
+      display: block;
+      margin-bottom: 7px;
+    }
+
+    .quick-link span {
+      color: var(--gray);
+      font-size: 10px;
+    }
+
+    footer {
+      margin-top: 35px;
+      color: #999;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .layout {
+        display: block;
+      }
+
+      .sidebar {
+        width: 100%;
+        padding: 18px;
+      }
+
+      .brand {
+        padding-bottom: 15px;
+      }
+
+      .owner-label {
+        margin-top: 15px;
+      }
+
+      .nav {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .sidebar-bottom {
+        margin-top: 20px;
+      }
+
+      .main {
+        padding: 20px 15px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .topbar h1 {
+        font-size: 22px;
+      }
+
+      .account {
+        max-width: 155px;
+        overflow-wrap: anywhere;
+      }
+
+      .stats {
+        gap: 9px;
+      }
+
+      .stat-card {
+        padding: 14px;
+      }
+
+      .stat-card h3 {
+        font-size: 18px;
+      }
+
+      .quick-links {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+
+      <div class="brand">
+        <h2>REMOVE</h2>
+        <p>LABORATORY</p>
+      </div>
+
+      <div class="owner-label">OWNER CONTROL CENTER</div>
+
+      <nav class="nav">
+        <a href="owner.html" class="active">▦ &nbsp; Overview</a>
+        <a href="manager.html">▣ &nbsp; Manager</a>
+        <a href="cashier.html">▤ &nbsp; Cashier</a>
+        <a href="#" onclick="showNotice(event)">♙ &nbsp; Customers</a>
+        <a href="#" onclick="showNotice(event)">▧ &nbsp; Finance</a>
+        <a href="#" onclick="showNotice(event)">⚙ &nbsp; Settings</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <p>
+          KEMBALI BERGERAK<br>
+          DENGAN PERCAYA DIRI
+        </p>
+        <button class="logout" onclick="logoutOwner()">
+          Logout
+        </button>
+      </div>
+
+    </aside>
+
+    <main class="main">
+
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">REMOVE LABORATORY · OWNER</div>
+          <h1>Owner Dashboard</h1>
+        </div>
+
+        <div class="account">
+          <strong id="ownerName">Owner</strong>
+          <span id="ownerEmail">Memeriksa akun...</span>
+        </div>
+      </header>
+
+      <section class="welcome">
+        <div class="eyebrow">OWNER CONTROL CENTER</div>
+        <h2>Welcome to Remove Laboratory.</h2>
+        <p>
+          Pusat kendali bisnis Remove Laboratory.
+          Pantau operasional, keuangan, tim, dan perkembangan bisnis
+          dari satu tempat.
+        </p>
+      </section>
+
+      <h2 class="section-title">Business Overview</h2>
+
+      <section class="stats">
+
+        <div class="stat-card">
+          <span>Total Revenue</span>
+          <h3>—</h3>
+          <small>Menunggu integrasi data</small>
+        </div>
+
+        <div class="stat-card">
+          <span>Total Orders</span>
+          <h3>—</h3>
+          <small>Menunggu integrasi data</small>
+        </div>
+
+        <div class="stat-card">
+          <span>Active Customers</span>
+          <h3>—</h3>
+          <small>Menunggu integrasi data</small>
+        </div>
+
+        <div class="stat-card">
+          <span>Team Members</span>
+          <h3>—</h3>
+          <small>Menunggu integrasi data</small>
+        </div>
+
+      </section>
+
+      <h2 class="section-title">Business Performance</h2>
+
+      <section class="content-grid">
+
+        <div class="panel">
+          <h3>Revenue & Sales Overview</h3>
+          <p>
+            Grafik omzet dan penjualan akan ditampilkan setelah
+            data transaksi dan pembayaran terhubung.
+          </p>
+          <span class="status">Belum terhubung ke database</span>
+        </div>
+
+        <div class="panel">
+          <h3>Order Overview</h3>
+          <p>
+            Ringkasan pesanan berdasarkan status akan ditampilkan
+            setelah integrasi data Orders selesai.
+          </p>
+          <span class="status">Belum terhubung ke database</span>
+        </div>
+
+      </section>
+
+      <h2 class="section-title">Management Access</h2>
+
+      <section class="quick-links">
+
+        <a href="manager.html" class="quick-link">
+          <strong>Manager Dashboard →</strong>
+          <span>Monitoring dan laporan operasional</span>
+        </a>
+
+        <a href="cashier.html" class="quick-link">
+          <strong>Cashier Dashboard →</strong>
+          <span>Pesanan dan transaksi pelanggan</span>
+        </a>
+
+        <a href="#" class="quick-link" onclick="showNotice(event)">
+          <strong>Account Management →</strong>
+          <span>Pengelolaan akun dan hak akses</span>
+        </a>
+
+      </section>
+
+      <footer>
+        REMOVE LABORATORY · SHOES AND CARE
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    function checkOwnerAccess() {
+      let user = null;
+
+      try {
+        user = JSON.parse(
+          localStorage.getItem("removerUser") || "null"
+        );
+      } catch (error) {
+        user = null;
+      }
+
+      if (!user || !user.token || !user.user_id) {
+        alert("Silakan login terlebih dahulu.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const role = String(user.role || "").toLowerCase();
+
+      if (role !== "admin") {
+        alert("Halaman ini khusus Owner Remove Laboratory.");
+        window.location.href =
+          role === "cashier" ? "cashier.html" :
+          role === "manager" ? "manager.html" :
+          "dashboard.html";
+        return;
+      }
+
+      document.getElementById("ownerName").textContent =
+        user.name || "Owner";
+
+      document.getElementById("ownerEmail").textContent =
+        user.email || "";
+    }
+
+    function logoutOwner() {
+      if (typeof doLogout === "function") {
+        doLogout(true);
+      } else {
+        localStorage.removeItem("removerUser");
+        window.location.href = "index.html";
+      }
+    }
+
+    function showNotice(event) {
+      event.preventDefault();
+      alert(
+        "Fitur ini akan dibuat pada tahap pengembangan berikutnya."
+      );
+    }
+
+    checkOwnerAccess();
+  </script>
+
+</body>
+</html>

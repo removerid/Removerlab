@@ -150,6 +150,14 @@
     </div>
 
     <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">Pesanan Saya</h3>
+        <button type="button" class="btn btn-outline" onclick="loadMyOrders()" style="padding:8px 14px;font-size:12px">Refresh</button>
+      </div>
+      <div id="myOrdersList" style="margin-top:14px;font-size:13px;color:#777">Memuat pesanan...</div>
+    </div>
+
+    <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <h3 style="margin:0">Sepatuku</h3>
         <button type="button" class="btn btn-black" onclick="toggleAddShoe()" style="padding:9px 16px;font-size:13px">+ Tambah Sepatu</button>
@@ -776,7 +784,7 @@
         }
         html +=
             "</div>" +
-            '<div><button type="button" class="small-btn" onclick="orderLagiByIndex(' + i + ')">Order Lagi</button></div>' +
+            '<div><button type="button" class="small-btn" onclick="createOrderByIndex(' + i + ')">Buat Order</button></div>' +
           "</div>";
       }
       shoeEl.innerHTML = html;
@@ -792,20 +800,52 @@
     }
   }
 
-  function orderLagiByIndex(idx) {
-    const s = dashboardShoes[idx];
-    if (!s) return;
-    const cleanU = normalizeUsernameIG(currentUser.username || "");
-    const cleanPhone = normalizePhone62(currentUser.phone || "");
-    const pesan =
-      "Halo Remove Laboratory! Saya mau Order Lagi.\n\n" +
-      "Sepatu: " + s.model + " (" + (s.jenis || "") + " - " + (s.material || "") + " - " + (s.warna || "") + ")\n" +
-      "No WA: " + (cleanPhone || "-") + "\n" +
-      "Username IG: @" + cleanU + " (https://www.instagram.com/" + cleanU + ")";
-    window.open("https://wa.me/" + WA_ADMIN + "?text=" + encodeURIComponent(pesan), "_blank", "noopener,noreferrer");
+  async function createOrderByIndex(idx) {
+    const shoe = dashboardShoes[idx];
+    if (!shoe) return;
+    if (!confirm("Kirim order " + shoe.model + " ke kasir Remove Laboratory?")) return;
+    try {
+      const result = await callApi("createOrder", { shoe_id: shoe.shoe_id, notes: shoe.notes || "" });
+      if (!result.success) return alert(result.message || "Order gagal dikirim.");
+      alert("Order berhasil dikirim. ID: " + result.order_id + "\nTunggu kasir mengirim penawaran layanan dan harga.");
+      loadMyOrders();
+    } catch (err) { alert("Gagal mengirim order: " + err.message); }
   }
 
+  async function loadMyOrders() {
+    const box = document.getElementById("myOrdersList");
+    if (!box) return;
+    box.textContent = "Memuat pesanan...";
+    try {
+      const result = await callApi("getMyOrders");
+      if (!result.success) { box.textContent = result.message || "Gagal memuat pesanan."; return; }
+      const orders = result.orders || [];
+      if (!orders.length) { box.textContent = "Belum ada pesanan. Klik Buat Order pada sepatu kamu."; return; }
+      box.innerHTML = orders.map(o => {
+        const waiting = o.status === "WAITING_CUSTOMER";
+        const buttons = waiting ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-black" onclick="respondOffer(\'' + escapeHtml(o.order_id) + '\',true)">Terima Penawaran</button><button class="btn btn-outline" onclick="respondOffer(\'' + escapeHtml(o.order_id) + '\',false)">Tolak</button></div>' : '';
+        return '<div style="border:1px solid #eee;border-radius:14px;padding:13px;margin-bottom:10px">' +
+          '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>' + escapeHtml(o.order_id) + ' · ' + escapeHtml(o.shoe_model) + '</b><span class="pill black">' + escapeHtml(o.status) + '</span></div>' +
+          '<p style="margin-top:7px">Layanan: ' + escapeHtml(o.service || "Menunggu pemeriksaan kasir") + '</p>' +
+          (o.price ? '<p>Harga: <b>Rp ' + Number(o.price).toLocaleString("id-ID") + '</b></p>' : '') +
+          (o.cashier_notes ? '<p>Catatan kasir: ' + escapeHtml(o.cashier_notes) + '</p>' : '') + buttons + '</div>';
+      }).join("");
+    } catch (err) { box.textContent = "Error: " + err.message; }
+  }
+
+  async function respondOffer(orderId, accept) {
+    if (!confirm(accept ? "Terima penawaran harga ini?" : "Tolak penawaran harga ini?")) return;
+    const result = await callApi("respondOrderOffer", { order_id: orderId, accept: accept });
+    alert(result.message || (result.success ? "Berhasil" : "Gagal"));
+    if (result.success) loadMyOrders();
+  }
+
+
   (function initDashboard() {
+    if (currentUser && ["cashier", "manager", "admin"].includes(String(currentUser.role || "customer").toLowerCase())) {
+      window.location.href = "cashier.html";
+      return;
+    }
     if (!currentUser || !currentUser.user_id) {
       document.getElementById("needLogin").style.display = "block";
       return;
@@ -831,6 +871,7 @@
 
     renderMemberCards();
     loadDashboard();
+    loadMyOrders();
   })();
 </script>
 </body>

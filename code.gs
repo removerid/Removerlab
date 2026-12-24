@@ -71,6 +71,8 @@ function doGet(e) {
       result = handleGetRecentShoes_(p);
     } else if (action === "getCashierDashboard") {
       result = handleGetCashierDashboard_(p);
+    } else if (action === "getOwnerDashboard") {
+      result = handleGetOwnerDashboard_(p);
     } else if (action === "getMyOrders") {
       result = handleGetMyOrders_(p);
     } else {
@@ -1189,6 +1191,93 @@ function handleGetDashboard_(params) {
         (sum, s) => sum + Number(s.treatment_count || 0),
         0
       )
+  };
+}
+
+/* =========================
+   OWNER DASHBOARD DATA
+========================= */
+
+function handleGetOwnerDashboard_(params) {
+  let owner;
+
+  try {
+    owner = requireRole_(params, ["admin"]);
+  } catch (err) {
+    return {
+      success: false,
+      message: safeError_(err)
+    };
+  }
+
+  // Hanya akun pemilik utama yang boleh membuka data Owner.
+  const ownerEmail = String(owner.user.email || "").toLowerCase();
+
+  if (ownerEmail !== "info.removerid@gmail.com") {
+    return {
+      success: false,
+      message: "Akses khusus Owner Remove Laboratory."
+    };
+  }
+
+  const userSheet = getSheet_("Users", RL_HEADERS.Users);
+  const userMap = headerMap_(userSheet);
+  const userRows = userSheet.getDataRange().getValues();
+
+  const users = [];
+
+  for (let i = 1; i < userRows.length; i++) {
+    const userId = String(cell_(userRows[i], userMap, "user_id") || "");
+    if (!userId) continue;
+
+    users.push({
+      user_id: userId,
+      name: String(cell_(userRows[i], userMap, "name") || ""),
+      email: String(cell_(userRows[i], userMap, "email") || ""),
+      role: String(cell_(userRows[i], userMap, "role") || "customer").toLowerCase(),
+      account_status: String(cell_(userRows[i], userMap, "account_status") || "active").toLowerCase()
+    });
+  }
+
+  const orderData = readOrders_();
+  const orders = orderData.orders;
+
+  const countStatus = status =>
+    orders.filter(o => o.status === status).length;
+
+  return {
+    success: true,
+    owner: {
+      name: owner.user.name,
+      email: ownerEmail,
+      role: "admin"
+    },
+    summary: {
+      totalUsers: users.length,
+      totalCustomers: users.filter(u => u.role === "customer").length,
+      totalCashiers: users.filter(u => u.role === "cashier").length,
+      totalManagers: users.filter(u => u.role === "manager").length,
+      totalOrders: orders.length,
+      pending: countStatus("PENDING"),
+      waitingCustomer: countStatus("WAITING_CUSTOMER"),
+      approved: countStatus("APPROVED"),
+      inProgress: countStatus("IN_PROGRESS"),
+      ready: countStatus("READY"),
+      completed: countStatus("COMPLETED"),
+      rejected: countStatus("REJECTED")
+    },
+    team: users.filter(u =>
+      ["admin", "manager", "cashier"].includes(u.role)
+    ),
+    recentOrders: orders.slice(-10).reverse().map(o => ({
+      order_id: o.order_id,
+      customer_name: o.customer_name,
+      shoe_model: o.shoe_model,
+      service: o.service,
+      price: o.price,
+      status: o.status,
+      created_at: o.created_at
+    }))
   };
 }
 

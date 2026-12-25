@@ -129,6 +129,7 @@ function doPost(e) {
       "rejectOrder",
       "respondOrderOffer",
       "updateOrderStatus",
+      "updateOrderGroupStatus",
       "setUserRole"
     ];
 
@@ -214,6 +215,9 @@ function dispatchPostAction_(action, payload) {
 
     case "updateOrderStatus":
       return handleUpdateOrderStatus_(payload);
+
+    case "updateOrderGroupStatus":
+      return handleUpdateOrderGroupStatus_(payload);
 
     case "setUserRole":
       return handleSetUserRole_(payload);
@@ -1627,7 +1631,8 @@ function handleCreateWalkInOrder_(payload) {
       customer_name: customerName, phone: phone, city: city,
       shoe_model: model, shoe_jenis: String(item.shoe_jenis || "Sneakers"),
       shoe_material: String(item.shoe_material || "Tidak diketahui"),
-      shoe_warna: String(item.shoe_warna || ""), shoe_photo_url: "",
+      shoe_warna: String(item.shoe_warna || ""),
+      shoe_photo_url: saveImageToDrive_(item.shoe_photo_data || "", RL_CONFIG.SHOES_FOLDER_ID, "WALKIN_SHOE"),
       customer_notes: String(item.customer_notes || ""), service: service,
       addons: String(item.addons || ""), price: price,
       cashier_id: cashier.user.user_id, cashier_name: cashier.user.name || "",
@@ -1749,6 +1754,86 @@ function handleUpdateOrderStatus_(payload) {
   }
   appendOrderLog_(found.order.order_id, staff.user, "STATUS_UPDATED", found.order.status, next, String(payload.notes || ""));
   return { success: true, status: next, message: next === "COMPLETED" ? "Pesanan selesai. Treatment dan reward member diperbarui jika pelanggan terdaftar." : "Status order diperbarui." };
+}
+
+/**
+ * Memproses perpindahan status seluruh sepatu dalam satu transaksi.
+ * READY dan COMPLETED tidak lagi diproses satu per satu dari dashboard kasir.
+ */
+function handleUpdateOrderGroupStatus_(payload) {
+  let staff;
+  try { staff = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+
+  const groupId = String(payload.order_group_id || "").trim();
+  const next = String(payload.status || "").trim().toUpperCase();
+  if (!groupId) return { success: false, message: "ID transaksi tidak ditemukan." };
+
+  const allowedNext = {
+    APPROVED: "IN_PROGRESS",
+    IN_PROGRESS: "READY",
+    READY: "COMPLETED"
+  };
+  const expected = Object.keys(allowedNext).find(k => allowedNext[k] === next);
+  if (!expected) return { success: false, message: "Perubahan status transaksi tidak diizinkan." };
+
+  const data = readOrders_();
+  const group = data.orders.filter(o => o.order_group_id === groupId || (!o.order_group_id && o.order_id === groupId));
+  if (!group.length) return { success: false, message: "Transaksi tidak ditemukan." };
+
+  const invalid = group.filter(o => o.status !== expected);
+  if (invalid.length) {
+    return {
+      success: false,
+      message: "Status sepatu dalam transaksi belum seragam. Muat ulang dan periksa detail transaksi sebelum melanjutkan."
+    };
+  }
+
+  const method = String(payload.payment_method || "").trim().toUpperCase();
+  if (next === "COMPLETED" && !["CASH", "QRIS"].includes(method)) {
+    return { success: false, message: "Pilih metode pembayaran tunai atau QRIS." };
+  }
+
+  const now = new Date();
+  const updates = [];
+  group.forEach(order => {
+    const row = data.sheet.getRange(order._row, 1, 1, data.sheet.getLastColumn()).getValues()[0];
+    setCell_(row, data.map, "status", next);
+    setCell_(row, data.map, "updated_at", now);
+    if (!order.cashier_id) {
+      setCell_(row, data.map, "cashier_id", staff.user.user_id);
+      setCell_(row, data.map, "cashier_name", staff.user.name || "");
+    }
+    if (next === "COMPLETED") {
+      setCell_(row, data.map, "payment_method", method);
+      setCell_(row, data.map, "payment_status", "PAID");
+    }
+    updates.push({ order: order, row: row });
+  });
+
+  updates.forEach(u => data.sheet.getRange(u.order._row, 1, 1, u.row.length).setValues([u.row]));
+  SpreadsheetApp.flush();
+
+  updates.forEach(u => {
+    if (next === "COMPLETED") recordTreatmentForCompletedOrder_(u.order, staff);
+    appendOrderLog_(
+      u.order.order_id,
+      staff.user,
+      "GROUP_STATUS_UPDATED",
+      expected,
+      next,
+      "Transaksi " + groupId + (next === "COMPLETED" ? " / " + method : "")
+    );
+  });
+
+  return {
+    success: true,
+    order_group_id: groupId,
+    status: next,
+    updated_count: updates.length,
+    total: group.reduce((sum, o) => sum + Number(o.price || 0), 0),
+    message: group.length + " sepatu dalam satu transaksi berhasil diperbarui."
+  };
 }
 
 function handleSetUserRole_(payload) {

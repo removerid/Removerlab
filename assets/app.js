@@ -1,11 +1,10 @@
-
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
  * VERSION: UPDATED
  * FILE: assets/app.js
  *******************************************************/
 
-const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54jMa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
 
 const WA_ADMIN = "6288219502862";
 const USER_STORAGE_KEY = "removerUser";
@@ -519,6 +518,8 @@ async function callApi(action, payload = {}) {
   const orderActions = [
     "createOrder",
     "offerOrder",
+    "confirmOrderGroup",
+    "createWalkInOrder",
     "rejectOrder",
     "respondOrderOffer",
     "updateOrderStatus",

@@ -1,200 +1,582 @@
-/**
- * REMOVERLAB Owner Dashboard API (Google Apps Script)
- * Membaca langsung dari tab `SEPATU MASUK` (dan opsional `EXPENSES` / `PENGELUARAN`)
- * tanpa migrasi/explode data ke tabel baru.
- */
+/*******************************************************
+ * REMOVE LABORATORY — FRONTEND API CLIENT
+ * VERSION: UPDATED
+ * FILE: assets/app.js
+ *******************************************************/
 
-const OWNER_DASHBOARD_CONFIG = {
 const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
-  SHEET_ORDERS: 'SEPATU MASUK',
-  SHEET_EXPENSES: 'EXPENSES',
-  NON_SHOE_KEYWORDS: ['BAG CLEAN', 'BANDANA', 'KAOS KAKI']
-};
 
-function getOwnerDashboardData(filters = {}) {
-  const ss = OWNER_DASHBOARD_CONFIG.SPREADSHEET_ID
-    ? SpreadsheetApp.openById(OWNER_DASHBOARD_CONFIG.SPREADSHEET_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
+const WA_ADMIN = "6288219502862";
+const USER_STORAGE_KEY = "removerUser";
+const LOGO_LOCAL_PATH = "assets/lingkar-putih.webp";
 
-  const ordersSheet = ss.getSheetByName(OWNER_DASHBOARD_CONFIG.SHEET_ORDERS);
-  if (!ordersSheet) {
-    return { ok: false, error: 'Sheet tidak ditemukan: ' + OWNER_DASHBOARD_CONFIG.SHEET_ORDERS };
+/* =====================================================
+   SESSION
+===================================================== */
+
+function getCurrentUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "null");
+  } catch (e) {
+    return null;
+  }
+}
+
+function setCurrentUser(userObj) {
+  try {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userObj));
+  } catch (e) {
+    console.error("Gagal menyimpan sesi:", e);
+  }
+}
+
+function clearCurrentUser() {
+  localStorage.removeItem(USER_STORAGE_KEY);
+}
+
+function goHome() {
+  window.location.href = "index.html";
+}
+
+function goLogin() {
+  window.location.href = "login.html";
+}
+
+function goDashboard() {
+  window.location.href = "dashboard.html";
+}
+
+function goRoleDashboard() {
+  const user = getCurrentUser() || {};
+  const role = String(user.role || "customer").toLowerCase();
+
+  if (["cashier", "manager", "admin"].includes(role)) {
+    window.location.href = "cashier.html";
+    return;
   }
 
-  const rows = ordersSheet.getDataRange().getValues();
-  if (rows.length < 2) {
-    return {
-      ok: true,
-      summary: { totalOrders: 0, totalShoes: 0, totalRevenue: 0, totalExpenses: 0, netProfit: 0 },
-      byKasir: {},
-      byTreatment: {},
-      recentOrders: []
-    };
+  goDashboard();
+}
+
+function doLogout(redirectToHome = true) {
+  clearCurrentUser();
+
+  if (redirectToHome) {
+    goHome();
+  } else {
+    window.location.reload();
+  }
+}
+
+/* =====================================================
+   UTILITIES
+===================================================== */
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function normalizePhone62(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+
+  if (!digits) return "";
+  if (digits.startsWith("628")) return digits;
+
+  if (digits.startsWith("62")) {
+    return "62" + digits.slice(2).replace(/^0+/, "");
   }
 
-  const headers = rows[0].map(h => String(h || '').trim().toUpperCase());
-  const idx = (name) => headers.indexOf(name);
-
-  const cOrderId = idx('ID ORDER');
-  const cTglMasuk = idx('TANGGAL MASUK');
-  const cTglKeluar = idx('TANGGAL KELUAR');
-  const cKasir = idx('KASIR');
-  const cNama = idx('NAMA');
-  const cKet = idx('KET');
-  const cNoHp = idx('NO HP');
-  const cTreatment = idx('TREATMENT');
-  const cJml = idx('JML');
-  const cNote = idx('NOTE');
-  const cTotalBayar = idx('TOTAL PEMBAYARAN');
-  const cFotoBefore = idx('FOTO BEFORE');
-  const cFotoAfter = idx('FOTO AFTER');
-
-  const filterKasir = String(filters.kasir || '').trim().toUpperCase();
-  const filterKet = String(filters.ket || '').trim().toUpperCase();
-
-  let totalOrders = 0;
-  let totalShoes = 0;
-  let totalRevenue = 0;
-  let nonShoeCount = 0;
-  let zeroQtyCount = 0;
-
-  const byKasir = {};
-  const byTreatment = {};
-  const orders = [];
-
-  for (let r = 1; r < rows.length; r++) {
-    const row = rows[r];
-    const orderId = cOrderId >= 0 ? String(row[cOrderId] || '').trim() : '';
-    const nama = cNama >= 0 ? String(row[cNama] || '').trim() : '';
-    const treatment = cTreatment >= 0 ? String(row[cTreatment] || '').trim() : '';
-
-    if (!orderId && !nama && !treatment) continue;
-
-    const kasir = cKasir >= 0 ? String(row[cKasir] || '').trim() : '';
-    const ket = cKet >= 0 ? String(row[cKet] || '').trim() : '';
-
-    if (filterKasir && kasir.toUpperCase() !== filterKasir) continue;
-    if (filterKet && ket.toUpperCase() !== filterKet) continue;
-
-    const jml = parseOwnerInt_(cJml >= 0 ? row[cJml] : 0);
-    const totalBayar = parseOwnerCurrency_(cTotalBayar >= 0 ? row[cTotalBayar] : 0);
-    const upperTreatment = treatment.toUpperCase();
-    const isNonShoe = OWNER_DASHBOARD_CONFIG.NON_SHOE_KEYWORDS.some(k => upperTreatment.indexOf(k) !== -1);
-
-    if (isNonShoe) nonShoeCount++;
-    if (jml <= 0) zeroQtyCount++;
-
-    totalOrders++;
-    totalShoes += jml;
-    totalRevenue += totalBayar;
-
-    const kasirKey = kasir || 'TANPA KASIR';
-    if (!byKasir[kasirKey]) byKasir[kasirKey] = { orders: 0, shoes: 0, revenue: 0 };
-    byKasir[kasirKey].orders++;
-    byKasir[kasirKey].shoes += jml;
-    byKasir[kasirKey].revenue += totalBayar;
-
-    const treatKey = treatment || 'TANPA TREATMENT';
-    if (!byTreatment[treatKey]) byTreatment[treatKey] = { orders: 0, shoes: 0, revenue: 0 };
-    byTreatment[treatKey].orders++;
-    byTreatment[treatKey].shoes += jml;
-    byTreatment[treatKey].revenue += totalBayar;
-
-    orders.push({
-      orderId: orderId,
-      tanggalMasuk: cTglMasuk >= 0 ? formatOwnerDate_(row[cTglMasuk]) : '',
-      tanggalKeluar: cTglKeluar >= 0 ? formatOwnerDate_(row[cTglKeluar]) : '',
-      kasir: kasir,
-      nama: nama,
-      ket: ket,
-      noHp: cNoHp >= 0 ? String(row[cNoHp] || '').trim() : '',
-      treatment: treatment,
-      jml: jml,
-      isNonShoe: isNonShoe,
-      note: cNote >= 0 ? String(row[cNote] || '').trim() : '',
-      totalPembayaran: totalBayar,
-      fotoBeforeRef: cFotoBefore >= 0 ? String(row[cFotoBefore] || '').trim() : '',
-      fotoAfterRef: cFotoAfter >= 0 ? String(row[cFotoAfter] || '').trim() : ''
-    });
+  if (digits.startsWith("08")) {
+    return "62" + digits.slice(1);
   }
 
-  const totalExpenses = getOwnerExpensesTotal_(ss);
-  const netProfit = totalRevenue - totalExpenses;
+  if (digits.startsWith("8")) {
+    return "62" + digits;
+  }
 
-  return {
-    ok: true,
-    updatedAt: new Date().toISOString(),
-    summary: {
-      totalOrders: totalOrders,
-      totalShoes: totalShoes,
-      totalRevenue: totalRevenue,
-      totalExpenses: totalExpenses,
-      netProfit: netProfit,
-      nonShoeCount: nonShoeCount,
-      zeroQtyCount: zeroQtyCount
-    },
-    byKasir: byKasir,
-    byTreatment: byTreatment,
-    recentOrders: orders.slice(-50).reverse()
+  return digits;
+}
+
+// Kompatibilitas untuk login.html yang memanggil phone62().
+function phone62(value) {
+  return normalizePhone62(value);
+}
+
+function isSafeImageUrl(url) {
+  const raw = String(url || "").trim();
+
+  if (!raw) return false;
+
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(raw)) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch (e) {
+    return false;
+  }
+}
+
+function normalizeDriveImageUrl(url, size = "w800") {
+  const raw = String(url || "").trim();
+
+  if (!isSafeImageUrl(raw)) return "";
+  if (raw.startsWith("data:image/")) return raw;
+
+  const patterns = [
+    /drive\.usercontent\.googleapis\.com\/download\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
+    /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/open\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/uc\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/thumbnail\?[^#]*[?&]id=([a-zA-Z0-9_-]+)/i
+  ];
+
+  for (const pattern of patterns) {
+    const match = raw.match(pattern);
+
+    if (match && match[1]) {
+      return "https://drive.google.com/thumbnail?id=" +
+        match[1] + "&sz=" + size;
+    }
+  }
+
+  return raw;
+}
+
+function withCacheBust(url) {
+  if (!isSafeImageUrl(url)) return "";
+
+  if (String(url).startsWith("data:image/")) {
+    return url;
+  }
+
+  const normalized = normalizeDriveImageUrl(url, "w800");
+
+  const clean = normalized
+    .replace(/[?&]v=\d+(&|$)/, "$1")
+    .replace(/[?&]$/, "");
+
+  return clean + (clean.includes("?") ? "&" : "?") +
+    "v=" + Date.now();
+}
+
+/* =====================================================
+   LOGO
+===================================================== */
+
+function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
+  const img = document.getElementById(imgId);
+  const fallback = document.getElementById(fallbackId);
+
+  if (!img) return;
+
+  img.src = LOGO_LOCAL_PATH;
+
+  img.onerror = function() {
+    img.style.display = "none";
+
+    if (fallback) {
+      fallback.style.display = "block";
+    }
   };
 }
 
-function getOwnerExpensesTotal_(ss) {
-  const expSheet = ss.getSheetByName(OWNER_DASHBOARD_CONFIG.SHEET_EXPENSES) || ss.getSheetByName('PENGELUARAN');
-  if (!expSheet) return 0;
+/* =====================================================
+   IMAGE COMPRESSION
+===================================================== */
 
-  const data = expSheet.getDataRange().getValues();
-  if (data.length < 2) return 0;
+function compressImageFile(file, maxSize, quality, callback) {
+  const reader = new FileReader();
 
-  const headers = data[0].map(h => String(h || '').trim().toUpperCase());
-  const idxTunai = headers.indexOf('TUNAI');
-  const idxKas = headers.indexOf('KAS');
+  reader.onerror = function() {
+    callback("");
+  };
 
-  let total = 0;
-  for (let r = 1; r < data.length; r++) {
-    const row = data[r];
-    const valTunai = idxTunai >= 0 ? parseOwnerCurrency_(row[idxTunai]) : 0;
-    const valKas = idxKas >= 0 ? parseOwnerCurrency_(row[idxKas]) : 0;
-    total += (valTunai || valKas || 0);
-  }
-  return total;
+  reader.onload = function(event) {
+    const img = new Image();
+
+    img.onerror = function() {
+      callback("");
+    };
+
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+
+      const scale = Math.min(
+        1,
+        maxSize / Math.max(img.width, img.height)
+      );
+
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+
+      const ctx = canvas.getContext("2d");
+
+      if (!ctx) {
+        callback("");
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      callback(canvas.toDataURL("image/jpeg", quality));
+    };
+
+    img.src = event.target.result;
+  };
+
+  reader.readAsDataURL(file);
 }
 
-function doGet(e) {
-  const params = (e && e.parameter) || {};
-  const action = String(params.action || 'ownerDashboard');
+/* =====================================================
+   API VALIDATION
+===================================================== */
 
-  let payload;
-  if (action === 'ownerDashboard') {
-    payload = getOwnerDashboardData({
-      kasir: params.kasir || '',
-      ket: params.ket || ''
+function validateApiUrl() {
+  try {
+    const url = new URL(API_URL);
+
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "script.google.com" &&
+      url.pathname.includes("/macros/s/") &&
+      url.pathname.endsWith("/exec")
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
+/* =====================================================
+   REQUEST ID
+===================================================== */
+
+function makeRequestId() {
+  if (window.crypto && crypto.randomUUID) {
+    return crypto.randomUUID().replace(/-/g, "");
+  }
+
+  return "rl" + Date.now().toString(36) +
+    Math.random().toString(36).slice(2);
+}
+
+/* =====================================================
+   API GET — JSONP
+===================================================== */
+
+function callApiGet(params = {}) {
+  return new Promise((resolve, reject) => {
+
+    if (!validateApiUrl()) {
+      reject(new Error(
+        "URL deployment Apps Script tidak valid."
+      ));
+      return;
+    }
+
+    const callbackName = "rl_cb_" +
+      Date.now() + "_" +
+      Math.floor(Math.random() * 100000);
+
+    const url = new URL(API_URL);
+
+    Object.keys(params).forEach(key => {
+      const value = params[key];
+
+      if (value !== undefined && value !== null && value !== "") {
+        url.searchParams.set(key, String(value));
+      }
     });
-  } else {
-    payload = { ok: false, error: 'Action tidak dikenali: ' + action };
+
+    url.searchParams.set("callback", callbackName);
+
+    const script = document.createElement("script");
+
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(
+        "Server tidak merespons. Periksa deployment Apps Script."
+      ));
+    }, 20000);
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[callbackName];
+
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+    }
+
+    window[callbackName] = function(data) {
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = function() {
+      cleanup();
+      reject(new Error(
+        "Gagal menghubungi API Remove Laboratory."
+      ));
+    };
+
+    script.src = url.toString();
+    document.body.appendChild(script);
+  });
+}
+
+/* =====================================================
+   API POST — REQUEST + POLLING
+===================================================== */
+
+async function callApiPost(action, payload = {}) {
+
+  if (!validateApiUrl()) {
+    throw new Error(
+      "URL deployment Apps Script tidak valid."
+    );
   }
 
-  return ContentService
-    .createTextOutput(JSON.stringify(payload))
-    .setMimeType(ContentService.MimeType.JSON);
-}
+  const requestId = makeRequestId();
 
-function parseOwnerInt_(val) {
-  const n = parseInt(String(val || '0').replace(/[^0-9-]/g, ''), 10);
-  return isNaN(n) ? 0 : Math.max(0, n);
-}
+  const body = JSON.stringify({
+    action: action,
+    payload: payload,
+    request_id: requestId
+  });
 
-function parseOwnerCurrency_(val) {
-  if (typeof val === 'number') return val;
-  const cleaned = String(val || '0').replace(/[^0-9.-]/g, '');
-  const n = Number(cleaned);
-  return isNaN(n) ? 0 : n;
-}
+  try {
+    await fetch(API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      redirect: "follow",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: body
+    });
 
-function formatOwnerDate_(val) {
-  if (!val) return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, Session.getScriptTimeZone() || 'Asia/Makassar', 'dd/MM/yyyy');
+  } catch (error) {
+    throw new Error(
+      "Pengiriman data gagal: " +
+      (error.message || "koneksi terputus")
+    );
   }
-  return String(val).trim();
+
+  for (let attempt = 0; attempt < 25; attempt++) {
+
+    await new Promise(resolve => {
+      setTimeout(resolve, attempt < 3 ? 700 : 1000);
+    });
+
+    const result = await callApiGet({
+      action: "poll",
+      request_id: requestId
+    });
+
+    if (result && result.pending) {
+      continue;
+    }
+
+    if (result && typeof result.success === "boolean") {
+      return result;
+    }
+  }
+
+  throw new Error(
+    "Server belum memberikan konfirmasi. " +
+    "Periksa Apps Script sebelum mengirim ulang data."
+  );
+}
+
+/* =====================================================
+   MAIN API ROUTER
+===================================================== */
+
+async function callApi(action, payload = {}) {
+
+  /* REGISTER & LOGIN */
+
+  if (action === "register" || action === "login") {
+
+    const result = await callApiPost(action, payload);
+
+    if (
+      result &&
+      result.success &&
+      result.user_id &&
+      result.token
+    ) {
+      setCurrentUser(result);
+    }
+
+    return result;
+  }
+
+  /* DASHBOARD */
+
+  if (action === "getDashboard") {
+
+    const current = getCurrentUser() || {};
+
+    const token = payload.token || current.token || "";
+    const userId = payload.user_id || current.user_id || "";
+
+    const result = await callApiGet({
+      action: "getDashboard",
+      user_id: userId,
+      token: token
+    });
+
+    if (result && result.success && result.user) {
+
+      const merged = Object.assign(
+        {},
+        current,
+        result.user,
+        { token: token }
+      );
+
+      setCurrentUser(merged);
+    }
+
+    return result;
+  }
+
+  /* UPDATE PROFILE & ADD SHOE */
+
+  if (
+    action === "updateProfile" ||
+    action === "addShoe"
+  ) {
+
+    const current = getCurrentUser() || {};
+
+    const token = payload.token || current.token || "";
+    const userId = payload.user_id || current.user_id || "";
+
+    if (!userId || !token) {
+      return {
+        success: false,
+        message:
+          "Sesi login tidak tersedia. Silakan login kembali."
+      };
+    }
+
+    const result = await callApiPost(
+      action,
+      Object.assign({}, payload, {
+        user_id: userId,
+        token: token
+      })
+    );
+
+    if (
+      result &&
+      result.success &&
+      action === "updateProfile" &&
+      result.user
+    ) {
+
+      const merged = Object.assign(
+        {},
+        current,
+        result.user,
+        { token: token }
+      );
+
+      setCurrentUser(merged);
+      result.photo = result.user.photo || "";
+    }
+
+    if (
+      result &&
+      result.success &&
+      action === "addShoe"
+    ) {
+      result.photo_url = result.photo_url || "";
+    }
+
+    return result;
+  }
+
+  /* ROLE-BASED DASHBOARDS / ORDERS */
+
+  if (action === "getCashierDashboard" || action === "getMyOrders") {
+    const current = getCurrentUser() || {};
+
+    return callApiGet({
+      action: action,
+      user_id: current.user_id || "",
+      token: current.token || ""
+    });
+  }
+
+  const orderActions = [
+    "createOrder",
+    "offerOrder",
+    "confirmOrderGroup",
+    "createWalkInOrder",
+    "rejectOrder",
+    "respondOrderOffer",
+    "updateOrderStatus",
+    "setUserRole"
+  ];
+
+  if (orderActions.includes(action)) {
+    const current = getCurrentUser() || {};
+
+    if (!current.user_id || !current.token) {
+      return {
+        success: false,
+        message: "Sesi login tidak tersedia. Silakan login kembali."
+      };
+    }
+
+    return callApiPost(action, Object.assign({}, payload, {
+      user_id: current.user_id,
+      token: current.token
+    }));
+  }
+
+  /* RECENT SHOES */
+
+  if (action === "getRecentShoes") {
+    return callApiGet({
+      action: "getRecentShoes",
+      limit: payload.limit || 8
+    });
+  }
+
+  return {
+    success: false,
+    message: "Action tidak dikenali: " + action
+  };
+}
+
+/* =====================================================
+   API CONNECTION TEST
+===================================================== */
+
+async function testApiConnection() {
+  try {
+    const result = await callApiGet({
+      action: "ping"
+    });
+
+    console.log("REMOVE LAB API:", result);
+    return result;
+
+  } catch (error) {
+    console.error("REMOVE LAB API ERROR:", error);
+    throw error;
+  }
 }

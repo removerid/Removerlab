@@ -29,6 +29,27 @@
 .walkin-cancel{flex:0 0 auto!important}
 .walkin-footnote{font-size:11px;color:#888;margin:12px 0 0}
 
+
+/* Modal-first cashier experience */
+.modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(12,12,12,.48);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:22px}
+.modal-backdrop.hidden{display:none!important}
+.modal-dialog{width:min(760px,100%);max-height:min(88vh,900px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.28);padding:22px}
+.modal-dialog.modal-wide{width:min(900px,100%)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #eee;margin-bottom:16px}
+.modal-head h2{margin:0;font-size:20px}
+.modal-close{width:38px;height:38px;border:0;border-radius:10px;background:#f2f2f2;font-size:24px;cursor:pointer}
+.transaction{display:block;width:100%;text-align:left;color:inherit;font:inherit;transition:border-color .15s,transform .15s;box-shadow:0 2px 8px rgba(0,0,0,.025)}
+.transaction:hover{border-color:#aaa;transform:translateY(-1px)}
+.transaction-card-main{display:flex;gap:13px;align-items:center;margin-top:12px}
+.transaction-photo{width:78px;height:78px;flex:0 0 78px;border-radius:12px;overflow:hidden;background:#f1f1f1;display:grid;place-items:center;font-size:27px}
+.transaction-photo img{width:100%;height:100%;object-fit:cover}
+.transaction-card-info{min-width:0;flex:1}
+.transaction-card-info b{display:block;font-size:14px;margin-bottom:5px}
+.transaction-card-info .muted{line-height:1.5}
+.transaction-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #f0f0f0}
+.walkin-panel{margin-top:16px!important}
+.walkin-modal-content{max-height:calc(88vh - 90px);overflow:auto}
+@media(max-width:600px){.modal-backdrop{padding:10px;align-items:flex-end}.modal-dialog{padding:17px;border-radius:18px 18px 12px 12px;max-height:92vh}.modal-head h2{font-size:18px}.transaction-photo{width:64px;height:64px;flex-basis:64px}}
 @media(max-width:950px){.layout{grid-template-columns:1fr}.side{display:none}.columns{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.walkin-collapsed{align-items:flex-start;flex-direction:column;padding:14px}.walkin-open{width:100%}.walkin-form{padding:8px 14px 16px}.walkin-grid{grid-template-columns:1fr}.walkin-grid .full{grid-column:auto}.brand-logo{width:130px;height:130px}.scroll-list{max-height:430px}.main{padding:16px}.top h1{font-size:24px}.stats{gap:8px;grid-template-columns:repeat(2,1fr)}.stat{padding:13px}.stat b{font-size:24px}.columns{display:block}.panel{margin-bottom:13px}}
 </style>
 </head>
@@ -46,16 +67,24 @@
 <div class="stat"><b id="nTransactions">0</b><span>Total transaksi</span></div>
 </div>
 
-<div class="columns">
-<section class="panel"><h2>Pesanan Masuk · per Transaksi</h2><input id="orderSearch" class="order-search" type="search" placeholder="Cari nama, WhatsApp, ID transaksi, atau model sepatu..."><div class="filters"><button class="filter active" data-filter="ALL">Semua</button><button class="filter" data-filter="PENDING">Menunggu ACC</button><button class="filter" data-filter="APPROVED">Terkonfirmasi</button><button class="filter" data-filter="IN_PROGRESS">Dalam Proses</button><button class="filter" data-filter="READY">Siap Diambil</button><button class="filter" data-filter="COMPLETED">Selesai</button></div><div id="orderList" class="scroll-list"><div class="empty">Memuat transaksi...</div></div><div class="actions"><button class="btn light" onclick="loadCashier(this)">↻ Refresh Pesanan</button></div></section>
-<section class="panel"><h2>Detail Transaksi</h2><div id="detail"><div class="empty">Pilih transaksi di sebelah kiri untuk melihat seluruh sepatu.</div></div></section>
-</div>
-<section class="walkin-panel" id="walkinPanel" style="margin-top:16px">
+<section class="panel">
+ <div class="transaction-section-head"><h2>Pesanan Masuk · per Transaksi</h2><span class="muted">Pilih kartu untuk melihat detail</span></div>
+ <input id="orderSearch" class="order-search" type="search" placeholder="Cari nama, WhatsApp, ID transaksi, atau model sepatu...">
+ <div class="filters"><button class="filter active" data-filter="ALL">Semua</button><button class="filter" data-filter="PENDING">Menunggu ACC</button><button class="filter" data-filter="APPROVED">Terkonfirmasi</button><button class="filter" data-filter="IN_PROGRESS">Dalam Proses</button><button class="filter" data-filter="READY">Siap Diambil</button><button class="filter" data-filter="COMPLETED">Selesai</button></div>
+ <div id="orderList" class="scroll-list"><div class="empty">Memuat transaksi...</div></div>
+ <div class="actions"><button class="btn light" onclick="loadCashier(this)">↻ Refresh Pesanan</button></div>
+</section>
+<section class="walkin-panel" id="walkinPanel">
  <div class="walkin-collapsed">
-  <div class="walkin-intro"><div class="walkin-icon">＋</div><div><h2>Sepatu Masuk Manual · Walk-in</h2><p>Untuk pelanggan tanpa akun Remove. Isi data, foto sepatu, dan simpan sebagai satu transaksi.</p></div></div>
-  <button class="btn walkin-open" id="walkinToggle" type="button" aria-expanded="false" aria-controls="walkinForm" onclick="toggleWalkIn()"><span>＋</span> Tambah Walk-in</button>
+  <div class="walkin-intro"><div class="walkin-icon">＋</div><div><h2>Sepatu Masuk Manual · Walk-in</h2><p>Catat pelanggan tanpa akun, tambahkan foto setiap sepatu, lalu kirim detail transaksi melalui WhatsApp.</p></div></div>
+  <button class="btn walkin-open" id="walkinToggle" type="button" aria-expanded="false" onclick="toggleWalkIn(true)">＋ Tambah Walk-in</button>
  </div>
- <div id="walkinForm" class="walkin-form hidden">
+</section>
+<div id="walkinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="walkinModalTitle" onclick="if(event.target===this)toggleWalkIn(false)">
+ <div class="modal-dialog modal-wide">
+  <div class="modal-head"><h2 id="walkinModalTitle">Sepatu Masuk Manual · Walk-in</h2><button class="modal-close" type="button" aria-label="Tutup" onclick="toggleWalkIn(false)">×</button></div>
+  <div class="walkin-modal-content">
+ <div id="walkinForm" class="walkin-form">
   <div class="walkin-grid">
    <div><label>Nama pelanggan</label><input id="walkinName" placeholder="Nama pelanggan"></div>
    <div><label>Nomor WhatsApp</label><input id="walkinPhone" placeholder="08xxxxxxxxxx" inputmode="tel"></div>
@@ -79,7 +108,15 @@
   <div id="walkinNotice" class="notice hidden"></div>
   <p class="walkin-footnote">Transaksi Walk-in tidak menambah stamp member.</p>
  </div>
-</section>
+  </div>
+ </div>
+</div>
+<div id="transactionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle" onclick="if(event.target===this)closeTransactionModal()">
+ <div class="modal-dialog">
+  <div class="modal-head"><h2 id="transactionModalTitle">Detail Transaksi</h2><button class="modal-close" type="button" aria-label="Tutup" onclick="closeTransactionModal()">×</button></div>
+  <div id="detail"><div class="empty">Pilih transaksi untuk melihat detail.</div></div>
+ </div>
+</div>
 <div class="panel" style="margin-top:16px"><h2>Catatan Operasional</h2><div class="muted">Satu kartu mewakili satu transaksi. Total merupakan penjumlahan harga setiap sepatu. Identitas kasir dicatat pada setiap item saat kasir mengonfirmasi atau mulai menangani pesanan.</div><div id="pageNotice" class="notice hidden"></div></div>
 </main></div>
 <script src="assets/app.js"></script>
@@ -114,9 +151,10 @@ function renderList(){
   return matchesFilter&&(!q||hay.includes(q));
  });
  if(!shown.length){list.innerHTML='<div class="empty">Tidak ada transaksi yang cocok dengan pencarian atau kategori ini.</div>';return}
- list.innerHTML=shown.map(t=>'<div class="transaction '+(selectedGroup===t.id?'selected':'')+'" onclick="selectTransaction(\''+safe(t.id)+'\')"><div class="transaction-head"><strong>'+safe(t.id)+'</strong><span class="pill">'+safe(t.status==='MIXED'?'Beberapa status':statusLabel(t.status))+'</span></div><p>'+safe(t.customer_name)+' · '+safe(t.phone)+' · '+t.items.length+' sepatu · '+safe(t.created_at)+'</p><div class="transaction-head"><span class="muted">Total pesanan</span><span class="transaction-total">'+money(t.total)+'</span></div></div>').join('');
+ list.innerHTML=shown.map(t=>{const first=t.items[0]||{};const single=t.items.length===1;const photo=first.shoe_photo_url?'<img src="'+safe(first.shoe_photo_url)+'" alt="Foto sepatu">':'👟';const shoeSummary=single?safe(first.shoe_model||'Sepatu'):(t.items.length+' sepatu · '+t.items.slice(0,2).map(x=>safe(x.shoe_model)).join(', ')+(t.items.length>2?' + lainnya':''));const shoeMeta=single?[first.shoe_warna,first.shoe_jenis].filter(Boolean).map(safe).join(' · '):'Satu transaksi untuk seluruh sepatu';return '<button type="button" class="transaction '+(selectedGroup===t.id?'selected':'')+'" onclick="selectTransaction(\''+safe(t.id)+'\')"><div class="transaction-head"><strong>'+safe(t.customer_name||'Pelanggan')+'</strong><span class="pill">'+safe(t.status==='MIXED'?'Beberapa status':statusLabel(t.status))+'</span></div><div class="transaction-card-main"><div class="transaction-photo">'+photo+'</div><div class="transaction-card-info"><b>'+shoeSummary+'</b><div class="muted">'+shoeMeta+'</div><div class="muted">'+safe(t.phone||'-')+'</div></div></div><div class="transaction-meta"><span class="muted">'+t.items.length+' sepatu · '+safe(t.created_at)+'</span><span class="transaction-total">'+money(t.total)+'</span></div></button>'}).join('');
 }
 function selectTransaction(id){selectedGroup=id;renderList();renderDetail()}
+function closeTransactionModal(){$('transactionModal').classList.add('hidden');document.body.style.overflow=''}
 function renderItem(o){
  let html='<div class="item-detail"><div class="detail-top"><div class="thumb">'+(o.shoe_photo_url?'<img src="'+safe(o.shoe_photo_url)+'" alt="Foto '+safe(o.shoe_model)+'">':'👟')+'</div><div><h3>'+safe(o.shoe_model)+'</h3><b>'+safe(o.order_id)+'</b><p class="muted">'+safe(o.shoe_jenis)+' · '+safe(o.shoe_material)+' · '+safe(o.shoe_warna)+'</p><span class="pill">'+safe(statusLabel(o.status))+'</span></div></div><div class="fields"><div><label>Catatan pelanggan</label><div>'+safe(o.customer_notes||'-')+'</div></div>';
  if(['PENDING','WAITING_CUSTOMER'].includes(o.status)){
@@ -128,7 +166,7 @@ function renderItem(o){
 }
 function renderDetail(){
  const t=transactions.find(x=>x.id===selectedGroup),box=$('detail');
- if(!t){box.innerHTML='<div class="empty">Pilih transaksi di sebelah kiri.</div>';return}
+ if(!t){box.innerHTML='<div class="empty">Pilih transaksi untuk melihat detail.</div>';return}
  const pending=t.items.filter(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status));
  let action='';
  if(pending.length){
@@ -142,7 +180,8 @@ function renderDetail(){
  }else if(t.status==='MIXED'){
   action='<div class="notice">Status sepatu dalam transaksi ini berbeda. Periksa data item sebelum melanjutkan agar tidak ada sepatu yang terlewat.</div>';
  }
- box.innerHTML='<div><b>'+safe(t.id)+'</b><p class="muted">'+safe(t.customer_name)+' · '+safe(t.phone)+'</p><p class="muted">'+t.items.length+' sepatu dalam satu transaksi</p><div class="transaction-total">Total transaksi '+money(t.total)+'</div></div>'+t.items.map(renderItem).join('')+action;
+ box.innerHTML='<div><b>'+safe(t.customer_name||'Pelanggan')+'</b><p class="muted">'+safe(t.phone)+' · '+t.items.length+' sepatu dalam satu transaksi</p><p class="muted">ID Transaksi: '+safe(t.id)+' · '+safe(t.created_at)+'</p><div class="transaction-total">Total transaksi '+money(t.total)+'</div></div>'+t.items.map(renderItem).join('')+action;
+ $('transactionModal').classList.remove('hidden');document.body.style.overflow='hidden';
  t.items.forEach(o=>{const sel=$('service_'+o.order_id);if(sel)sel.addEventListener('change',()=>{$('price_'+o.order_id).value=sel.options[sel.selectedIndex].dataset.price||0})});
 }
 async function confirmTransaction(btn,groupId){
@@ -179,12 +218,12 @@ async function completeTransaction(btn,groupId){
  });
 }
 function toggleWalkIn(force){
- const form=$('walkinForm'),button=$('walkinToggle');
- const shouldOpen=typeof force==='boolean'?force:form.classList.contains('hidden');
- form.classList.toggle('hidden',!shouldOpen);
- button.setAttribute('aria-expanded',String(shouldOpen));
- button.innerHTML=shouldOpen?'− Tutup Form':'＋ Tambah Walk-in';
- if(shouldOpen){setTimeout(()=>{const first=$('walkinName');if(first)first.focus();},0);}
+ const button=$('walkinToggle');
+ const shouldOpen=typeof force==='boolean'?force:$('walkinModal').classList.contains('hidden');
+ $('walkinModal').classList.toggle('hidden',!shouldOpen);
+ if(button)button.setAttribute('aria-expanded',String(shouldOpen));
+ document.body.style.overflow=shouldOpen?'hidden':'';
+ if(shouldOpen){setTimeout(()=>{const first=$('walkinName');if(first)first.focus();},50);}
 }
 function previewWalkInPhoto(input){
  const row=input.closest('.walkin-row'),file=input.files&&input.files[0];if(!row)return;
@@ -203,28 +242,43 @@ function addWalkInRow(){
  wrap.appendChild(row);
 }
 async function submitWalkIn(btn){
+ // Buka tab WhatsApp saat klik langsung agar tidak diblokir browser.
+ let waTab=window.open('about:blank','_blank');
  return withLoading(btn,async()=>{
-  const rows=[...document.querySelectorAll('.walkin-row')];
+  const rows=[...document.querySelectorAll('#walkinItems .walkin-row')];
   const items=rows.map(r=>({shoe_model:r.querySelector('.wi-model').value.trim(),shoe_jenis:r.querySelector('.wi-type').value,shoe_material:r.querySelector('.wi-material').value.trim(),shoe_warna:r.querySelector('.wi-color').value.trim(),service:r.querySelector('.wi-service').value,price:r.querySelector('.wi-price').value,customer_notes:r.querySelector('.wi-notes').value.trim(),shoe_photo_data:r._photoData||''}));
-  if(!$('walkinName').value.trim()||!$('walkinPhone').value.trim()||items.some(i=>!i.shoe_model||i.price===''||Number(i.price)<0)){const n=$('walkinNotice');n.textContent='Lengkapi nama, nomor WhatsApp, model sepatu, dan harga setiap item.';n.classList.remove('hidden');return}
+  const customerName=$('walkinName').value.trim(),phone=$('walkinPhone').value.trim();
+  if(!customerName||!phone||items.length===0||items.some(i=>!i.shoe_model||i.price===''||Number(i.price)<0)){
+   if(waTab)waTab.close();const n=$('walkinNotice');n.textContent='Lengkapi nama, nomor WhatsApp, model sepatu, dan harga setiap item.';n.classList.remove('hidden');return;
+  }
   const n=$('walkinNotice');n.textContent='Menyimpan transaksi dan foto sepatu...';n.classList.remove('hidden');
-  const r=await callApi('createWalkInOrder',{customer_name:$('walkinName').value.trim(),phone:$('walkinPhone').value.trim(),city:$('walkinCity').value.trim(),items:items});
+  const r=await callApi('createWalkInOrder',{customer_name:customerName,phone:phone,city:$('walkinCity').value.trim(),items:items});
   n.textContent=r.message||'';
-  if(r.success){$('walkinName').value='';$('walkinPhone').value='';$('walkinItems').innerHTML='';addWalkInRow();toggleWalkIn(false);await loadCashier();selectedGroup=r.order_group_id;renderList();renderDetail();}
+  if(r.success){
+   const total=items.reduce((sum,item)=>sum+Number(item.price||0),0);
+   const lines=items.map((item,index)=>(index+1)+'. '+item.shoe_model+' — '+item.service+' ('+money(item.price)+')');
+   const trxId=r.order_group_id||'Walk-in';
+   const message='Halo '+customerName+', terima kasih sudah memilih Remove Laboratory. Berikut detail transaksi sepatu Anda yang baru kami terima.\n\n'+lines.join('\n')+'\n\nJumlah sepatu: '+items.length+'\nTotal estimasi: '+money(total)+'\nID Transaksi: '+trxId+'\n\nSepatu akan kami proses. Kami akan mengabari kembali saat sudah siap diambil.\n\nRemove Laboratory\nKEMBALI BERGERAK DENGAN PERCAYA DIRI';
+   const wa='https://wa.me/'+normalizePhone62(phone)+'?text='+encodeURIComponent(message);
+   if(waTab)waTab.location.href=wa;else window.open(wa,'_blank');
+   $('walkinName').value='';$('walkinPhone').value='';$('walkinItems').innerHTML='';addWalkInRow();toggleWalkIn(false);
+   await loadCashier();selectedGroup=r.order_group_id;renderList();renderDetail();
+  }else if(waTab)waTab.close();
  });
 }
 async function loadCashier(btn){
  return withLoading(btn,async()=>{
   const r=await callApi('getCashierDashboard');
   if(!r.success){$('orderList').textContent=r.message||'Gagal memuat data';return}
+  const detailWasOpen=!$('transactionModal').classList.contains('hidden');
   orders=r.orders||[];groupTransactions();renderStats(r.summary||{});
   if(selectedGroup&&!transactions.some(t=>t.id===selectedGroup))selectedGroup='';
-  if(!selectedGroup&&transactions.length)selectedGroup=transactions[0].id;
-  renderList();renderDetail();
+  renderList();if(detailWasOpen&&selectedGroup)renderDetail();
  });
 }
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeFilter=b.dataset.filter;renderList()}));
 $('orderSearch').addEventListener('input',e=>{searchTerm=e.target.value||'';renderList()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('transactionModal').classList.contains('hidden'))closeTransactionModal();if(!$('walkinModal').classList.contains('hidden'))toggleWalkIn(false)}});
 (function init(){
  const u=getCurrentUser();if(!u||!u.user_id){location.href='login.html';return}
  if(!['cashier','manager','admin'].includes(String(u.role||'customer').toLowerCase())){location.href='dashboard.html';return}

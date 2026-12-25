@@ -8,7 +8,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl
 
 const WA_ADMIN = "6288219502862";
 const USER_STORAGE_KEY = "removerUser";
-const LOGO_LOCAL_PATH = "assets/lingkar-putih.webp";
+const LOGO_LOCAL_PATH = "assets/logo-putih-no-background.webp";
 
 /* =====================================================
    SESSION
@@ -528,6 +528,7 @@ async function callApi(action, payload = {}) {
     "rejectOrder",
     "respondOrderOffer",
     "updateOrderStatus",
+    "updateOrderGroupStatus",
     "setUserRole"
   ];
 

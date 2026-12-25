@@ -5,7 +5,7 @@
  */
 
 const OWNER_DASHBOARD_CONFIG = {
-  SPREADSHEET_ID: '1OGK7gei7-hSYwgFpjdftp_8nvu2pHVxYp6yainTtUXk',
+const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
   SHEET_ORDERS: 'SEPATU MASUK',
   SHEET_EXPENSES: 'EXPENSES',
   NON_SHOE_KEYWORDS: ['BAG CLEAN', 'BANDANA', 'KAOS KAKI']

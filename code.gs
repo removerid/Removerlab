@@ -33,7 +33,7 @@ const RL_HEADERS = {
     "treatment_count", "created_at"
   ],
   Orders: [
-    "order_id", "user_id", "shoe_id", "username", "customer_name",
+    "order_id", "order_group_id", "user_id", "shoe_id", "username", "customer_name",
     "phone", "city", "shoe_model", "shoe_jenis", "shoe_material",
     "shoe_warna", "shoe_photo_url", "customer_notes", "service",
     "addons", "price", "cashier_id", "cashier_name", "cashier_notes",
@@ -124,6 +124,8 @@ function doPost(e) {
       "addShoe",
       "createOrder",
       "offerOrder",
+      "confirmOrderGroup",
+      "createWalkInOrder",
       "rejectOrder",
       "respondOrderOffer",
       "updateOrderStatus",
@@ -197,6 +199,12 @@ function dispatchPostAction_(action, payload) {
 
     case "offerOrder":
       return handleOfferOrder_(payload);
+
+    case "confirmOrderGroup":
+      return handleConfirmOrderGroup_(payload);
+
+    case "createWalkInOrder":
+      return handleCreateWalkInOrder_(payload);
 
     case "rejectOrder":
       return handleRejectOrder_(payload);
@@ -1333,8 +1341,8 @@ function readOrders_() {
     const r = rows[i];
     if (!cell_(r, map, "order_id")) continue;
     out.push({
-      order_id: String(cell_(r, map, "order_id")), user_id: String(cell_(r, map, "user_id")),
-      shoe_id: String(cell_(r, map, "shoe_id")), username: String(cell_(r, map, "username")),
+      order_id: String(cell_(r, map, "order_id")), order_group_id: String(cell_(r, map, "order_group_id")),
+      user_id: String(cell_(r, map, "user_id")), shoe_id: String(cell_(r, map, "shoe_id")), username: String(cell_(r, map, "username")),
       customer_name: String(cell_(r, map, "customer_name")), phone: String(cell_(r, map, "phone")),
       city: String(cell_(r, map, "city")), shoe_model: String(cell_(r, map, "shoe_model")),
       shoe_jenis: String(cell_(r, map, "shoe_jenis")), shoe_material: String(cell_(r, map, "shoe_material")),
@@ -1354,35 +1362,115 @@ function readOrders_() {
 
 function handleCreateOrder_(payload) {
   let customer;
-  try { customer = requireRole_(payload, ["customer", "admin"]); }
-  catch (e) { return { success: false, message: safeError_(e) }; }
-  const shoeId = String(payload.shoe_id || "").trim();
-  if (!shoeId) return { success: false, message: "Pilih sepatu yang akan diorder." };
+  try {
+    customer = requireRole_(payload, ["customer", "admin"]);
+  } catch (e) {
+    return { success: false, message: safeError_(e) };
+  }
+
+  // Kompatibel dengan format lama shoe_id, sekaligus menerima shoe_ids untuk banyak sepatu.
+  let shoeIds = [];
+  if (Array.isArray(payload.shoe_ids)) {
+    shoeIds = payload.shoe_ids.map(v => String(v || "").trim()).filter(Boolean);
+  } else if (payload.shoe_id) {
+    shoeIds = [String(payload.shoe_id).trim()];
+  }
+
+  shoeIds = shoeIds.filter((id, index) => shoeIds.indexOf(id) === index);
+
+  if (!shoeIds.length) {
+    return { success: false, message: "Pilih minimal satu sepatu dari katalog." };
+  }
+  if (shoeIds.length > 20) {
+    return { success: false, message: "Maksimal 20 sepatu dalam satu pengajuan." };
+  }
+
   const shoes = getSheet_("Shoes", RL_HEADERS.Shoes);
   const sm = headerMap_(shoes);
-  const data = shoes.getDataRange().getValues();
-  let shoe = null;
-  for (let i = 1; i < data.length; i++) {
-    if (String(cell_(data[i], sm, "shoe_id")) === shoeId && String(cell_(data[i], sm, "user_id")) === customer.user.user_id) { shoe = data[i]; break; }
+  const shoeRows = shoes.getDataRange().getValues();
+  const shoeById = {};
+
+  for (let i = 1; i < shoeRows.length; i++) {
+    const id = String(cell_(shoeRows[i], sm, "shoe_id") || "").trim();
+    const ownerId = String(cell_(shoeRows[i], sm, "user_id") || "").trim();
+    if (id && ownerId === customer.user.user_id) shoeById[id] = shoeRows[i];
   }
-  if (!shoe) return { success: false, message: "Sepatu tidak ditemukan di akun kamu." };
+
+  // Validasi seluruh sepatu dahulu agar tidak tercipta transaksi parsial.
+  const selectedShoes = [];
+  for (let i = 0; i < shoeIds.length; i++) {
+    const shoe = shoeById[shoeIds[i]];
+    if (!shoe) {
+      return {
+        success: false,
+        message: "Salah satu sepatu tidak ditemukan di katalog akun kamu. Muat ulang katalog dan coba lagi."
+      };
+    }
+    selectedShoes.push(shoe);
+  }
+
   const sheet = getSheet_("Orders", RL_HEADERS.Orders);
   const map = headerMap_(sheet);
-  const row = new Array(sheet.getLastColumn()).fill("");
-  const id = "ORD-" + Utilities.getUuid().slice(0, 8).toUpperCase();
-  const fields = {
-    order_id: id, user_id: customer.user.user_id, shoe_id: shoeId, username: customer.user.username,
-    customer_name: customer.user.name, phone: customer.user.phone, city: customer.user.city,
-    shoe_model: cell_(shoe, sm, "model"), shoe_jenis: cell_(shoe, sm, "jenis"),
-    shoe_material: cell_(shoe, sm, "material"), shoe_warna: cell_(shoe, sm, "warna"),
-    shoe_photo_url: cell_(shoe, sm, "photo_url"), customer_notes: String(payload.notes || cell_(shoe, sm, "notes") || ""),
-    service: "", addons: "", price: 0, cashier_id: "", cashier_name: "", cashier_notes: "",
-    status: "PENDING", payment_method: "", payment_status: "UNPAID", created_at: new Date(), updated_at: new Date()
+  const groupId = "TRX-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+  const now = new Date();
+  const createdOrderIds = [];
+  const rows = [];
+
+  selectedShoes.forEach((shoe, index) => {
+    const row = new Array(sheet.getLastColumn()).fill("");
+    const shoeId = shoeIds[index];
+    const orderId = "ORD-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+
+    const fields = {
+      order_id: orderId,
+      order_group_id: groupId,
+      user_id: customer.user.user_id,
+      shoe_id: shoeId,
+      username: customer.user.username,
+      customer_name: customer.user.name,
+      phone: customer.user.phone,
+      city: customer.user.city,
+      shoe_model: cell_(shoe, sm, "model"),
+      shoe_jenis: cell_(shoe, sm, "jenis"),
+      shoe_material: cell_(shoe, sm, "material"),
+      shoe_warna: cell_(shoe, sm, "warna"),
+      shoe_photo_url: cell_(shoe, sm, "photo_url"),
+      customer_notes: String(payload.notes || cell_(shoe, sm, "notes") || ""),
+      service: "",
+      addons: "",
+      price: 0,
+      cashier_id: "",
+      cashier_name: "",
+      cashier_notes: "",
+      status: "PENDING",
+      payment_method: "",
+      payment_status: "UNPAID",
+      created_at: now,
+      updated_at: now
+    };
+
+    Object.keys(fields).forEach(k => setCell_(row, map, k, fields[k]));
+    rows.push(row);
+    createdOrderIds.push(orderId);
+  });
+
+  const firstRow = sheet.getLastRow() + 1;
+  sheet.getRange(firstRow, 1, rows.length, sheet.getLastColumn()).setValues(rows);
+  SpreadsheetApp.flush();
+
+  createdOrderIds.forEach(orderId => {
+    appendOrderLog_(orderId, customer.user, "ORDER_CREATED", "", "PENDING",
+      "Pengajuan multi-sepatu " + groupId);
+  });
+
+  return {
+    success: true,
+    order_group_id: groupId,
+    order_ids: createdOrderIds,
+    total_shoes: createdOrderIds.length,
+    status: "PENDING",
+    message: createdOrderIds.length + " sepatu berhasil dikirim dalam satu pengajuan."
   };
-  Object.keys(fields).forEach(k => setCell_(row, map, k, fields[k]));
-  sheet.appendRow(row);
-  appendOrderLog_(id, customer.user, "ORDER_CREATED", "", "PENDING", "Order dibuat pelanggan");
-  return { success: true, order_id: id, status: "PENDING", message: "Order berhasil dikirim ke kasir." };
 }
 
 function handleGetMyOrders_(params) {
@@ -1399,14 +1487,20 @@ function handleGetCashierDashboard_(params) {
   catch (e) { return { success: false, message: safeError_(e) }; }
   const data = readOrders_();
   const orders = data.orders.slice().reverse();
+  const todayKey = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
+  const mine = orders.filter(o => o.cashier_id === staff.user.user_id);
   return {
     success: true, user: staff.user, orders: orders,
     summary: {
-      pending: orders.filter(o => o.status === "PENDING").length,
-      waitingCustomer: orders.filter(o => o.status === "WAITING_CUSTOMER").length,
+      // Status WAITING_CUSTOMER adalah data lama; perlakukan sebagai antrean konfirmasi kasir.
+      pending: orders.filter(o => ["PENDING", "WAITING_CUSTOMER"].includes(o.status)).length,
+      waitingCustomer: 0,
       inProgress: orders.filter(o => o.status === "IN_PROGRESS").length,
       ready: orders.filter(o => o.status === "READY").length,
-      today: orders.filter(o => String(o.created_at).slice(0, 10) === Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd")).length
+      today: orders.filter(o => String(o.created_at).slice(0, 10) === todayKey).length,
+      myInProgressShoes: mine.filter(o => o.status === "IN_PROGRESS").length,
+      myCompletedToday: mine.filter(o => o.status === "COMPLETED" && String(o.updated_at).slice(0, 10) === todayKey).length,
+      myTotalHandled: mine.filter(o => ["APPROVED", "IN_PROGRESS", "READY", "COMPLETED"].includes(o.status)).length
     }
   };
 }
@@ -1424,7 +1518,12 @@ function handleOfferOrder_(payload) {
   catch (e) { return { success: false, message: safeError_(e) }; }
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
-  if (found.order.status !== "PENDING") return { success: false, message: "Order ini sudah diproses atau bukan berstatus PENDING." };
+  const previousStatus = found.order.status;
+  // Pesanan baru (PENDING) dan pesanan lama (WAITING_CUSTOMER) sama-sama
+  // dikonfirmasi langsung oleh kasir setelah layanan dan harga ditentukan.
+  if (!["PENDING", "WAITING_CUSTOMER"].includes(previousStatus)) {
+    return { success: false, message: "Order ini sudah diproses atau bukan antrean konfirmasi kasir." };
+  }
   const service = String(payload.service || "").trim();
   const price = Number(payload.price);
   if (!service || !Number.isFinite(price) || price < 0) return { success: false, message: "Pilih layanan dan masukkan harga yang valid." };
@@ -1436,12 +1535,116 @@ function handleOfferOrder_(payload) {
   setCell_(found.row, found.map, "cashier_id", cashier.user.user_id);
   setCell_(found.row, found.map, "cashier_name", cashier.user.name);
   setCell_(found.row, found.map, "cashier_notes", notes);
-  setCell_(found.row, found.map, "status", "WAITING_CUSTOMER");
+  // Konfirmasi langsung oleh kasir: tidak ada tahap menunggu persetujuan pelanggan.
+  setCell_(found.row, found.map, "status", "APPROVED");
   setCell_(found.row, found.map, "offered_at", new Date());
+  setCell_(found.row, found.map, "approved_at", new Date());
   setCell_(found.row, found.map, "updated_at", new Date());
   found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
-  appendOrderLog_(found.order.order_id, cashier.user, "PRICE_OFFERED", "PENDING", "WAITING_CUSTOMER", service + " / Rp" + price);
-  return { success: true, message: "Penawaran layanan dan harga dikirim ke pelanggan." };
+  appendOrderLog_(found.order.order_id, cashier.user, "CASHIER_CONFIRMED", previousStatus, "APPROVED", service + " / Rp" + price);
+  return { success: true, status: "APPROVED", message: "Pesanan dikonfirmasi kasir dan masuk antrean pengerjaan." };
+}
+
+
+function handleConfirmOrderGroup_(payload) {
+  let cashier;
+  try { cashier = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+
+  const groupId = String(payload.order_group_id || "").trim();
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (!groupId || !items.length) return { success: false, message: "Transaksi atau daftar sepatu tidak valid." };
+  if (items.length > 20) return { success: false, message: "Maksimal 20 sepatu dalam satu transaksi." };
+
+  const data = readOrders_();
+  const updates = [];
+  const seen = {};
+  for (const item of items) {
+    const id = String(item.order_id || "").trim();
+    if (!id || seen[id]) return { success: false, message: "Data sepatu duplikat atau tidak valid." };
+    seen[id] = true;
+    const order = data.orders.find(o => o.order_id === id && o.order_group_id === groupId);
+    if (!order || !["PENDING", "WAITING_CUSTOMER"].includes(order.status)) {
+      return { success: false, message: "Ada sepatu yang bukan lagi menunggu konfirmasi kasir. Muat ulang transaksi." };
+    }
+    const service = String(item.service || "").trim();
+    const price = Number(item.price);
+    if (!service || !Number.isFinite(price) || price < 0) {
+      return { success: false, message: "Layanan dan harga setiap sepatu wajib diisi dengan benar." };
+    }
+    const row = data.sheet.getRange(order._row, 1, 1, data.sheet.getLastColumn()).getValues()[0];
+    setCell_(row, data.map, "service", service);
+    setCell_(row, data.map, "addons", String(item.addons || "").trim());
+    setCell_(row, data.map, "price", price);
+    setCell_(row, data.map, "cashier_id", cashier.user.user_id);
+    setCell_(row, data.map, "cashier_name", cashier.user.name || "");
+    setCell_(row, data.map, "cashier_notes", String(item.cashier_notes || "").trim());
+    setCell_(row, data.map, "status", "APPROVED");
+    setCell_(row, data.map, "offered_at", new Date());
+    setCell_(row, data.map, "approved_at", new Date());
+    setCell_(row, data.map, "updated_at", new Date());
+    updates.push({ rowNumber: order._row, row: row, order: order, service: service, price: price });
+  }
+
+  // Semua item diperiksa dan divalidasi sebelum ada perubahan di spreadsheet.
+  updates.forEach(u => data.sheet.getRange(u.rowNumber, 1, 1, u.row.length).setValues([u.row]));
+  SpreadsheetApp.flush();
+  updates.forEach(u => appendOrderLog_(u.order.order_id, cashier.user, "CASHIER_CONFIRMED", u.order.status, "APPROVED", u.service + " / Rp" + u.price));
+  return { success: true, status: "APPROVED", confirmed_count: updates.length, message: updates.length + " sepatu dalam transaksi berhasil dikonfirmasi sekaligus." };
+}
+
+function handleCreateWalkInOrder_(payload) {
+  let cashier;
+  try { cashier = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+
+  const customerName = String(payload.customer_name || "").trim();
+  const phone = String(payload.phone || "").trim();
+  const city = String(payload.city || "Mataram").trim();
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (!customerName || !phone) return { success: false, message: "Nama pelanggan dan nomor WhatsApp wajib diisi." };
+  if (!items.length || items.length > 20) return { success: false, message: "Masukkan minimal satu dan maksimal 20 sepatu." };
+
+  const sheet = getSheet_("Orders", RL_HEADERS.Orders);
+  const map = headerMap_(sheet);
+  const groupId = "TRX-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+  const now = new Date();
+  const rows = [];
+  const createdIds = [];
+
+  for (const item of items) {
+    const model = String(item.shoe_model || "").trim();
+    const service = String(item.service || "").trim();
+    const price = Number(item.price);
+    if (!model || !service || !Number.isFinite(price) || price < 0) {
+      return { success: false, message: "Nama/model sepatu, layanan, dan harga wajib valid untuk setiap item." };
+    }
+    const orderId = "ORD-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+    const row = new Array(sheet.getLastColumn()).fill("");
+    const fields = {
+      order_id: orderId, order_group_id: groupId,
+      user_id: "", shoe_id: "", username: "WALK_IN",
+      customer_name: customerName, phone: phone, city: city,
+      shoe_model: model, shoe_jenis: String(item.shoe_jenis || "Sneakers"),
+      shoe_material: String(item.shoe_material || "Tidak diketahui"),
+      shoe_warna: String(item.shoe_warna || ""), shoe_photo_url: "",
+      customer_notes: String(item.customer_notes || ""), service: service,
+      addons: String(item.addons || ""), price: price,
+      cashier_id: cashier.user.user_id, cashier_name: cashier.user.name || "",
+      cashier_notes: String(item.cashier_notes || ""), status: "APPROVED",
+      payment_method: "", payment_status: "UNPAID", created_at: now,
+      offered_at: now, responded_at: "", approved_at: now, updated_at: now
+    };
+    Object.keys(fields).forEach(k => setCell_(row, map, k, fields[k]));
+    rows.push(row);
+    createdIds.push(orderId);
+  }
+
+  const firstRow = sheet.getLastRow() + 1;
+  sheet.getRange(firstRow, 1, rows.length, sheet.getLastColumn()).setValues(rows);
+  SpreadsheetApp.flush();
+  createdIds.forEach(id => appendOrderLog_(id, cashier.user, "WALK_IN_CREATED_AND_CONFIRMED", "", "APPROVED", "Pelanggan non-member / " + groupId));
+  return { success: true, order_group_id: groupId, order_ids: createdIds, total_shoes: createdIds.length, status: "APPROVED", message: "Transaksi pelanggan walk-in berhasil dibuat dan langsung masuk antrean pengerjaan." };
 }
 
 function handleRejectOrder_(payload) {
@@ -1480,6 +1683,48 @@ function handleRespondOrderOffer_(payload) {
   return { success: true, status: status, message: accepted ? "Penawaran diterima. Order masuk antrean." : "Penawaran ditolak." };
 }
 
+function recordTreatmentForCompletedOrder_(order, staff) {
+  // Walk-in tanpa akun tidak memperoleh treatment/reward member.
+  if (!order.user_id || !order.shoe_id) return { recorded: false, reason: "WALK_IN" };
+
+  const headers = [
+    "treatment_id", "user_id", "username", "shoe_id", "shoe_name",
+    "service", "delivery", "date", "recorded_at",
+    "order_id", "order_group_id", "cashier_id", "cashier_name"
+  ];
+  const sheet = getSheet_("Treatments", headers);
+  const map = headerMap_(sheet);
+  const rows = sheet.getDataRange().getValues();
+
+  // Idempotensi: satu order hanya menghasilkan satu stempel treatment.
+  for (let i = 1; i < rows.length; i++) {
+    if (String(cell_(rows[i], map, "order_id") || "") === String(order.order_id)) {
+      return { recorded: false, reason: "ALREADY_RECORDED" };
+    }
+  }
+
+  const row = new Array(sheet.getLastColumn()).fill("");
+  const now = new Date();
+  setCell_(row, map, "treatment_id", "TRT-" + Utilities.getUuid().slice(0, 10).toUpperCase());
+  setCell_(row, map, "user_id", order.user_id);
+  setCell_(row, map, "username", order.username || "");
+  setCell_(row, map, "shoe_id", order.shoe_id);
+  setCell_(row, map, "shoe_name", order.shoe_model || "");
+  setCell_(row, map, "service", order.service || "");
+  setCell_(row, map, "delivery", "COMPLETED");
+  setCell_(row, map, "date", now);
+  setCell_(row, map, "recorded_at", now);
+  setCell_(row, map, "order_id", order.order_id);
+  setCell_(row, map, "order_group_id", order.order_group_id || "");
+  setCell_(row, map, "cashier_id", staff.user.user_id);
+  setCell_(row, map, "cashier_name", staff.user.name || "");
+  sheet.appendRow(row);
+
+  // Dashboard menghitung total treatment dari tabel Treatments.
+  // Tidak perlu mengubah Shoes.treatment_count sehingga tidak ada risiko hitung ganda.
+  return { recorded: true };
+}
+
 function handleUpdateOrderStatus_(payload) {
   let staff;
   try { staff = requireRole_(payload, ["cashier", "manager", "admin"]); }
@@ -1487,15 +1732,23 @@ function handleUpdateOrderStatus_(payload) {
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
   const next = String(payload.status || "").trim().toUpperCase();
-  const allowed = { APPROVED: ["IN_PROGRESS"], IN_PROGRESS: ["READY"], READY: ["COMPLETED"] };
+  const allowed = { WAITING_CUSTOMER: ["APPROVED"], APPROVED: ["IN_PROGRESS"], IN_PROGRESS: ["READY"], READY: ["COMPLETED"] };
   if (!allowed[found.order.status] || allowed[found.order.status].indexOf(next) < 0) return { success: false, message: "Perubahan status tidak diizinkan." };
   setCell_(found.row, found.map, "status", next);
   setCell_(found.row, found.map, "updated_at", new Date());
+  if (!found.order.cashier_id) {
+    setCell_(found.row, found.map, "cashier_id", staff.user.user_id);
+    setCell_(found.row, found.map, "cashier_name", staff.user.name || "");
+  }
   if (payload.payment_method) setCell_(found.row, found.map, "payment_method", String(payload.payment_method));
   if (payload.payment_status) setCell_(found.row, found.map, "payment_status", String(payload.payment_status));
   found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
+  SpreadsheetApp.flush();
+  if (next === "COMPLETED") {
+    recordTreatmentForCompletedOrder_(found.order, staff);
+  }
   appendOrderLog_(found.order.order_id, staff.user, "STATUS_UPDATED", found.order.status, next, String(payload.notes || ""));
-  return { success: true, status: next, message: "Status order diperbarui." };
+  return { success: true, status: next, message: next === "COMPLETED" ? "Pesanan selesai. Treatment dan reward member diperbarui jika pelanggan terdaftar." : "Status order diperbarui." };
 }
 
 function handleSetUserRole_(payload) {

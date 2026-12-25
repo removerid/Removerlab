@@ -907,13 +907,12 @@
         const statuses = [...new Set(items.map(o => o.status))];
         const statusText = statuses.length === 1 ? statuses[0] : "BEBERAPA STATUS";
         const itemHtml = items.map(o => {
-          const waiting = o.status === "WAITING_CUSTOMER";
-          const buttons = waiting ? '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-black" onclick="respondOffer(this,\'' + escapeHtml(o.order_id) + '\',true)">Terima</button><button class="btn btn-outline" onclick="respondOffer(this,\'' + escapeHtml(o.order_id) + '\',false)">Tolak</button></div>' : "";
+          const displayStatus = o.status === "WAITING_CUSTOMER" ? "MENUNGGU KONFIRMASI KASIR" : o.status;
           return '<div style="border-top:1px solid #eee;padding:10px 0">' +
-            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + escapeHtml(o.shoe_model) + '</b><span class="pill black">' + escapeHtml(o.status) + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + escapeHtml(o.shoe_model) + '</b><span class="pill black">' + escapeHtml(displayStatus) + '</span></div>' +
             '<p style="font-size:12px;color:#777;margin:4px 0">Layanan: ' + escapeHtml(o.service || "Menunggu pemeriksaan kasir") + '</p>' +
             (o.price ? '<p>Harga: <b>Rp ' + Number(o.price).toLocaleString("id-ID") + '</b></p>' : '') +
-            (o.cashier_notes ? '<p>Catatan kasir: ' + escapeHtml(o.cashier_notes) + '</p>' : '') + buttons + '</div>';
+            (o.cashier_notes ? '<p>Catatan kasir: ' + escapeHtml(o.cashier_notes) + '</p>' : '') + '</div>';
         }).join("");
         return '<div style="border:1px solid #eee;border-radius:14px;padding:13px;margin-bottom:10px">' +
           '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>' + escapeHtml(groupId) + '</b><span class="pill black">' + escapeHtml(statusText) + '</span></div>' +
@@ -925,15 +924,6 @@
     finally { setButtonLoading(btn, false); }
   }
 
-  async function respondOffer(btn, orderId, accept) {
-    if (!confirm(accept ? "Terima penawaran harga ini?" : "Tolak penawaran harga ini?")) return;
-    setButtonLoading(btn, true, "Memproses...");
-    try {
-      const result = await callApi("respondOrderOffer", { order_id: orderId, accept: accept });
-      alert(result.message || (result.success ? "Berhasil" : "Gagal"));
-      if (result.success) loadMyOrders();
-    } finally { setButtonLoading(btn, false); }
-  }
 
 
   (function initDashboard() {

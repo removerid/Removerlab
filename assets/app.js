@@ -1,7 +1,7 @@
 
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
- * VERSION: ROLE UPDATE
+ * VERSION: ROLE SEPARATION 2.4.0
  * FILE: assets/app.js
  *******************************************************/
 
@@ -47,16 +47,27 @@ function goDashboard() {
   window.location.href = "dashboard.html";
 }
 
+/* =====================================================
+   ROLE-BASED DASHBOARD ROUTING
+===================================================== */
+
 function goRoleDashboard() {
   const user = getCurrentUser() || {};
-  const role = String(user.role || "customer").toLowerCase();
+  const role = String(user.role || "customer")
+    .trim()
+    .toLowerCase();
 
   if (role === "owner") {
     window.location.href = "owner.html";
     return;
   }
 
-  if (["bootblack", "manager"].includes(role)) {
+  if (role === "manager") {
+    window.location.href = "manager.html";
+    return;
+  }
+
+  if (role === "bootblack") {
     window.location.href = "cashier.html";
     return;
   }
@@ -427,7 +438,7 @@ async function callApi(action, payload = {}) {
     return result;
   }
 
-  /* DASHBOARD */
+  /* CUSTOMER DASHBOARD */
 
   if (action === "getDashboard") {
 
@@ -516,7 +527,11 @@ async function callApi(action, payload = {}) {
 
   /* ROLE-BASED DASHBOARDS / ORDERS */
 
-  if (action === "getCashierDashboard" || action === "getMyOrders") {
+  if (
+    action === "getCashierDashboard" ||
+    action === "getManagerDashboard" ||
+    action === "getMyOrders"
+  ) {
     const current = getCurrentUser() || {};
 
     return callApiGet({
@@ -525,6 +540,8 @@ async function callApi(action, payload = {}) {
       token: current.token || ""
     });
   }
+
+  /* ORDER ACTIONS */
 
   const orderActions = [
     "createOrder",

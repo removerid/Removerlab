@@ -90,10 +90,10 @@
   .rl-ticker-track span{flex:none}
   .rl-ticker-track .ticker-separator{font-size:18px;color:#fff}
   @keyframes rlTickerLeft{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-  .review-carousel{display:grid;grid-template-columns:minmax(0,1fr);position:relative;overflow:hidden;min-height:220px;touch-action:pan-y;cursor:pointer}
-  .review-carousel>.card{grid-area:1/1;width:100%;min-width:0;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .65s ease,transform .65s ease,visibility .65s;pointer-events:none}
-  .review-carousel>.card.is-active{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
-  .review-carousel.is-paused{cursor:grab}
+  .review-carousel{display:grid;grid-template-columns:minmax(0,1fr);position:relative;overflow:hidden;min-height:220px;touch-action:pan-y;cursor:pointer;isolation:isolate}
+  .review-carousel>.card{grid-area:1/1;width:100%;min-width:0;opacity:0;visibility:hidden;transform:translateY(3px) scale(.995);filter:blur(2px);transition:opacity 1.05s cubic-bezier(.22,.61,.36,1),transform 1.05s cubic-bezier(.22,.61,.36,1),filter 1.05s cubic-bezier(.22,.61,.36,1),visibility 1.05s;pointer-events:none;will-change:opacity,transform,filter}
+  .review-carousel>.card.is-active{opacity:1;visibility:visible;transform:translateY(0) scale(1);filter:blur(0);pointer-events:auto}
+  .review-carousel.is-paused{cursor:grabbing}
   .review-carousel .card{display:flex;flex-direction:column}
   .how-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   .how-grid .step{min-width:0;padding:18px 14px}
@@ -293,11 +293,7 @@
       <p>Ulasan pelanggan dari Google Business Profile <b>Remover Cuci Sepatu Mataram</b>. <a href="https://www.google.com/search?q=Remover+Cuci+Sepatu+Mataram&stick=H4sIAAAAAAAA_-NgU1I1qDBKSU5JSjM2SEmyNE40Sza2MqhITTO3TLGwsDC2SE1NNTMxXMQqHZSam1-WWqTgXJqcqRCcWpBYUqrgm1iSWJSYCwBmm44GRwAAAA&hl=id&mat=CYEI2iV_JOdfElcB88OiLx4vmSkVqWynw_wm94YjNEpPxO71m5YAjYVGWNs5HTl-82SWkdfzFKj1YTG8kxH6MLIL0E3iItOVGgObbNX7B0omqT0lCJhP0PU-JBwhcDvVZ8s&authuser=0&ved=2ahUKEwig0uGaztWYAxXs8DgGHeOQADYQ-MgIegQIERAf" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">Lihat di Google</a></p>
     </div>
     <div class="controls-bar">
-      <span style="font-size:13px;color:var(--muted);font-weight:600">Ulasan berganti otomatis setiap 4 detik</span>
-      <div class="slider-nav">
-        <button type="button" class="slide-btn" aria-label="Ulasan sebelumnya" onclick="changeReview(-1)">←</button>
-        <button type="button" class="slide-btn" aria-label="Ulasan berikutnya" onclick="changeReview(1)">→</button>
-      </div>
+      <span style="font-size:13px;color:var(--muted);font-weight:600">Tekan ulasan untuk melihat berikutnya • tahan untuk jeda</span>
     </div>
     <div class="review-carousel" id="reviewGrid" aria-label="Ulasan pelanggan" tabindex="0">
       <div class="card">
@@ -616,6 +612,10 @@
     const cards = getReviewCards();
     if (!cards.length) return;
 
+    let pressStartedAt = 0;
+    let pressPointerId = null;
+    let longPress = false;
+
     showReview(0);
 
     function pauseReview() {
@@ -627,15 +627,44 @@
       track.classList.remove("is-paused");
     }
 
-    track.addEventListener("pointerdown", pauseReview);
-    track.addEventListener("pointerup", resumeReview);
-    track.addEventListener("pointercancel", resumeReview);
-    track.addEventListener("pointerleave", resumeReview);
+    track.addEventListener("pointerdown", function(event) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      pressStartedAt = Date.now();
+      pressPointerId = event.pointerId;
+      longPress = false;
+      pauseReview();
+    });
+
+    track.addEventListener("pointerup", function(event) {
+      if (pressPointerId !== event.pointerId) return;
+      const heldFor = Date.now() - pressStartedAt;
+      longPress = heldFor >= 450;
+      if (!longPress) {
+        showReview(activeReviewIndex + 1);
+        restartReviewTimer();
+      }
+      pressPointerId = null;
+      resumeReview();
+    });
+
+    track.addEventListener("pointercancel", function() {
+      pressPointerId = null;
+      resumeReview();
+    });
+    track.addEventListener("pointerleave", function() {
+      if (pressPointerId !== null) {
+        pressPointerId = null;
+        resumeReview();
+      }
+    });
     track.addEventListener("mouseenter", pauseReview);
     track.addEventListener("mouseleave", resumeReview);
     track.addEventListener("keydown", function(event) {
-      if (event.key === "ArrowRight") { event.preventDefault(); changeReview(1); }
-      if (event.key === "ArrowLeft") { event.preventDefault(); changeReview(-1); }
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showReview(activeReviewIndex + 1);
+        restartReviewTimer();
+      }
     });
 
     startReviewTimer();

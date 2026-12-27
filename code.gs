@@ -46,7 +46,8 @@ const RL_HEADERS = {
     "shoe_warna", "shoe_photo_url", "customer_notes", "service",
     "addons", "price", "cashier_id", "cashier_name", "cashier_notes",
     "status", "payment_method", "payment_status", "created_at",
-    "offered_at", "responded_at", "approved_at", "updated_at"
+    "offered_at", "responded_at", "approved_at", "updated_at",
+    "washing_by", "washing_name", "started_at"
   ],
   OrderLogs: [
     "log_id", "order_id", "actor_id", "actor_name", "action",
@@ -1366,7 +1367,12 @@ function readOrders_() {
       payment_method: String(cell_(r, map, "payment_method")), payment_status: String(cell_(r, map, "payment_status")),
       created_at: formatDateValue_(cell_(r, map, "created_at")), offered_at: formatDateValue_(cell_(r, map, "offered_at")),
       responded_at: formatDateValue_(cell_(r, map, "responded_at")), approved_at: formatDateValue_(cell_(r, map, "approved_at")),
-      updated_at: formatDateValue_(cell_(r, map, "updated_at")), _row: i + 1
+      updated_at: formatDateValue_(cell_(r, map, "updated_at")),
+      washing_by: String(cell_(r, map, "washing_by") || ""),
+      washing_name: String(cell_(r, map, "washing_name") || ""),
+      started_at: formatDateTimeValue_(cell_(r, map, "started_at")),
+      started_today: isTodayValue_(cell_(r, map, "started_at")),
+      _row: i + 1
     });
   }
   return { sheet: sheet, map: map, orders: out };
@@ -1497,22 +1503,27 @@ function handleGetCashierDashboard_(params) {
   let staff;
   try { staff = requireRole_(params, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
+
   const data = readOrders_();
   const orders = data.orders.slice().reverse();
   const todayKey = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
-  const mine = orders.filter(o => o.cashier_id === staff.user.user_id);
+  const mine = orders.filter(o => o.washing_by === staff.user.user_id);
+  const myStartedToday = mine.filter(o => o.started_today).length;
+
   return {
-    success: true, user: staff.user, orders: orders,
+    success: true,
+    user: staff.user,
+    orders: orders,
     summary: {
-      // Status WAITING_CUSTOMER adalah data lama; perlakukan sebagai antrean konfirmasi kasir.
       pending: orders.filter(o => ["PENDING", "WAITING_CUSTOMER"].includes(o.status)).length,
-      waitingCustomer: 0,
+      approved: orders.filter(o => o.status === "APPROVED").length,
       inProgress: orders.filter(o => o.status === "IN_PROGRESS").length,
       ready: orders.filter(o => o.status === "READY").length,
       today: orders.filter(o => String(o.created_at).slice(0, 10) === todayKey).length,
       myInProgressShoes: mine.filter(o => o.status === "IN_PROGRESS").length,
+      myStartedToday: myStartedToday,
       myCompletedToday: mine.filter(o => o.status === "COMPLETED" && String(o.updated_at).slice(0, 10) === todayKey).length,
-      myTotalHandled: mine.filter(o => ["APPROVED", "IN_PROGRESS", "READY", "COMPLETED"].includes(o.status)).length
+      myTotalHandled: mine.length
     }
   };
 }
@@ -1741,27 +1752,67 @@ function recordTreatmentForCompletedOrder_(order, staff) {
 function handleUpdateOrderStatus_(payload) {
   let staff;
   try { staff = requireRole_(payload, ["bootblack", "manager", "owner"]); }
-  catch (e) { return { success: false, message: safeError_(e) }; }
+  catch (err) { return { success: false, message: safeError_(err) }; }
+
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
+
   const next = String(payload.status || "").trim().toUpperCase();
-  const allowed = { WAITING_CUSTOMER: ["APPROVED"], APPROVED: ["IN_PROGRESS"], IN_PROGRESS: ["READY"], READY: ["COMPLETED"] };
-  if (!allowed[found.order.status] || allowed[found.order.status].indexOf(next) < 0) return { success: false, message: "Perubahan status tidak diizinkan." };
+  const current = found.order.status;
+  const actorId = staff.user.user_id;
+  const isManager = ["manager", "owner"].includes(staff.user.role);
+  const assignedTo = String(found.order.washing_by || "");
+
+  const allowed = {
+    APPROVED: ["IN_PROGRESS"],
+    IN_PROGRESS: ["READY"],
+    READY: ["COMPLETED"]
+  };
+  if (!allowed[current] || allowed[current].indexOf(next) < 0) {
+    return { success: false, message: "Perubahan status sepatu tidak diizinkan." };
+  }
+
+  // Satu sepatu hanya boleh mulai dikerjakan oleh satu Bootblack.
+  if (next === "IN_PROGRESS") {
+    if (assignedTo && assignedTo !== actorId) {
+      return { success: false, message: "Sepatu ini sudah ditugaskan kepada " + (found.order.washing_name || "Bootblack lain") + "." };
+    }
+    if (!assignedTo) {
+      setCell_(found.row, found.map, "washing_by", actorId);
+      setCell_(found.row, found.map, "washing_name", staff.user.name || "");
+      setCell_(found.row, found.map, "started_at", new Date());
+    }
+  }
+
+  // Hanya Bootblack yang ditugaskan atau Manager/Owner yang dapat mengubah
+  // sepatu dari proses pencucian ke status berikutnya.
+  if (["READY", "COMPLETED"].includes(next) && assignedTo && assignedTo !== actorId && !isManager) {
+    return { success: false, message: "Sepatu ini sedang ditangani oleh " + (found.order.washing_name || "Bootblack lain") + "." };
+  }
+
   setCell_(found.row, found.map, "status", next);
   setCell_(found.row, found.map, "updated_at", new Date());
-  if (!found.order.cashier_id) {
-    setCell_(found.row, found.map, "cashier_id", staff.user.user_id);
-    setCell_(found.row, found.map, "cashier_name", staff.user.name || "");
-  }
+  // cashier_id tetap merekam kasir/manager yang mengonfirmasi transaksi.
+  // Jangan mengubahnya ketika Bootblack mulai atau menyelesaikan pencucian.
+
   if (payload.payment_method) setCell_(found.row, found.map, "payment_method", String(payload.payment_method));
-  if (payload.payment_status) setCell_(found.row, found.map, "payment_status", String(payload.payment_status));
+  if (next === "COMPLETED") setCell_(found.row, found.map, "payment_status", "PAID");
+
   found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
   SpreadsheetApp.flush();
-  if (next === "COMPLETED") {
-    recordTreatmentForCompletedOrder_(found.order, staff);
-  }
-  appendOrderLog_(found.order.order_id, staff.user, "STATUS_UPDATED", found.order.status, next, String(payload.notes || ""));
-  return { success: true, status: next, message: next === "COMPLETED" ? "Pesanan selesai. Treatment dan reward member diperbarui jika pelanggan terdaftar." : "Status order diperbarui." };
+
+  if (next === "COMPLETED") recordTreatmentForCompletedOrder_(found.order, staff);
+  appendOrderLog_(found.order.order_id, staff.user, "SHOE_STATUS_UPDATED", current, next,
+    next === "IN_PROGRESS" ? "Mulai dicuci oleh " + (staff.user.name || actorId) : String(payload.notes || ""));
+
+  return {
+    success: true,
+    status: next,
+    washing_by: next === "IN_PROGRESS" || assignedTo ? (assignedTo || actorId) : "",
+    message: next === "IN_PROGRESS" ? "Sepatu berhasil ditandai mulai dicuci oleh " + (staff.user.name || "Bootblack") + "." :
+      next === "READY" ? "Sepatu berhasil ditandai siap diambil." :
+      "Sepatu selesai. Treatment member dicatat jika pelanggan terdaftar."
+  };
 }
 
 /**
@@ -1929,6 +1980,21 @@ function formatDateValue_(value) {
   }
 
   return String(value || "");
+}
+
+function formatDateTimeValue_(value) {
+  if (value instanceof Date) {
+    return Utilities.formatDate(value, Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm");
+  }
+  return String(value || "");
+}
+
+function isTodayValue_(value) {
+  if (!value) return false;
+  let date = value instanceof Date ? value : new Date(value);
+  if (isNaN(date.getTime())) return false;
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
+  return Utilities.formatDate(date, Session.getScriptTimeZone(), "yyyy-MM-dd") === today;
 }
 
 /* =========================

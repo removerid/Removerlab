@@ -66,10 +66,11 @@
   .police-line:hover .police-track{animation-play-state:paused}
   .police-track span{padding-right:70px}
   @keyframes policeScroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-  .shoe-carousel{position:relative;min-height:190px}
-  .shoe-slide{display:none;opacity:0;transition:opacity .9s ease}
-  .shoe-slide.active{display:block;opacity:1}
-  .shoe-carousel.is-fading .shoe-slide.active{opacity:0}
+  .shoe-carousel{position:relative;min-height:230px}
+  .shoe-slide{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 1.15s cubic-bezier(.22,.61,.36,1);will-change:opacity}
+  .shoe-slide.active{position:relative;inset:auto;opacity:1;visibility:visible;pointer-events:auto}
+  .shoe-slide.leaving{position:absolute;inset:0;opacity:0;visibility:visible;pointer-events:none}
+  .shoe-carousel-controls{position:relative;z-index:3}
   .shoe-carousel-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px}
   .shoe-dot{width:8px;height:8px;border-radius:50%;background:#ccc;border:0;padding:0}
   .shoe-dot.active{width:24px;border-radius:10px;background:#111}
@@ -271,8 +272,8 @@
         </div>
       </div>
 
-      <button type="button" id="btnOpenShoeRack" class="btn btn-black" onclick="openShoeRack()" style="width:100%;margin:4px 0 14px">Lihat Rak Sepatuku</button>
       <div id="listSepatu" class="list-scroll">Memuat...</div>
+      <button type="button" id="btnOpenShoeRack" class="btn btn-black" onclick="openShoeRack()" style="width:100%;margin:16px 0 2px">Lihat Rak Sepatuku</button>
     </div>
 
 
@@ -893,16 +894,23 @@
   }
 
   function showShoeSlide(nextIndex) {
-    const slides = document.querySelectorAll(".shoe-slide");
-    if (!slides.length) return;
-    shoeCarouselIndex = (nextIndex + slides.length) % slides.length;
-    const carousel = document.getElementById("shoeCarousel");
-    carousel.classList.add("is-fading");
-    setTimeout(() => {
-      slides.forEach((slide, i) => slide.classList.toggle("active", i === shoeCarouselIndex));
-      document.querySelectorAll(".shoe-dot").forEach((dot, i) => dot.classList.toggle("active", i === shoeCarouselIndex));
-      carousel.classList.remove("is-fading");
-    }, 450);
+    const slides = Array.from(document.querySelectorAll(".shoe-slide"));
+    if (slides.length < 2) return;
+    const next = (nextIndex + slides.length) % slides.length;
+    if (next === shoeCarouselIndex) return;
+
+    const currentSlide = slides[shoeCarouselIndex];
+    const nextSlide = slides[next];
+    if (currentSlide) {
+      currentSlide.classList.remove("active");
+      currentSlide.classList.add("leaving");
+      setTimeout(() => currentSlide.classList.remove("leaving"), 1250);
+    }
+
+    // Make the incoming slide visible before applying its opacity transition.
+    nextSlide.classList.add("active");
+    shoeCarouselIndex = next;
+    document.querySelectorAll(".shoe-dot").forEach((dot, i) => dot.classList.toggle("active", i === shoeCarouselIndex));
     startShoeCarousel();
   }
 
@@ -955,32 +963,65 @@
     if (!deliveryInput) return alert("Pilih metode Antar atau Pickup terlebih dahulu.");
     const deliveryMethod = deliveryInput.value;
     const selected = dashboardShoes.filter(s => shoeIds.includes(String(s.shoe_id)));
-    const names = selected.map(s => s.model).join("\\n- ");
+    const names = selected.map(s => s.model).join("\n- ");
     const deliveryLabel = deliveryMethod === "PICKUP" ? "Pickup (dijemput Remove)" : "Antar sendiri ke outlet";
-    if (!confirm("Kirim " + selected.length + " sepatu dalam satu pengajuan?\\nMetode: " + deliveryLabel + "\\n\\n- " + names)) return;
+    if (!confirm("Kirim " + selected.length + " sepatu dalam satu pengajuan?\nMetode: " + deliveryLabel + "\n\n- " + names)) return;
 
+    const waTab = window.open("about:blank", "_blank");
     const btn = document.getElementById("btnRackSubmit");
     setButtonLoading(btn, true, "Mengirim...");
     try {
       const result = await callApi("createOrder", { shoe_ids: shoeIds, delivery_method: deliveryMethod });
       if (!result || !result.success) {
+        if (waTab && !waTab.closed) waTab.close();
         alert((result && result.message) || "Pengajuan gagal dikirim.");
         return;
       }
       selectedShoeIds.clear();
       updateShoeSelectionBar();
       closeShoeRack();
-      alert("Pengajuan berhasil dikirim!\\nID Transaksi: " + result.order_group_id +
-        "\\nJumlah sepatu: " + result.total_shoes +
-        "\\nMetode: " + deliveryLabel +
-        "\\nTim Remove akan memeriksa pengajuan kamu.");
+      const customerName = currentUser.name || "Customer Remove Geng";
+      const customerPhone = currentUser.phone || "-";
+      const waMessage = [
+        "Halo Remove Laboratory, saya ingin mengonfirmasi pengajuan sepatu.",
+        "",
+        "Nama: " + customerName,
+        "No. WhatsApp: " + customerPhone,
+        "ID Transaksi: " + (result.order_group_id || "-"),
+        "Jumlah sepatu: " + (result.total_shoes || selected.length),
+        "Metode: " + deliveryLabel,
+        "Daftar sepatu:",
+        ...selected.map((shoe, index) => (index + 1) + ". " + (shoe.model || "Sepatu")),
+        "",
+        "Mohon dibantu untuk proses selanjutnya. Terima kasih."
+      ].join("\n");
+      const waUrl = "https://wa.me/6288219502862?text=" + encodeURIComponent(waMessage);
+      if (waTab && !waTab.closed) {
+        waTab.location.href = waUrl;
+      } else {
+        window.open(waUrl, "_blank");
+      }
       loadDashboard();
       loadMyOrders();
     } catch (err) {
+      if (waTab && !waTab.closed) waTab.close();
       alert("Gagal mengirim pengajuan: " + err.message);
     } finally {
       setButtonLoading(btn, false);
     }
+  }
+
+  function formatTreatmentDate(value) {
+    if (!value) return "";
+    const raw = String(value).trim();
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString("id-ID", {
+        day: "2-digit", month: "long", year: "numeric"
+      });
+    }
+    // Keep already formatted sheet values readable when Date parsing fails.
+    return raw;
   }
 
   async function loadDashboard() {
@@ -1037,7 +1078,11 @@
           const db = new Date(b.date || b.recorded_at || 0).getTime() || 0;
           return db - da;
         });
-        const last = matching.length ? (matching[0].date || matching[0].recorded_at || "-") : "Belum pernah dicuci";
+        const latestTreatment = matching[0] || null;
+        const lastRaw = latestTreatment
+          ? (latestTreatment.date || latestTreatment.recorded_at || latestTreatment.updated_at || latestTreatment.created_at || "")
+          : "";
+        const last = lastRaw ? formatTreatmentDate(lastRaw) : "Belum ada riwayat treatment";
         const imgSrc = s.photo_url ? safeImgUrl(s.photo_url) : "";
         const photoHtml = imgSrc ? '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(s.model) + '">' : "👟";
         return '<div class="shoe-slide' + (i === 0 ? ' active' : '') + '">' +
@@ -1050,7 +1095,7 @@
                 (s.warna ? '<span class="pill">' + escapeHtml(s.warna) + '</span>' : '') +
                 '<span class="pill black">Treatment: ' + escapeHtml(count) + 'x</span>' +
               '</div>' +
-              '<p style="font-size:12px;color:#777;margin-top:9px">Terakhir dicuci: <b style="color:#111">' + escapeHtml(last) + '</b></p>' +
+              '<p style="font-size:12px;color:#777;margin-top:9px">Terakhir treatment: <b style="color:#111">' + escapeHtml(last) + '</b></p>' +
               (s.notes ? '<p style="font-size:12px;color:#777;margin-top:5px">' + escapeHtml(s.notes) + '</p>' : '') +
             '</div></div></div>';
       }).join("");
@@ -1104,14 +1149,21 @@
     document.body.style.overflow = "";
   }
 
-  async function loadMyOrders(btn) {
+  let policeRefreshBusy = false;
+  async function loadMyOrders(btn, silent = false) {
     const box = document.getElementById("myOrdersList");
-    if (!box) return;
-    setButtonLoading(btn, true, "Memuat...");
-    box.textContent = "Memuat pesanan...";
+    if (!box || (silent && policeRefreshBusy)) return;
+    if (silent) policeRefreshBusy = true;
+    if (!silent) {
+      setButtonLoading(btn, true, "Memuat...");
+      box.textContent = "Memuat pesanan...";
+    }
     try {
       const result = await callApi("getMyOrders");
-      if (!result.success) { box.textContent = result.message || "Gagal memuat pesanan."; return; }
+      if (!result.success) {
+        if (!silent) box.textContent = result.message || "Gagal memuat pesanan.";
+        return;
+      }
       const orders = result.orders || [];
       updatePoliceLine(orders);
       if (!orders.length) { box.textContent = "Belum ada pesanan. Pilih sepatu dari Rak Sepatuku untuk membuat pengajuan."; return; }
@@ -1135,8 +1187,12 @@
           openOrderDetail(this.getAttribute("data-order-group"));
         });
       });
-    } catch (err) { box.textContent = "Error: " + err.message; }
-    finally { setButtonLoading(btn, false); }
+    } catch (err) {
+      if (!silent) box.textContent = "Error: " + err.message;
+    } finally {
+      if (!silent) setButtonLoading(btn, false);
+      if (silent) policeRefreshBusy = false;
+    }
   }
 
 
@@ -1176,6 +1232,10 @@
     renderMemberCards();
     loadDashboard();
     loadMyOrders();
+    // Update status ticker from latest order data without reloading the whole page.
+    window.setInterval(() => {
+      if (document.visibilityState === "visible") loadMyOrders(null, true);
+    }, 60000);
   })();
 </script>
 </body>

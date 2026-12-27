@@ -39,6 +39,15 @@ main{max-width:1180px;margin:auto;padding:28px 22px 50px}.page-head{display:flex
 <div id="overviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="overviewTitle" onclick="if(event.target===this)closeOverviewModal()"><div class="modal-dialog"><div class="modal-head"><h2 id="overviewTitle">Ringkasan Sepatu</h2><button class="modal-close" type="button" onclick="closeOverviewModal()">×</button></div><div id="overviewContent"></div></div></div>
 <script src="assets/app.js"></script>
 <script>
+(function enforceBootblackPageRole(){
+  const current = getCurrentUser() || {};
+  const role = String(current.role || "").trim().toLowerCase();
+  if (!current.token || !current.user_id) { window.location.replace("login.html"); return; }
+  if (role === "manager") { window.location.replace("manager.html"); return; }
+  if (role === "owner") { window.location.replace("owner.html"); return; }
+  if (role !== "bootblack") { window.location.replace("dashboard.html"); }
+})();
+
 let orders=[],transactions=[],selectedGroup="",activeFilter="ALL",searchTerm="";
 const $=id=>document.getElementById(id);
 function money(v){return "Rp "+Number(v||0).toLocaleString("id-ID")}
@@ -205,7 +214,8 @@ async function submitWalkIn(btn){
    const total=items.reduce((sum,item)=>sum+Number(item.price||0),0);
    const lines=items.map((item,index)=>(index+1)+'. '+item.shoe_model+' — '+item.service+' ('+money(item.price)+')');
    const trxId=r.order_group_id||'Walk-in';
-   const message='Halo '+customerName+', terima kasih sudah memilih Remove Laboratory. Berikut detail transaksi sepatu Anda yang baru kami terima.\n\n'+lines.join('\n')+'\n\nJumlah sepatu: '+items.length+'\nTotal estimasi: '+money(total)+'\nID Transaksi: '+trxId+'\n\nSepatu akan kami proses. Kami akan mengabari kembali saat sudah siap diambil.\n\nRemove Laboratory\nKEMBALI BERGERAK DENGAN PERCAYA DIRI';
+   const pendingManager=r.status==='PENDING';
+   const message='Halo '+customerName+', terima kasih sudah memilih Remove Laboratory. Berikut detail sepatu yang kami terima.\n\n'+lines.join('\n')+'\n\nJumlah sepatu: '+items.length+'\nTotal estimasi: '+money(total)+'\nID Transaksi: '+trxId+'\n\n'+(pendingManager?'Data sepatu sudah kami catat dan sedang menunggu pemeriksaan serta konfirmasi Manager sebelum masuk proses pencucian.':'Transaksi sudah dikonfirmasi dan sepatu akan kami proses. Kami akan mengabari kembali saat sudah siap diambil.')+'\n\nRemove Laboratory\nKEMBALI BERGERAK DENGAN PERCAYA DIRI';
    const wa='https://wa.me/'+normalizePhone62(phone)+'?text='+encodeURIComponent(message);
    if(waTab)waTab.location.href=wa;else window.open(wa,'_blank');
    $('walkinName').value='';$('walkinPhone').value='';$('walkinItems').innerHTML='';addWalkInRow();toggleWalkIn(false);

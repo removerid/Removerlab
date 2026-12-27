@@ -11,7 +11,7 @@
   body{background:var(--white);color:var(--black);overflow-x:clip}
   a{color:inherit;text-decoration:none}
   .container{max-width:1100px;margin:auto;padding:0 20px}
-  header{background:var(--black);color:var(--white);position:sticky;top:0;z-index:20;border-bottom:1px solid #222}
+  header{background:var(--black);color:var(--white);position:sticky;top:0;z-index:50;border-bottom:1px solid #222;transition:background .3s ease,border-color .3s ease,backdrop-filter .3s ease}\n  header.is-scrolled{background:rgba(10,10,10,.24);border-bottom-color:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;height:108px}
   .logo-img{height:92px;width:auto;display:block;object-fit:contain}
   .logo-fallback{font-size:20px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
@@ -80,6 +80,37 @@
   .step p{font-size:13px;color:#aaa;line-height:1.6}
   footer{background:var(--black);color:#aaa;padding:30px 0;font-size:13px}
   .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+
+  .floating-wa{position:fixed;left:20px;bottom:22px;z-index:80;display:flex;align-items:center;gap:10px}
+  .floating-wa a{display:flex;align-items:center;gap:10px}
+  .wa-icon{width:54px;height:54px;border-radius:50%;background:#20c763;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25);border:3px solid #fff;transition:transform .2s ease}
+  .wa-icon:hover{transform:scale(1.06)}
+  .wa-icon svg{width:29px;height:29px;fill:currentColor}
+  .wa-bubble{background:#fff;color:#111;border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:12px;line-height:1.35;max-width:170px}
+  .wa-bubble b{display:block;font-size:13px;margin-bottom:2px}
+  .blog-card{cursor:pointer;min-height:260px}
+  .blog-cover{height:135px;border-radius:13px;background:linear-gradient(135deg,#111,#555);display:flex;align-items:end;padding:14px;color:#fff;font-size:12px;font-weight:800;letter-spacing:1px}
+  .blog-card .read-more{font-size:13px;font-weight:800;margin-top:auto}
+  .store-card{min-height:270px}
+  .store-art{height:145px;border-radius:14px;background:linear-gradient(145deg,#eee,#d5d5d5);display:flex;align-items:center;justify-content:center;color:#111;font-size:42px;font-weight:900}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-backdrop.open{display:flex}
+  .content-modal{width:min(620px,100%);max-height:85vh;overflow:auto;background:#fff;color:#111;border-radius:20px;padding:26px;position:relative;box-shadow:0 20px 70px rgba(0,0,0,.35)}
+  .modal-close{position:absolute;right:14px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:#eee;font-size:22px;cursor:pointer}
+  .content-modal .modal-kicker{font-size:11px;letter-spacing:1.4px;font-weight:900;color:#777;margin-bottom:10px}
+  .content-modal h2{font-size:28px;line-height:1.15;margin:0 42px 14px 0}
+  .content-modal p{font-size:15px;line-height:1.75;color:#444;margin:12px 0}
+  @media(max-width:820px){
+    .floating-wa{left:12px;bottom:14px;gap:7px}
+    .wa-icon{width:49px;height:49px}
+    .wa-bubble{max-width:145px;padding:8px 10px;font-size:11px}
+    .wa-bubble b{font-size:12px}
+    .content-modal{padding:22px 18px;border-radius:17px}
+    .content-modal h2{font-size:23px}
+    .blog-cover{height:125px}
+    .store-art{height:135px}
+  }
+
   @media(max-width:820px){
     .container{padding:0 16px}
     .nav{height:88px}
@@ -160,6 +191,39 @@
     </div>
   </div>
 </div>
+
+
+<section id="blog">
+  <div class="container">
+    <div class="sec-head">
+      <h2>Blog &amp; Article</h2>
+      <p>Cerita, tips, dan insight sederhana untuk menjaga sepatu tetap nyaman dan tahan lama.</p>
+    </div>
+    <div class="slider-track" id="blogGrid">
+      <article class="card blog-card" role="button" tabindex="0" onclick="openArticle('care')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('care')}">
+        <div class="blog-cover">SHOE CARE GUIDE</div>
+        <span class="tag grey">SHOE CARE</span>
+        <h3>5 Kebiasaan yang Bikin Sepatu Lebih Awet</h3>
+        <p>Kebiasaan kecil setelah dipakai bisa membantu menjaga bentuk dan kebersihan sepatu.</p>
+        <span class="read-more">Baca artikel ↗</span>
+      </article>
+      <article class="card blog-card" role="button" tabindex="0" onclick="openArticle('drying')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('drying')}">
+        <div class="blog-cover" style="background:linear-gradient(135deg,#333,#999)">AFTER CARE</div>
+        <span class="tag grey">AFTER CARE</span>
+        <h3>Jangan Asal Jemur Sepatu</h3>
+        <p>Cara mengeringkan sepatu dengan lebih aman setelah terkena air atau dicuci.</p>
+        <span class="read-more">Baca artikel ↗</span>
+      </article>
+      <article class="card blog-card" role="button" tabindex="0" onclick="openArticle('odor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('odor')}">
+        <div class="blog-cover" style="background:linear-gradient(135deg,#555,#bbb)">FRESHNESS</div>
+        <span class="tag grey">TIPS</span>
+        <h3>Kenapa Sepatu Bisa Bau?</h3>
+        <p>Kenali beberapa penyebab bau dan cara menjaga bagian dalam sepatu tetap segar.</p>
+        <span class="read-more">Baca artikel ↗</span>
+      </article>
+    </div>
+  </div>
+</section>
 
 <section id="pricelist">
   <div class="container">
@@ -255,6 +319,42 @@
   </div>
 </section>
 
+
+<section id="store">
+  <div class="container">
+    <div class="sec-head">
+      <h2>RemoveLab Store</h2>
+      <p>Perlengkapan pilihan untuk menemani perawatan dan aktivitas harianmu. Ini masih contoh katalog awal.</p>
+    </div>
+    <div class="slider-track" id="storeGrid">
+      <div class="card store-card">
+        <div class="store-art">RL</div>
+        <span class="tag">DAILY CARE</span>
+        <h3>RemoveLab Shoe Socks</h3>
+        <p>Kaos kaki nyaman untuk penggunaan sehari-hari. Varian dan ukuran menyusul.</p>
+        <div class="price">Coming Soon</div>
+        <button type="button" class="order-btn" onclick="orderWA('Info produk RemoveLab Shoe Socks')">Tanya Produk</button>
+      </div>
+      <div class="card store-card">
+        <div class="store-art">✦</div>
+        <span class="tag">SHOE FRESHENER</span>
+        <h3>Parfum Sepatu</h3>
+        <p>Produk penyegar sepatu untuk membantu menjaga aroma tetap fresh.</p>
+        <div class="price">Coming Soon</div>
+        <button type="button" class="order-btn" onclick="orderWA('Info produk Parfum Sepatu RemoveLab')">Tanya Produk</button>
+      </div>
+      <div class="card store-card">
+        <div class="store-art">CARE</div>
+        <span class="tag">SHOE CARE</span>
+        <h3>Perlengkapan Perawatan</h3>
+        <p>Koleksi alat dan kebutuhan perawatan sepatu dari RemoveLab.</p>
+        <div class="price">Coming Soon</div>
+        <button type="button" class="order-btn" onclick="orderWA('Info produk Perlengkapan Perawatan RemoveLab')">Tanya Produk</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="how" id="cara">
   <div class="container">
     <div class="sec-head"><h2 style="color:#fff">Cara Order</h2><p style="color:#aaa">3 langkah, sepatu kamu beres.</p></div>
@@ -274,8 +374,75 @@
   </div>
 </footer>
 
+
+<div class="floating-wa">
+  <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp Remove Laboratory">
+    <span class="wa-icon" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M16.04 3C8.9 3 3.1 8.77 3.1 15.88c0 2.27.6 4.49 1.74 6.45L3 29l6.86-1.79a13 13 0 0 0 6.18 1.56h.01c7.13 0 12.93-5.78 12.93-12.89A12.8 12.8 0 0 0 25.2 6.73 12.87 12.87 0 0 0 16.04 3zm0 23.58h-.01a10.7 10.7 0 0 1-5.45-1.49l-.39-.23-4.07 1.06 1.09-3.96-.25-.4a10.66 10.66 0 0 1-1.64-5.68c0-5.91 4.82-10.72 10.74-10.72 2.86 0 5.55 1.11 7.57 3.13a10.65 10.65 0 0 1 3.14 7.58c0 5.91-4.82 10.71-10.73 10.71zm5.89-8.03c-.32-.16-1.9-.94-2.2-1.05-.3-.11-.51-.16-.72.16-.21.32-.83 1.05-1.02 1.27-.19.21-.37.24-.69.08-.32-.16-1.36-.5-2.59-1.6-.96-.85-1.61-1.9-1.8-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.99-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.1-1.12 2.67 0 1.58 1.15 3.1 1.31 3.31.16.21 2.26 3.45 5.48 4.84.77.33 1.37.53 1.84.68.77.24 1.47.21 2.02.13.62-.09 1.9-.78 2.17-1.53.27-.75.27-1.39.19-1.53-.08-.13-.29-.21-.61-.37z"/></svg>
+    </span>
+    <span class="wa-bubble"><b>Butuh bantuan?</b>Chat Remove Laboratory</span>
+  </a>
+</div>
+
+<div class="modal-backdrop" id="articleModal" onclick="if(event.target===this)closeArticle()">
+  <article class="content-modal" role="dialog" aria-modal="true" aria-labelledby="articleTitle">
+    <button class="modal-close" type="button" aria-label="Tutup artikel" onclick="closeArticle()">×</button>
+    <div class="modal-kicker" id="articleKicker">REMOVE LABORATORY • JOURNAL</div>
+    <h2 id="articleTitle">Judul Artikel</h2>
+    <div id="articleBody"></div>
+  </article>
+</div>
+
 <script src="assets/app.js"></script>
 <script>
+
+  const articleContent = {
+    care: {
+      kicker: "SHOE CARE • 4 MENIT BACA",
+      title: "5 Kebiasaan yang Bikin Sepatu Lebih Awet",
+      body: "<p>Sepatu yang sering dipakai membutuhkan perhatian sederhana agar tetap nyaman dan terawat. Berikut lima kebiasaan yang bisa mulai dilakukan.</p><p><b>1. Bersihkan setelah digunakan.</b> Hilangkan debu dan kotoran ringan sebelum menumpuk.</p><p><b>2. Jangan langsung disimpan saat lembap.</b> Pastikan sepatu kering dengan cara diangin-anginkan.</p><p><b>3. Gunakan sesuai aktivitas.</b> Sepatu harian, olahraga, dan formal punya kebutuhan berbeda.</p><p><b>4. Simpan di tempat berventilasi.</b> Hindari tempat yang lembap dan pengap.</p><p><b>5. Lakukan perawatan berkala.</b> Jika kotoran sudah menumpuk atau material membutuhkan penanganan khusus, pertimbangkan perawatan profesional.</p><p><i>Artikel contoh untuk tampilan awal Blog &amp; Article Remove Laboratory.</i></p>"
+    },
+    drying: {
+      kicker: "AFTER CARE • 3 MENIT BACA",
+      title: "Jangan Asal Jemur Sepatu",
+      body: "<p>Setelah terkena air atau dicuci, sepatu perlu dikeringkan dengan sabar. Panas matahari yang terlalu terik atau sumber panas langsung berisiko memengaruhi lem dan material tertentu.</p><p>Lepas insole dan tali jika memungkinkan, serap air berlebih dengan kain bersih, lalu angin-anginkan di tempat teduh dengan sirkulasi udara baik. Hindari menyimpan sepatu sebelum benar-benar kering.</p><p><i>Artikel contoh untuk tampilan awal Blog &amp; Article Remove Laboratory.</i></p>"
+    },
+    odor: {
+      kicker: "TIPS • 3 MENIT BACA",
+      title: "Kenapa Sepatu Bisa Bau?",
+      body: "<p>Bau pada sepatu sering muncul karena kombinasi keringat, kelembapan, dan sirkulasi udara yang kurang baik. Kondisi lembap membuat aroma tidak sedap lebih mudah tertahan di bagian dalam sepatu.</p><p>Biasakan mengangin-anginkan sepatu setelah digunakan, gunakan kaos kaki bersih, dan beri jeda pemakaian agar sepatu punya waktu untuk kering. Produk penyegar dapat membantu menjaga aroma, tetapi kebersihan dan pengeringan tetap penting.</p><p><i>Artikel contoh untuk tampilan awal Blog &amp; Article Remove Laboratory.</i></p>"
+    }
+  };
+
+  function openArticle(key) {
+    const item = articleContent[key];
+    if (!item) return;
+    document.getElementById("articleKicker").textContent = item.kicker;
+    document.getElementById("articleTitle").textContent = item.title;
+    document.getElementById("articleBody").innerHTML = item.body;
+    document.getElementById("articleModal").classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeArticle() {
+    document.getElementById("articleModal").classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") closeArticle();
+  });
+
+  (function initTransparentNavbar() {
+    const header = document.querySelector("header");
+    if (!header) return;
+    const update = function() {
+      header.classList.toggle("is-scrolled", window.scrollY > 35);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+  })();
+
   if (typeof initLogo === "function") initLogo();
 
   (function initHeroVideoFallback() {
@@ -307,21 +474,13 @@
     const initial = escapeHtml((cleanUsername || safeName).charAt(0).toUpperCase() || "U");
     const photoSrc = user.photo ? escapeHtml(typeof withCacheBust === "function" ? withCacheBust(user.photo) : user.photo) : "";
     const avatarInner = photoSrc ? '<img src="' + photoSrc + '" alt="' + safeName + '">' : initial;
-    const igLink = "https://www.instagram.com/" + encodeURIComponent(cleanUsername);
-
     area.innerHTML =
       '<div class="avatar-wrap">' +
         '<div class="avatar" onclick="toggleDropdown(event)">' + avatarInner + '</div>' +
         '<div class="dropdown" id="dropdown">' +
           '<small>Login sebagai</small>' +
-          '<div style="padding:4px 12px 10px">' +
-            '<b>' + safeName + '</b><br>' +
-            '<a href="' + igLink + '" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#000;font-weight:800;text-decoration:underline;padding:0;display:inline">@' + safeUsername + ' ↗</a><br>' +
-            '<span style="font-size:11px;color:#777">Username IG kamu</span>' +
-          '</div>' +
+          '<div style="padding:8px 12px 12px"><b>' + safeName + '</b></div>' +
           '<button type="button" onclick="goDashboard()">Dashboard Saya</button>' +
-          '<a href="' + igLink + '" target="_blank" rel="noopener noreferrer">Lihat IG Saya ↗</a>' +
-          '<a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer">@removerlab</a>' +
           '<button type="button" onclick="doLogout(false)" style="color:#c00">Logout</button>' +
         '</div>' +
       '</div>';

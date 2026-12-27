@@ -15,7 +15,7 @@ main{max-width:1180px;margin:auto;padding:28px 22px 50px}.page-head{display:flex
 .modal-backdrop{position:fixed;inset:0;z-index:1000;background:#0008;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px}.modal-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:21px;box-shadow:0 24px 80px #0004}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #eee;margin-bottom:15px}.modal-head h2{font-size:19px;margin:0}.modal-close{width:38px;height:38px;border:0;border-radius:50%;background:#f1f1f1;font-size:23px}.overview-section{margin-bottom:18px}.overview-section h3{font-size:14px;margin:0 0 10px}.overview-row{display:flex;align-items:center;gap:12px;border:1px solid #eee;border-radius:12px;padding:10px;margin-bottom:8px}.overview-row img{width:55px;height:55px;object-fit:cover;border-radius:9px;background:#eee}.overview-row .grow{flex:1;min-width:0}.overview-row b{font-size:13px}.overview-row small{display:block;color:#777;margin-top:4px}.footnote{font-size:11px;color:#888;margin-top:12px}
 @media(max-width:800px){.container,main{padding-left:16px;padding-right:16px}.nav{height:76px}.logo-img{height:62px}.brand-copy{display:none}.page-head h1{font-size:27px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:112px;padding:13px}.stat .num{font-size:29px}}
 @media(max-width:520px){.profile-modal-dialog{width:100%;max-height:92vh}.profile-modal-dialog form{padding:17px}.profile-modal-dialog .modal-head{padding:17px}.profile-form-grid{grid-template-columns:1fr}.profile-form-grid .full{grid-column:auto}.profile-modal-dialog .actions .btn{flex:1}.addon-menu{max-height:170px}main{padding-top:20px}.online{font-size:10px;padding:7px 9px}.avatar{width:38px;height:38px}.page-head{align-items:flex-start;flex-direction:column}.walkin-collapsed{align-items:flex-start;flex-direction:column}.walkin-collapsed>.btn{width:100%}.walkin-grid{grid-template-columns:1fr}.walkin-grid .full{grid-column:auto}.stats{gap:8px}.stat{border-radius:14px}.stat span{font-size:11px}.search-row{display:block}.search-row .btn{margin-top:8px;width:100%}.modal-backdrop{padding:8px;align-items:flex-end}.modal-dialog{padding:16px;border-radius:18px 18px 10px 10px;max-height:94vh}.profile-form-grid{grid-template-columns:1fr}}
-</style>
+.confirm-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.confirm-controls label{display:block;font-size:12px;font-weight:800}.confirm-controls select,.confirm-controls input{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin-top:6px}.price-adjust{display:flex;gap:6px;margin-top:6px}.price-adjust button{width:42px;border:1px solid #ddd;border-radius:10px;background:#f4f4f4;font-size:20px;font-weight:900}.price-adjust input{margin:0;text-align:center}@media(max-width:560px){.confirm-controls{grid-template-columns:1fr}}</style>
 </head>
 <body>
 <header><div class="container nav">
@@ -91,19 +91,50 @@ function renderItem(o){
  }else if(o.status==='IN_PROGRESS'){
   action=mine?'<button class="btn" type="button" onclick="markShoeReady(this,\''+safe(o.order_id)+'\')">Tandai Siap Diambil</button>':'<div class="notice">Sedang dicuci oleh '+safe(o.washing_name||'Bootblack lain')+'.</div>';
  }else if(o.status==='PENDING'||o.status==='WAITING_CUSTOMER'){
-  action='<div class="notice">Menunggu konfirmasi Manager sebelum masuk proses pencucian.</div>';
+  const svc=o.service||'Deep Clean';
+  const price=Number(o.price||45000);
+  action='<div class="confirm-controls"><label>Layanan<select id="service_'+safe(o.order_id)+'" onchange="setConfirmBasePrice(this)"><option '+(svc==='Deep Clean'?'selected':'')+'>Deep Clean</option><option '+(svc==='Fast Clean'?'selected':'')+'>Fast Clean</option><option '+(svc==='Deep Clean Express'?'selected':'')+'>Deep Clean Express</option><option '+(svc==='Reglue'?'selected':'')+'>Reglue</option><option '+(svc==='Recolor'?'selected':'')+'>Recolor</option></select></label><label>Harga<div class="price-adjust"><button type="button" onclick="adjustConfirmPrice(\''+safe(o.order_id)+'\',-5000)">−</button><input id="price_'+safe(o.order_id)+'" type="number" min="0" step="5000" value="'+price+'"><button type="button" onclick="adjustConfirmPrice(\''+safe(o.order_id)+'\',5000)">+</button></div></label></div><div class="muted">Harga otomatis mengikuti layanan. Penyesuaian harga memerlukan PIN Owner.</div>';
  }else if(o.status==='READY'){
-  action='<div class="notice">Sepatu sudah siap diambil.</div>';
+  action='<div class="notice">Sepatu sudah siap diambil.</div><button class="btn" type="button" onclick="completeReadyShoe(this,\''+safe(o.order_id)+'\')">Serahkan ke Pelanggan</button>';
  }
  return '<div class="item-detail"><div class="detail-top"><div class="thumb">'+(o.shoe_photo_url?'<img src="'+safe(o.shoe_photo_url)+'" alt="Foto '+safe(o.shoe_model)+'">':'👟')+'</div><div style="min-width:0"><h3>'+safe(o.shoe_model||'Sepatu')+'</h3><div class="muted">'+safe(o.shoe_jenis)+' · '+safe(o.shoe_material)+' · '+safe(o.shoe_warna)+'</div><span class="pill">'+safe(statusLabel(o.status))+'</span></div></div><div class="fields"><div><label>Catatan pelanggan</label><div class="muted">'+safe(o.customer_notes||'-')+'</div></div><div class="muted">Layanan: '+safe(o.service||'Menunggu konfirmasi')+' · '+money(o.price)+'</div>'+(o.washing_name?'<div class="muted">Bootblack: '+safe(o.washing_name)+(o.started_at?' · Mulai: '+safe(o.started_at):'')+'</div>':'')+action+'</div></div>';
 }
 function renderDetail(){
  const t=transactions.find(x=>x.id===selectedGroup),box=$('detail');
  if(!t){box.innerHTML='<div class="empty">Pilih transaksi untuk melihat detail.</div>';return}
+ const pending=t.items.filter(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status));
+ const readyAll=t.items.length>0&&t.items.every(o=>o.status==='READY');
+ const handoverAction=readyAll?'<div class="group-confirm"><div class="muted">Semua sepatu dalam transaksi sudah siap. Bootblack yang sedang bertugas dapat menyerahkan seluruh transaksi.</div><button class="btn" style="width:100%;margin-top:10px" onclick="completeReadyGroup(this,\''+safe(t.id)+'\')">Serahkan Semua Sepatu</button></div>':'';
+ const confirmAction=pending.length?'<div class="group-confirm"><div class="muted">'+pending.length+' sepatu menunggu konfirmasi. Bootblack yang sedang bertugas dapat mengonfirmasi pesanan.</div><button class="btn" style="width:100%;margin-top:10px" onclick="confirmTransaction(this,\''+safe(t.id)+'\')">Konfirmasi Transaksi ('+pending.length+')</button></div>':'';
  const eligible=t.items.filter(o=>o.status==='APPROVED'&&!o.washing_by);
  const action=eligible.length?'<div class="group-confirm"><div class="muted">'+eligible.length+' sepatu siap mulai dicuci dan belum ditugaskan kepada Bootblack lain.</div><button class="btn" style="width:100%;margin-top:10px" onclick="startAllEligible(this,\''+safe(t.id)+'\')">Cuci Semua Sepatu yang Tersedia ('+eligible.length+')</button></div>':'';
- box.innerHTML='<div><b>'+safe(t.customer_name||'Pelanggan')+'</b><p class="muted">'+safe(t.phone)+' · '+t.items.length+' sepatu dalam satu transaksi</p><p class="muted">ID Transaksi: '+safe(t.id)+' · '+safe(t.created_at||'')+'</p></div>'+t.items.map(renderItem).join('')+action;
+ box.innerHTML='<div><b>'+safe(t.customer_name||'Pelanggan')+'</b><p class="muted">'+safe(t.phone)+' · '+t.items.length+' sepatu dalam satu transaksi</p><p class="muted">ID Transaksi: '+safe(t.id)+' · '+safe(t.created_at||'')+'</p></div>'+t.items.map(renderItem).join('')+confirmAction+handoverAction+action;
  $('transactionModal').classList.remove('hidden');document.body.style.overflow='hidden';
+}
+async function completeReadyGroup(btn,groupId){
+ return withLoading(btn,async()=>{
+  const t=transactions.find(x=>x.id===groupId);if(!t)return;
+  const unpaid=t.items.some(o=>String(o.payment_status||'').toUpperCase()!=='PAID');
+  let payment_method='';
+  if(unpaid){
+   payment_method=(prompt('Pembayaran transaksi diterima melalui apa? Ketik CASH atau QRIS:')||'').trim().toUpperCase();
+   if(!['CASH','QRIS'].includes(payment_method)){notice('Pilih CASH atau QRIS untuk mencatat pembayaran.');return;}
+  }
+  const r=await callApi('updateOrderGroupStatus',{order_group_id:groupId,status:'COMPLETED',payment_method});
+  notice(r.message||'');if(r.success)await loadCashier();
+ });
+}
+async function completeReadyShoe(btn,orderId){
+ return withLoading(btn,async()=>{
+  const order=orders.find(o=>o.order_id===orderId);if(!order)return;
+  let payment_method='';
+  if(String(order.payment_status||'').toUpperCase()!=='PAID'){
+   payment_method=(prompt('Pembayaran diterima melalui apa? Ketik CASH atau QRIS:')||'').trim().toUpperCase();
+   if(!['CASH','QRIS'].includes(payment_method)){notice('Pilih CASH atau QRIS untuk mencatat pembayaran.');return;}
+  }
+  const r=await callApi('updateOrderStatus',{order_id:orderId,status:'COMPLETED',payment_method});
+  notice(r.message||'');if(r.success)await loadCashier();
+ });
 }
 async function startShoe(btn,orderId){
  return withLoading(btn,async()=>{const r=await callApi('updateOrderStatus',{order_id:orderId,status:'IN_PROGRESS'});notice(r.message||'');if(r.success)await loadCashier();});
@@ -154,12 +185,18 @@ document.addEventListener('click',e=>{if(!e.target.closest('.addon-picker'))docu
 function chooseColor(btn){const row=btn.closest('.walkin-row');row.querySelectorAll('.color-dot').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');row.querySelector('.wi-color').value=btn.dataset.color}
 function updateWalkInPrice(select){const row=select.closest('.walkin-row');const prices={'Deep Clean':45000,'Fast Clean':45000,'Deep Clean Express':60000,'Reglue':20000,'Recolor':65000};row.querySelector('.wi-price').value=prices[select.value]||45000}
 function adjustWalkInPrice(btn,delta){const input=btn.parentElement.querySelector('.wi-price');input.value=Math.max(0,Number(input.value||0)+delta)}
+function serviceBasePrice(service){return ({'Deep Clean':45000,'Fast Clean':45000,'Deep Clean Express':60000,'Reglue':20000,'Recolor':65000})[service]??null}
+function setConfirmBasePrice(select){const id=select.id.replace('service_','');const input=$('price_'+id);if(input){const price=serviceBasePrice(select.value);if(price!==null)input.value=price}}
+function adjustConfirmPrice(id,delta){const input=$('price_'+id);if(input)input.value=Math.max(0,Number(input.value||0)+delta)}
 async function confirmTransaction(btn,groupId){
  return withLoading(btn,async()=>{
   const t=transactions.find(x=>x.id===groupId);if(!t)return;
-  const items=t.items.filter(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status)).map(o=>({order_id:o.order_id,service:$('service_'+o.order_id).value,price:$('price_'+o.order_id).value,addons:$('addons_'+o.order_id).value,cashier_notes:$('notes_'+o.order_id).value}));
+  const items=t.items.filter(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status)).map(o=>({order_id:o.order_id,service:$('service_'+o.order_id).value,price:$('price_'+o.order_id).value,addons:o.addons||'',cashier_notes:'Dikonfirmasi Bootblack'}));
   if(!items.length)return;
-  const r=await callApi('confirmOrderGroup',{order_group_id:groupId,items:items});notice(r.message||'');if(r.success)await loadCashier();
+  const hasCorrection=items.some(x=>{const base=serviceBasePrice(x.service);return base!==null&&Number(x.price)!==base});
+  const owner_pin=hasCorrection?prompt('Harga diubah dari tarif standar. Masukkan PIN Owner 6 angka untuk mengesahkan:')||'':'';
+  if(hasCorrection&&!owner_pin)return;
+  const r=await callApi('confirmOrderGroup',{order_group_id:groupId,items:items,owner_pin});notice(r.message||'');if(r.success)await loadCashier();
  });
 }
 function transactionWhatsApp(t){

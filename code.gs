@@ -21,6 +21,14 @@ const RL_CONFIG = {
   WA_ADMIN: "6288219502862"
 };
 
+// Role tetap Remove Laboratory. Perubahan mapping akun dilakukan melalui
+// bootstrapRemoveLabRoles() setelah semua akun dipastikan sudah terdaftar.
+const RL_ROLE_ACCOUNTS = {
+  "djulfirafif@gmail.com": "owner",
+  "info.removerid@gmail.com": "manager",
+  "sapriansyah185@gmail.com": "bootblack"
+};
+
 const RL_HEADERS = {
   Users: [
     "user_id", "username", "name", "email", "phone",
@@ -1216,7 +1224,7 @@ function handleGetOwnerDashboard_(params) {
   let owner;
 
   try {
-    owner = requireRole_(params, ["admin"]);
+    owner = requireRole_(params, ["owner"]);
   } catch (err) {
     return {
       success: false,
@@ -1227,7 +1235,7 @@ function handleGetOwnerDashboard_(params) {
   // Hanya akun pemilik utama yang boleh membuka data Owner.
   const ownerEmail = String(owner.user.email || "").toLowerCase();
 
-  if (ownerEmail !== "info.removerid@gmail.com") {
+  if (ownerEmail !== "djulfirafif@gmail.com") {
     return {
       success: false,
       message: "Akses khusus Owner Remove Laboratory."
@@ -1264,12 +1272,12 @@ function handleGetOwnerDashboard_(params) {
     owner: {
       name: owner.user.name,
       email: ownerEmail,
-      role: "admin"
+      role: "owner"
     },
     summary: {
       totalUsers: users.length,
       totalCustomers: users.filter(u => u.role === "customer").length,
-      totalCashiers: users.filter(u => u.role === "cashier").length,
+      totalBootblacks: users.filter(u => u.role === "bootblack").length,
       totalManagers: users.filter(u => u.role === "manager").length,
       totalOrders: orders.length,
       pending: countStatus("PENDING"),
@@ -1281,7 +1289,7 @@ function handleGetOwnerDashboard_(params) {
       rejected: countStatus("REJECTED")
     },
     team: users.filter(u =>
-      ["admin", "manager", "cashier"].includes(u.role)
+      ["owner", "manager", "bootblack"].includes(u.role)
     ),
     recentOrders: orders.slice(-10).reverse().map(o => ({
       order_id: o.order_id,
@@ -1367,7 +1375,7 @@ function readOrders_() {
 function handleCreateOrder_(payload) {
   let customer;
   try {
-    customer = requireRole_(payload, ["customer", "admin"]);
+    customer = requireRole_(payload, ["customer", "owner"]);
   } catch (e) {
     return { success: false, message: safeError_(e) };
   }
@@ -1479,7 +1487,7 @@ function handleCreateOrder_(payload) {
 
 function handleGetMyOrders_(params) {
   let customer;
-  try { customer = requireRole_(params, ["customer", "admin"]); }
+  try { customer = requireRole_(params, ["customer", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const data = readOrders_();
   return { success: true, orders: data.orders.filter(o => o.user_id === customer.user.user_id).reverse() };
@@ -1487,7 +1495,7 @@ function handleGetMyOrders_(params) {
 
 function handleGetCashierDashboard_(params) {
   let staff;
-  try { staff = requireRole_(params, ["cashier", "manager", "admin"]); }
+  try { staff = requireRole_(params, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const data = readOrders_();
   const orders = data.orders.slice().reverse();
@@ -1518,7 +1526,7 @@ function findOrderRow_(orderId) {
 
 function handleOfferOrder_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
@@ -1552,7 +1560,7 @@ function handleOfferOrder_(payload) {
 
 function handleConfirmOrderGroup_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const groupId = String(payload.order_group_id || "").trim();
@@ -1599,7 +1607,7 @@ function handleConfirmOrderGroup_(payload) {
 
 function handleCreateWalkInOrder_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const customerName = String(payload.customer_name || "").trim();
@@ -1654,7 +1662,7 @@ function handleCreateWalkInOrder_(payload) {
 
 function handleRejectOrder_(payload) {
   let staff;
-  try { staff = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  try { staff = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
@@ -1672,7 +1680,7 @@ function handleRejectOrder_(payload) {
 
 function handleRespondOrderOffer_(payload) {
   let customer;
-  try { customer = requireRole_(payload, ["customer", "admin"]); }
+  try { customer = requireRole_(payload, ["customer", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const found = findOrderRow_(payload.order_id);
   if (!found || found.order.user_id !== customer.user.user_id) return { success: false, message: "Order tidak ditemukan." };
@@ -1732,7 +1740,7 @@ function recordTreatmentForCompletedOrder_(order, staff) {
 
 function handleUpdateOrderStatus_(payload) {
   let staff;
-  try { staff = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  try { staff = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
@@ -1762,7 +1770,7 @@ function handleUpdateOrderStatus_(payload) {
  */
 function handleUpdateOrderGroupStatus_(payload) {
   let staff;
-  try { staff = requireRole_(payload, ["cashier", "manager", "admin"]); }
+  try { staff = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const groupId = String(payload.order_group_id || "").trim();
@@ -1837,40 +1845,78 @@ function handleUpdateOrderGroupStatus_(payload) {
 }
 
 function handleSetUserRole_(payload) {
-  let admin;
-  try { admin = requireRole_(payload, ["admin"]); }
+  let owner;
+  try { owner = requireRole_(payload, ["owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
+
   const targetId = String(payload.target_user_id || "").trim();
   const role = String(payload.role || "").toLowerCase();
-  if (["customer", "cashier", "manager", "admin"].indexOf(role) < 0) return { success: false, message: "Role tidak valid." };
+  if (["customer", "bootblack", "manager", "owner"].indexOf(role) < 0) {
+    return { success: false, message: "Role tidak valid." };
+  }
+
   const target = findUserById_(targetId);
   if (!target) return { success: false, message: "Akun target tidak ditemukan." };
-  const targetEmail = String(target.user.email || "").toLowerCase();
-  if (targetEmail === "info.removerid@gmail.com" && role !== "admin") return { success: false, message: "Admin utama tidak dapat diturunkan role-nya." };
+  const targetEmail = String(target.user.email || "").trim().toLowerCase();
+  const lockedRole = RL_ROLE_ACCOUNTS[targetEmail];
+  if (lockedRole && role !== lockedRole) {
+    return { success: false, message: "Role akun inti Remove Laboratory tidak dapat diubah dari menu ini." };
+  }
+  if (role === "owner" && targetEmail !== "djulfirafif@gmail.com") {
+    return { success: false, message: "Role Owner hanya dapat diberikan kepada akun Owner utama." };
+  }
+
   setCell_(target.row, target.map, "role", role);
-  if (payload.account_status) setCell_(target.row, target.map, "account_status", String(payload.account_status).toLowerCase() === "inactive" ? "inactive" : "active");
+  if (payload.account_status) {
+    setCell_(target.row, target.map, "account_status", String(payload.account_status).toLowerCase() === "inactive" ? "inactive" : "active");
+  }
   target.sheet.getRange(target.rowNumber, 1, 1, target.row.length).setValues([target.row]);
-  appendOrderLog_("USER-" + targetId, admin.user, "ROLE_CHANGED", target.user.role, role, targetEmail);
+  appendOrderLog_("USER-" + targetId, owner.user, "ROLE_CHANGED", target.user.role, role, targetEmail);
   return { success: true, message: "Role akun berhasil diperbarui." };
 }
 
-// Jalankan manual satu kali dari Apps Script sebagai pemilik project.
-// Fungsi hanya mengangkat email pemilik yang sudah terdaftar; tidak membuat akun.
-function bootstrapRemoveAdmin() {
-  const email = "info.removerid@gmail.com";
+// Jalankan manual satu kali dari Apps Script setelah memastikan ketiga akun
+// inti sudah terdaftar di sheet Users. Pre-check dilakukan sebelum menulis
+// agar tidak terjadi migrasi sebagian.
+function bootstrapRemoveLabRoles() {
   const sheet = getSheet_("Users", RL_HEADERS.Users);
   const map = headerMap_(sheet);
   const rows = sheet.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(cell_(rows[i], map, "email") || "").trim().toLowerCase() === email) {
-      setCell_(rows[i], map, "role", "admin");
-      setCell_(rows[i], map, "account_status", "active");
-      sheet.getRange(i + 1, 1, 1, rows[i].length).setValues([rows[i]]);
-      SpreadsheetApp.flush();
-      return { success: true, email: email, role: "admin", user_id: String(cell_(rows[i], map, "user_id")) };
+  const rowByEmail = {};
+
+  Object.keys(RL_ROLE_ACCOUNTS).forEach(email => {
+    for (let i = 1; i < rows.length; i++) {
+      const candidate = String(cell_(rows[i], map, "email") || "").trim().toLowerCase();
+      if (candidate === email) {
+        rowByEmail[email] = i;
+        break;
+      }
     }
+  });
+
+  const missing = Object.keys(RL_ROLE_ACCOUNTS).filter(email => rowByEmail[email] === undefined);
+  if (missing.length) {
+    throw new Error("Migrasi dibatalkan. Akun berikut belum ditemukan di Users: " + missing.join(", "));
   }
-  throw new Error("Akun admin utama belum ditemukan. Tidak ada akun yang diubah.");
+
+  const changed = [];
+  Object.keys(RL_ROLE_ACCOUNTS).forEach(email => {
+    const i = rowByEmail[email];
+    const role = RL_ROLE_ACCOUNTS[email];
+    const oldRole = String(cell_(rows[i], map, "role") || "customer").toLowerCase();
+    setCell_(rows[i], map, "role", role);
+    setCell_(rows[i], map, "account_status", "active");
+    sheet.getRange(i + 1, 1, 1, rows[i].length).setValues([rows[i]]);
+    changed.push({ email: email, old_role: oldRole, role: role, user_id: String(cell_(rows[i], map, "user_id")) });
+  });
+  SpreadsheetApp.flush();
+  return { success: true, message: "Role inti Remove Laboratory berhasil diselaraskan.", accounts: changed };
+}
+
+// Alias kompatibilitas untuk pemanggilan lama. Fungsi ini sekarang
+// menjalankan migrasi tiga role baru, bukan bootstrap admin lama.
+function bootstrapRemoveAdmin() {
+  return bootstrapRemoveLabRoles();
 }
 
 function formatDateValue_(value) {
@@ -4662,13 +4708,13 @@ function verifyRemoveMigrationV1() {
 function handleGetOwnerFinanceDashboard_(params) {
   let owner;
   try {
-    owner = requireRole_(params, ["admin"]);
+    owner = requireRole_(params, ["owner"]);
   } catch (err) {
     return { success: false, message: safeError_(err) };
   }
 
   const ownerEmail = String(owner.user.email || "").trim().toLowerCase();
-  if (ownerEmail !== "info.removerid@gmail.com") {
+  if (ownerEmail !== "djulfirafif@gmail.com") {
     return { success: false, message: "Akses khusus Owner Remove Laboratory." };
   }
 
@@ -4861,7 +4907,7 @@ function handleGetOwnerFinanceDashboard_(params) {
     mode: "READ_ONLY",
     period: period || "ALL",
     periodLabel: period || "Semua periode (termasuk transaksi historis tanpa tanggal)",
-    owner: { name: owner.user.name, role: "admin" },
+    owner: { name: owner.user.name, role: "owner" },
     summary: summary,
     daily: daily,
     expenseCategories: expenseCategories,

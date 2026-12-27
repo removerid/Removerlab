@@ -217,6 +217,9 @@ function dispatchPostAction_(action, payload) {
     case "confirmOrderGroup":
       return handleConfirmOrderGroup_(payload);
 
+    case "setOwnerPin":
+      return handleSetOwnerPin_(payload);
+
     case "createWalkInOrder":
       return handleCreateWalkInOrder_(payload);
 
@@ -1616,15 +1619,93 @@ function handleOfferOrder_(payload) {
 }
 
 
+function ownerPinHash_(pin, salt) {
+  const bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(salt) + ":" + String(pin),
+    Utilities.Charset.UTF_8
+  );
+  return bytes.map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, "0")).join("");
+}
+
+function verifyOwnerPin_(pin) {
+  const cache = CacheService.getScriptCache();
+  const lockKey = "rl_owner_pin_lock";
+  if (cache.get(lockKey)) return { ok: false, message: "PIN Owner terkunci sementara. Coba lagi 15 menit." };
+  const props = PropertiesService.getScriptProperties();
+  const salt = props.getProperty("RL_OWNER_PIN_SALT");
+  const stored = props.getProperty("RL_OWNER_PIN_HASH");
+  if (!salt || !stored) return { ok: false, message: "PIN Owner belum dibuat. Owner harus mengatur PIN terlebih dahulu." };
+  const attemptKey = "rl_owner_pin_attempts";
+  const attempts = Number(cache.get(attemptKey) || 0);
+  if (ownerPinHash_(pin, salt) !== stored) {
+    const next = attempts + 1;
+    if (next >= 5) {
+      cache.put(lockKey, "1", 900);
+      cache.remove(attemptKey);
+      return { ok: false, message: "PIN salah 5 kali. Akses koreksi harga dikunci 15 menit." };
+    }
+    cache.put(attemptKey, String(next), 900);
+    return { ok: false, message: "PIN Owner salah. Sisa percobaan: " + (5 - next) + "." };
+  }
+  cache.remove(attemptKey);
+  return { ok: true };
+}
+
+function handleSetOwnerPin_(payload) {
+  let owner;
+  try { owner = requireRole_(payload, ["owner"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  if (String(owner.user.email || "").toLowerCase() !== "djulfirafif@gmail.com") {
+    return { success: false, message: "Hanya Owner utama yang dapat mengatur PIN." };
+  }
+  const nextPin = String(payload.new_pin || "").trim();
+  if (!/^\d{6}$/.test(nextPin)) return { success: false, message: "PIN harus terdiri dari 6 angka." };
+  const props = PropertiesService.getScriptProperties();
+  const oldHash = props.getProperty("RL_OWNER_PIN_HASH");
+  if (oldHash) {
+    const check = verifyOwnerPin_(payload.old_pin || "");
+    if (!check.ok) return { success: false, message: check.message };
+  }
+  const salt = Utilities.getUuid() + Utilities.getUuid();
+  props.setProperty("RL_OWNER_PIN_SALT", salt);
+  props.setProperty("RL_OWNER_PIN_HASH", ownerPinHash_(nextPin, salt));
+  CacheService.getScriptCache().remove("rl_owner_pin_lock");
+  CacheService.getScriptCache().remove("rl_owner_pin_attempts");
+  return { success: true, message: oldHash ? "PIN Owner berhasil diperbarui." : "PIN Owner berhasil dibuat." };
+}
+
+function defaultServicePrice_(service) {
+  const prices = {
+    "Deep Clean": 45000,
+    "Fast Clean": 45000,
+    "Deep Clean Express": 60000,
+    "Reglue": 20000,
+    "Recolor": 65000
+  };
+  return prices[String(service || "").trim()] || null;
+}
+
 function handleConfirmOrderGroup_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["manager", "owner"]); }
+  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const groupId = String(payload.order_group_id || "").trim();
   const items = Array.isArray(payload.items) ? payload.items : [];
   if (!groupId || !items.length) return { success: false, message: "Transaksi atau daftar sepatu tidak valid." };
   if (items.length > 20) return { success: false, message: "Maksimal 20 sepatu dalam satu transaksi." };
+
+  // Harga standar otomatis mengikuti layanan. Harga di luar tarif standar
+  // adalah koreksi dan wajib disahkan dengan PIN Owner.
+  const hasPriceCorrection = items.some(item => {
+    const base = defaultServicePrice_(item.service);
+    return base !== null && Number(item.price) !== base;
+  });
+  if (hasPriceCorrection) {
+    const pinCheck = verifyOwnerPin_(payload.owner_pin || "");
+    if (!pinCheck.ok) return { success: false, message: pinCheck.message };
+  }
 
   const data = readOrders_();
   const updates = [];
@@ -1639,8 +1720,8 @@ function handleConfirmOrderGroup_(payload) {
     }
     const service = String(item.service || "").trim();
     const price = Number(item.price);
-    if (!service || !Number.isFinite(price) || price < 0) {
-      return { success: false, message: "Layanan dan harga setiap sepatu wajib diisi dengan benar." };
+    if (!service || defaultServicePrice_(service) === null || !Number.isFinite(price) || price < 0) {
+      return { success: false, message: "Pilih layanan yang tersedia dan masukkan harga setiap sepatu dengan benar." };
     }
     const row = data.sheet.getRange(order._row, 1, 1, data.sheet.getLastColumn()).getValues()[0];
     setCell_(row, data.map, "service", service);
@@ -1769,7 +1850,7 @@ function handleRespondOrderOffer_(payload) {
   return { success: true, status: status, message: accepted ? "Penawaran diterima. Order masuk antrean." : "Penawaran ditolak." };
 }
 
-function recordTreatmentForCompletedOrder_(order, staff) {
+function recordTreatmentForCompletedOrder_(order, staff, treatmentDate) {
   // Walk-in tanpa akun tidak memperoleh treatment/reward member.
   if (!order.user_id || !order.shoe_id) return { recorded: false, reason: "WALK_IN" };
 
@@ -1790,7 +1871,7 @@ function recordTreatmentForCompletedOrder_(order, staff) {
   }
 
   const row = new Array(sheet.getLastColumn()).fill("");
-  const now = new Date();
+  const now = treatmentDate instanceof Date && !isNaN(treatmentDate.getTime()) ? treatmentDate : new Date();
   setCell_(row, map, "treatment_id", "TRT-" + Utilities.getUuid().slice(0, 10).toUpperCase());
   setCell_(row, map, "user_id", order.user_id);
   setCell_(row, map, "username", order.username || "");
@@ -1809,6 +1890,64 @@ function recordTreatmentForCompletedOrder_(order, staff) {
   // Dashboard menghitung total treatment dari tabel Treatments.
   // Tidak perlu mengubah Shoes.treatment_count sehingga tidak ada risiko hitung ganda.
   return { recorded: true };
+}
+
+function backfillTreatmentsFromCompletedOrders() {
+  const data = readOrders_();
+  const headers = [
+    "treatment_id", "user_id", "username", "shoe_id", "shoe_name",
+    "service", "delivery", "date", "recorded_at",
+    "order_id", "order_group_id", "cashier_id", "cashier_name"
+  ];
+  const sheet = getSheet_("Treatments", headers);
+  const map = headerMap_(sheet);
+  const existingRows = sheet.getDataRange().getValues();
+  const existingIds = new Set();
+  for (let i = 1; i < existingRows.length; i++) {
+    const id = String(cell_(existingRows[i], map, "order_id") || "").trim();
+    if (id) existingIds.add(id);
+  }
+
+  const rowsToAppend = [];
+  let skippedWalkIn = 0, skippedExisting = 0;
+  data.orders.forEach(order => {
+    if (String(order.status || "").toUpperCase() !== "COMPLETED") return;
+    if (!order.user_id || !order.shoe_id) { skippedWalkIn++; return; }
+    if (existingIds.has(order.order_id)) { skippedExisting++; return; }
+
+    const row = new Array(sheet.getLastColumn()).fill("");
+    const parsedDate = order.updated_at ? new Date(order.updated_at) : new Date();
+    const completedAt = !isNaN(parsedDate.getTime()) ? parsedDate : new Date();
+    setCell_(row, map, "treatment_id", "TRT-" + Utilities.getUuid().slice(0, 10).toUpperCase());
+    setCell_(row, map, "user_id", order.user_id);
+    setCell_(row, map, "username", order.username || "");
+    setCell_(row, map, "shoe_id", order.shoe_id);
+    setCell_(row, map, "shoe_name", order.shoe_model || "");
+    setCell_(row, map, "service", order.service || "");
+    setCell_(row, map, "delivery", "COMPLETED");
+    setCell_(row, map, "date", completedAt);
+    setCell_(row, map, "recorded_at", new Date());
+    setCell_(row, map, "order_id", order.order_id);
+    setCell_(row, map, "order_group_id", order.order_group_id || "");
+    // Riwayat lama tidak selalu menyimpan identitas petugas serah-terima.
+    // Tandai sebagai migrasi sistem, bukan mengarang nama Bootblack.
+    setCell_(row, map, "cashier_id", order.handed_over_by || order.cashier_id || "SYSTEM_BACKFILL");
+    setCell_(row, map, "cashier_name", order.handed_over_name || order.cashier_name || "Migrasi Treatment Historis");
+    rowsToAppend.push(row);
+    existingIds.add(order.order_id);
+  });
+
+  if (rowsToAppend.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, rowsToAppend[0].length).setValues(rowsToAppend);
+    SpreadsheetApp.flush();
+  }
+  return {
+    success: true,
+    added: rowsToAppend.length,
+    alreadyRecorded: skippedExisting,
+    walkInSkipped: skippedWalkIn,
+    message: rowsToAppend.length + " treatment historis berhasil dibuat. " + skippedExisting + " sudah tercatat; " + skippedWalkIn + " walk-in dilewati."
+  };
 }
 
 function handleUpdateOrderStatus_(payload) {

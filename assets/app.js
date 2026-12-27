@@ -1,3 +1,4 @@
+
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
  * VERSION: ROLE ROUTING FIX + PROFILE UPDATE
@@ -365,9 +366,8 @@ async function callApiPost(action, payload = {}) {
 
   for (let attempt = 0; attempt < 25; attempt++) {
 
-    await new Promise(resolve => {
-      setTimeout(resolve, attempt < 3 ? 700 : 1000);
-    });
+    const delay = attempt === 0 ? 250 : Math.min(900, 300 + attempt * 35);
+    await new Promise(resolve => setTimeout(resolve, delay));
 
     const result = await callApiGet({
       action: "poll",
@@ -523,7 +523,8 @@ async function callApi(action, payload = {}) {
     "respondOrderOffer",
     "updateOrderStatus",
     "updateOrderGroupStatus",
-    "setUserRole"
+    "setUserRole",
+    "setOwnerPin"
   ];
 
   if (orderActions.includes(action)) {

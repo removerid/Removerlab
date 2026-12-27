@@ -1,7 +1,6 @@
-
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
- * VERSION: ROLE ROUTING FIX
+ * VERSION: ROLE ROUTING FIX + PROFILE UPDATE
  *******************************************************/
 
 const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
@@ -573,4 +572,10 @@ async function testApiConnection() {
     console.error("REMOVE LAB API ERROR:", error);
     throw error;
   }
+}
+
+/* PROFILE UPDATE HELPER */
+
+async function updateCurrentUserProfile(profileData = {}) {
+  return callApi("updateProfile", profileData);
 }

@@ -138,6 +138,7 @@ function doPost(e) {
       "createOrder",
       "offerOrder",
       "confirmOrderGroup",
+      "setOwnerPin",
       "createWalkInOrder",
       "rejectOrder",
       "respondOrderOffer",

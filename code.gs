@@ -70,7 +70,7 @@ function doGet(e) {
       result = {
         success: true,
         message: "Remove Laboratory API Ready",
-        version: "2.3.0"
+        version: "2.4.0"
       };
     } else if (action === "poll") {
       result = pollRequest_(p.request_id);
@@ -80,6 +80,8 @@ function doGet(e) {
       result = handleGetRecentShoes_(p);
     } else if (action === "getCashierDashboard") {
       result = handleGetCashierDashboard_(p);
+    } else if (action === "getManagerDashboard") {
+      result = handleGetManagerDashboard_(p);
     } else if (action === "getOwnerDashboard") {
       result = handleGetOwnerDashboard_(p);
     } else if (action === "getOwnerFinanceDashboard") {
@@ -1501,7 +1503,7 @@ function handleGetMyOrders_(params) {
 
 function handleGetCashierDashboard_(params) {
   let staff;
-  try { staff = requireRole_(params, ["bootblack", "manager", "owner"]); }
+  try { staff = requireRole_(params, ["bootblack"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const data = readOrders_();
@@ -1528,6 +1530,37 @@ function handleGetCashierDashboard_(params) {
   };
 }
 
+function handleGetManagerDashboard_(params) {
+  let manager;
+  try { manager = requireRole_(params, ["manager", "owner"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+
+  const orders = readOrders_().orders.slice().reverse();
+  const todayKey = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
+  const groups = {};
+  orders.forEach(o => {
+    const id = o.order_group_id || o.order_id;
+    if (!groups[id]) groups[id] = { id: id, items: [], total: 0, customer_name: o.customer_name || "", phone: o.phone || "" };
+    groups[id].items.push(o);
+    groups[id].total += Number(o.price || 0);
+  });
+
+  return {
+    success: true,
+    user: manager.user,
+    orders: orders,
+    summary: {
+      pending: orders.filter(o => ["PENDING", "WAITING_CUSTOMER"].includes(o.status)).length,
+      unassigned: orders.filter(o => o.status === "APPROVED" && !o.washing_by).length,
+      inProgress: orders.filter(o => o.status === "IN_PROGRESS").length,
+      ready: orders.filter(o => o.status === "READY").length,
+      completedToday: orders.filter(o => o.status === "COMPLETED" && String(o.updated_at).slice(0, 10) === todayKey).length,
+      unpaid: orders.filter(o => o.payment_status !== "PAID" && o.status !== "REJECTED").length,
+      transactionCount: Object.keys(groups).length
+    }
+  };
+}
+
 function findOrderRow_(orderId) {
   const data = readOrders_();
   const order = data.orders.find(o => o.order_id === String(orderId));
@@ -1537,7 +1570,7 @@ function findOrderRow_(orderId) {
 
 function handleOfferOrder_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
+  try { cashier = requireRole_(payload, ["manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
@@ -1571,7 +1604,7 @@ function handleOfferOrder_(payload) {
 
 function handleConfirmOrderGroup_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
+  try { cashier = requireRole_(payload, ["manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const groupId = String(payload.order_group_id || "").trim();
@@ -1654,10 +1687,12 @@ function handleCreateWalkInOrder_(payload) {
       shoe_photo_url: saveImageToDrive_(item.shoe_photo_data || "", RL_CONFIG.SHOES_FOLDER_ID, "WALKIN_SHOE"),
       customer_notes: String(item.customer_notes || ""), service: service,
       addons: String(item.addons || ""), price: price,
-      cashier_id: cashier.user.user_id, cashier_name: cashier.user.name || "",
-      cashier_notes: String(item.cashier_notes || ""), status: "APPROVED",
+      cashier_id: ["manager", "owner"].includes(cashier.user.role) ? cashier.user.user_id : "",
+      cashier_name: ["manager", "owner"].includes(cashier.user.role) ? (cashier.user.name || "") : "",
+      cashier_notes: String(item.cashier_notes || ""),
+      status: ["manager", "owner"].includes(cashier.user.role) ? "APPROVED" : "PENDING",
       payment_method: "", payment_status: "UNPAID", created_at: now,
-      offered_at: now, responded_at: "", approved_at: now, updated_at: now
+      offered_at: "", responded_at: "", approved_at: "", updated_at: now
     };
     Object.keys(fields).forEach(k => setCell_(row, map, k, fields[k]));
     rows.push(row);
@@ -1667,17 +1702,30 @@ function handleCreateWalkInOrder_(payload) {
   const firstRow = sheet.getLastRow() + 1;
   sheet.getRange(firstRow, 1, rows.length, sheet.getLastColumn()).setValues(rows);
   SpreadsheetApp.flush();
-  createdIds.forEach(id => appendOrderLog_(id, cashier.user, "WALK_IN_CREATED_AND_CONFIRMED", "", "APPROVED", "Pelanggan non-member / " + groupId));
-  return { success: true, order_group_id: groupId, order_ids: createdIds, total_shoes: createdIds.length, status: "APPROVED", message: "Transaksi pelanggan walk-in berhasil dibuat dan langsung masuk antrean pengerjaan." };
+  const walkInStatus = ["manager", "owner"].includes(cashier.user.role) ? "APPROVED" : "PENDING";
+  createdIds.forEach(id => appendOrderLog_(
+    id, cashier.user,
+    walkInStatus === "APPROVED" ? "WALK_IN_CREATED_AND_CONFIRMED" : "WALK_IN_CREATED_WAITING_MANAGER",
+    "", walkInStatus, "Pelanggan non-member / " + groupId
+  ));
+  return {
+    success: true, order_group_id: groupId, order_ids: createdIds,
+    total_shoes: createdIds.length, status: walkInStatus,
+    message: walkInStatus === "APPROVED"
+      ? "Transaksi Walk-in berhasil dibuat dan dikonfirmasi."
+      : "Walk-in berhasil dicatat dan menunggu konfirmasi Manager sebelum masuk antrean pencucian."
+  };
 }
 
 function handleRejectOrder_(payload) {
   let staff;
-  try { staff = requireRole_(payload, ["bootblack", "manager", "owner"]); }
+  try { staff = requireRole_(payload, ["manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
   const found = findOrderRow_(payload.order_id);
   if (!found) return { success: false, message: "Order tidak ditemukan." };
-  if (found.order.status !== "PENDING") return { success: false, message: "Hanya order PENDING yang bisa ditolak." };
+  if (!["PENDING", "WAITING_CUSTOMER"].includes(found.order.status)) {
+    return { success: false, message: "Hanya pesanan yang menunggu konfirmasi yang bisa ditolak." };
+  }
   const note = String(payload.cashier_notes || "").trim();
   setCell_(found.row, found.map, "status", "REJECTED");
   setCell_(found.row, found.map, "cashier_id", staff.user.user_id);
@@ -1763,6 +1811,10 @@ function handleUpdateOrderStatus_(payload) {
   const isManager = ["manager", "owner"].includes(staff.user.role);
   const assignedTo = String(found.order.washing_by || "");
 
+  if (next === "COMPLETED" && !isManager) {
+    return { success: false, message: "Hanya Manager atau Owner yang dapat menyelesaikan transaksi dan mencatat pembayaran." };
+  }
+
   const allowed = {
     APPROVED: ["IN_PROGRESS"],
     IN_PROGRESS: ["READY"],
@@ -1782,6 +1834,11 @@ function handleUpdateOrderStatus_(payload) {
       setCell_(found.row, found.map, "washing_name", staff.user.name || "");
       setCell_(found.row, found.map, "started_at", new Date());
     }
+  }
+
+  // Bootblack hanya boleh menandai READY untuk sepatu yang ia mulai kerjakan.
+  if (next === "READY" && staff.user.role === "bootblack" && assignedTo !== actorId) {
+    return { success: false, message: "Bootblack hanya dapat menandai siap sepatu yang menjadi tanggung jawabnya." };
   }
 
   // Hanya Bootblack yang ditugaskan atau Manager/Owner yang dapat mengubah
@@ -1826,6 +1883,9 @@ function handleUpdateOrderGroupStatus_(payload) {
 
   const groupId = String(payload.order_group_id || "").trim();
   const next = String(payload.status || "").trim().toUpperCase();
+  if (next === "COMPLETED" && !["manager", "owner"].includes(staff.user.role)) {
+    return { success: false, message: "Hanya Manager atau Owner yang dapat menyelesaikan transaksi dan mencatat pembayaran." };
+  }
   if (!groupId) return { success: false, message: "ID transaksi tidak ditemukan." };
 
   const allowedNext = {
@@ -1841,6 +1901,12 @@ function handleUpdateOrderGroupStatus_(payload) {
   if (!group.length) return { success: false, message: "Transaksi tidak ditemukan." };
 
   const invalid = group.filter(o => o.status !== expected);
+  if (next === "READY" && staff.user.role === "bootblack") {
+    const notMine = group.filter(o => String(o.washing_by || "") !== String(staff.user.user_id));
+    if (notMine.length) {
+      return { success: false, message: "Bootblack hanya dapat menandai siap sepatu yang menjadi tanggung jawabnya." };
+    }
+  }
   if (invalid.length) {
     return {
       success: false,

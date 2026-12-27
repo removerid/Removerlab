@@ -606,6 +606,29 @@
         padding: 17px;
       }
     }
+  
+    .owner-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:18px}
+    .owner-tool-btn{border:1px solid #dedede;background:#fff;color:#171717;border-radius:999px;padding:9px 13px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}
+    .owner-tool-btn.primary{background:#111;color:#fff;border-color:#111}
+    .owner-tool-btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(0,0,0,.08)}
+    .profile-overlay{position:fixed;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(5px);z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}
+    .profile-overlay.show{display:flex}
+    .profile-modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+    .profile-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+    .profile-modal-head h2{font-size:21px;margin:0}
+    .profile-close{border:0;border-radius:50%;width:38px;height:38px;background:#f1f1f1;font-size:22px;cursor:pointer}
+    .profile-form{display:grid;gap:13px}
+    .profile-form label{display:grid;gap:6px;font-size:13px;font-weight:700}
+    .profile-form input{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:12px;padding:12px 13px;font:inherit;font-weight:400}
+    .profile-form input:focus{outline:2px solid #111;outline-offset:1px}
+    .profile-photo-row{display:flex;align-items:center;gap:14px;margin-bottom:5px}
+    .profile-photo-preview{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#eee;border:2px solid #eee}
+    .profile-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px;flex-wrap:wrap}
+    .profile-modal-actions button{border:1px solid #ddd;border-radius:999px;padding:11px 17px;font-weight:700;cursor:pointer;background:#fff}
+    .profile-modal-actions .save{background:#111;color:#fff;border-color:#111}
+    .profile-hint{font-size:12px;color:#777;font-weight:400}
+    @media(max-width:700px){.topbar{align-items:flex-start;gap:12px;flex-wrap:wrap}.top-user{margin-left:auto}.owner-tools{width:100%;margin:0;justify-content:flex-end}.owner-tool-btn{padding:8px 11px}.profile-modal{padding:19px}}
+
   </style>
 <style>
 :root{--black:#050505;--dark:#111;--bg:#f5f5f5;--muted:#777;--line:#e8e8e8;--green:#111;--yellow:#888;--red:#a33a35}
@@ -678,6 +701,11 @@ body{background:#f5f5f5;font-family:Inter,Arial,sans-serif}.sidebar{background:#
           <div class="user-name" id="ownerName">Owner</div>
           <div class="user-role">OWNER</div>
         </div>
+      </div>
+      <div class="owner-tools">
+        <button class="owner-tool-btn" type="button" onclick="openOwnerProfile()">Edit Profil</button>
+        <button class="owner-tool-btn" type="button" onclick="window.location.href='index.html'">Ke Beranda</button>
+        <button class="owner-tool-btn primary" type="button" onclick="ownerLogout()">Logout</button>
       </div>
 
     </header>
@@ -911,7 +939,43 @@ body{background:#f5f5f5;font-family:Inter,Arial,sans-serif}.sidebar{background:#
 
 </div>
 
-<script src="assets/app.js"></script>
+
+<div class="profile-overlay" id="ownerProfileOverlay" onclick="if(event.target===this)closeOwnerProfile()">
+  <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="ownerProfileTitle">
+    <div class="profile-modal-head">
+      <h2 id="ownerProfileTitle">Edit Profil Owner</h2>
+      <button class="profile-close" type="button" onclick="closeOwnerProfile()" aria-label="Tutup">×</button>
+    </div>
+    <form id="ownerProfileForm" class="profile-form" onsubmit="saveOwnerProfile(event)">
+      <div class="profile-photo-row">
+        <img id="ownerProfilePreview" class="profile-photo-preview" alt="Foto profil Owner">
+        <label style="flex:1">Foto profil
+          <input id="ownerProfilePhoto" type="file" accept="image/*">
+          <span class="profile-hint">Opsional. Pilih foto baru jika ingin mengganti.</span>
+        </label>
+      </div>
+      <label>Nama
+        <input id="ownerProfileName" type="text" maxlength="80" required>
+      </label>
+      <label>Username Instagram
+        <input id="ownerProfileUsername" type="text" maxlength="40" required>
+      </label>
+      <label>Nomor WhatsApp
+        <input id="ownerProfilePhone" type="tel" maxlength="20">
+      </label>
+      <label>Kota
+        <input id="ownerProfileCity" type="text" maxlength="80">
+      </label>
+      <div id="ownerProfileMessage" class="profile-hint"></div>
+      <div class="profile-modal-actions">
+        <button type="button" onclick="closeOwnerProfile()">Batal</button>
+        <button class="save" id="ownerProfileSave" type="submit">Simpan Profil</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="assets/app.js?v=20261227-owner-profile-pin"></script>
 
 <script>
   "use strict";
@@ -1324,6 +1388,108 @@ body{background:#f5f5f5;font-family:Inter,Arial,sans-serif}.sidebar{background:#
       document.getElementById("financeCategories").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
       document.getElementById("financeDaily").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
       document.getElementById("financeRecent").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
+    }
+  }
+
+
+  function ownerLogout() {
+    if (!confirm("Keluar dari akun Owner sekarang?")) return;
+    if (typeof doLogout === "function") {
+      doLogout(true);
+    } else {
+      localStorage.removeItem("removerUser");
+      window.location.href = "index.html";
+    }
+  }
+
+  function openOwnerProfile() {
+    const current = getCurrentUser() || {};
+    document.getElementById("ownerProfileName").value = current.name || "";
+    document.getElementById("ownerProfileUsername").value = current.username || "";
+    document.getElementById("ownerProfilePhone").value = current.phone || "";
+    document.getElementById("ownerProfileCity").value = current.city || "";
+    document.getElementById("ownerProfilePhoto").value = "";
+    document.getElementById("ownerProfilePreview").src =
+      current.photo || current.photo_url || "assets/logo-putih-no-background.webp";
+    document.getElementById("ownerProfileMessage").textContent = "";
+    document.getElementById("ownerProfileOverlay").classList.add("show");
+  }
+
+  function closeOwnerProfile() {
+    document.getElementById("ownerProfileOverlay").classList.remove("show");
+  }
+
+  function readOwnerPhoto(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve("");
+      if (!file.type || !file.type.startsWith("image/")) {
+        return reject(new Error("File harus berupa gambar."));
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        return reject(new Error("Ukuran foto maksimal 2 MB."));
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Foto gagal dibaca."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById("ownerProfilePhoto").addEventListener("change", function() {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      this.value = "";
+      alert("Ukuran foto maksimal 2 MB.");
+      return;
+    }
+    const preview = document.getElementById("ownerProfilePreview");
+    preview.src = URL.createObjectURL(file);
+  });
+
+  async function saveOwnerProfile(event) {
+    event.preventDefault();
+    const button = document.getElementById("ownerProfileSave");
+    const message = document.getElementById("ownerProfileMessage");
+    const file = document.getElementById("ownerProfilePhoto").files[0];
+    const payload = {
+      name: document.getElementById("ownerProfileName").value.trim(),
+      username: document.getElementById("ownerProfileUsername").value.trim().replace(/^@/, ""),
+      phone: document.getElementById("ownerProfilePhone").value.trim(),
+      city: document.getElementById("ownerProfileCity").value.trim()
+    };
+
+    if (!payload.name || !payload.username) {
+      message.textContent = "Nama dan username wajib diisi.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Menyimpan...";
+    message.textContent = "Sedang menyimpan perubahan profil.";
+
+    try {
+      if (file) payload.photoBase64 = await readOwnerPhoto(file);
+      const result = await callApi("updateProfile", payload);
+      if (!result || !result.success) {
+        throw new Error(result?.message || "Profil gagal diperbarui.");
+      }
+
+      const current = getCurrentUser() || {};
+      const updated = Object.assign({}, current, result.user || payload);
+      if (result.user && result.user.photo) updated.photo = result.user.photo;
+      setCurrentUser(updated);
+
+      setText("ownerName", updated.name || "Owner");
+      setText("avatar", (updated.name || "O").trim().charAt(0).toUpperCase());
+      message.textContent = "Profil berhasil diperbarui.";
+      setTimeout(closeOwnerProfile, 650);
+    } catch (error) {
+      console.error("OWNER PROFILE UPDATE:", error);
+      message.textContent = error.message || "Gagal menyimpan profil.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Simpan Profil";
     }
   }
 

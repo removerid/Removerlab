@@ -42,7 +42,7 @@ const RL_HEADERS = {
   ],
   Orders: [
     "order_id", "order_group_id", "user_id", "shoe_id", "username", "customer_name",
-    "phone", "city", "shoe_model", "shoe_jenis", "shoe_material",
+    "phone", "city", "delivery_method", "shoe_model", "shoe_jenis", "shoe_material",
     "shoe_warna", "shoe_photo_url", "customer_notes", "service",
     "addons", "price", "cashier_id", "cashier_name", "cashier_notes",
     "status", "payment_method", "payment_status", "created_at",
@@ -1359,7 +1359,7 @@ function readOrders_() {
       order_id: String(cell_(r, map, "order_id")), order_group_id: String(cell_(r, map, "order_group_id")),
       user_id: String(cell_(r, map, "user_id")), shoe_id: String(cell_(r, map, "shoe_id")), username: String(cell_(r, map, "username")),
       customer_name: String(cell_(r, map, "customer_name")), phone: String(cell_(r, map, "phone")),
-      city: String(cell_(r, map, "city")), shoe_model: String(cell_(r, map, "shoe_model")),
+      city: String(cell_(r, map, "city")), delivery_method: String(cell_(r, map, "delivery_method") || ""), shoe_model: String(cell_(r, map, "shoe_model")),
       shoe_jenis: String(cell_(r, map, "shoe_jenis")), shoe_material: String(cell_(r, map, "shoe_material")),
       shoe_warna: String(cell_(r, map, "shoe_warna")), shoe_photo_url: displayDriveUrl_(cell_(r, map, "shoe_photo_url"), "w800"),
       customer_notes: String(cell_(r, map, "customer_notes")), service: String(cell_(r, map, "service")),
@@ -1386,6 +1386,11 @@ function handleCreateOrder_(payload) {
     customer = requireRole_(payload, ["customer", "owner"]);
   } catch (e) {
     return { success: false, message: safeError_(e) };
+  }
+
+  const deliveryMethod = String(payload.delivery_method || "").trim().toUpperCase();
+  if (!["ANTAR", "PICKUP"].includes(deliveryMethod)) {
+    return { success: false, message: "Pilih metode Antar atau Pickup terlebih dahulu." };
   }
 
   // Kompatibel dengan format lama shoe_id, sekaligus menerima shoe_ids untuk banyak sepatu.
@@ -1450,6 +1455,7 @@ function handleCreateOrder_(payload) {
       customer_name: customer.user.name,
       phone: customer.user.phone,
       city: customer.user.city,
+      delivery_method: deliveryMethod,
       shoe_model: cell_(shoe, sm, "model"),
       shoe_jenis: cell_(shoe, sm, "jenis"),
       shoe_material: cell_(shoe, sm, "material"),

@@ -607,6 +607,10 @@
       }
     }
   </style>
+<style>
+:root{--black:#050505;--dark:#111;--bg:#f5f5f5;--muted:#777;--line:#e8e8e8;--green:#111;--yellow:#888;--red:#a33a35}
+body{background:#f5f5f5;font-family:Inter,Arial,sans-serif}.sidebar{background:#050505;width:250px}.sidebar .brand-name{letter-spacing:1.5px}.sidebar .brand-sub{color:#aaa}.sidebar .nav-link{border-radius:12px;margin:4px 12px;padding:12px 14px}.sidebar .nav-link.active,.sidebar .nav-link:hover{background:#252525;color:#fff}.main{background:#f5f5f5}.topbar{height:88px;background:#050505;color:#fff;border-bottom:1px solid #222;padding:0 30px;position:sticky;top:0;z-index:30}.top-brand{color:#fff}.top-brand span{color:#aaa}.top-user .user-role{color:#aaa}.avatar{border:2px solid #fff;background:#222}.content{max-width:1440px;padding:28px 30px 60px}.page-heading{align-items:center}.page-heading h1{font-size:29px;letter-spacing:-.8px}.eyebrow{letter-spacing:1.7px}.stat-card,.panel,.finance-card,.team-card{border:1px solid #e8e8e8;border-radius:19px;box-shadow:none;background:#fff}.stat-card{padding:20px}.stat-value{font-size:30px;letter-spacing:-1px}.panel{padding:22px}.refresh-btn,.finance-toolbar button{background:#050505;color:#fff;border:0;border-radius:99px;padding:11px 18px;font-weight:800}.finance-toolbar input{border:1px solid #ddd;border-radius:12px;padding:10px 12px}.table-wrap{border-radius:14px;overflow:auto}.nav-link{transition:background .2s ease,color .2s ease}.sidebar-bottom .slogan{color:#ddd}.finance-note,.finance-empty,.loading{border-radius:12px}@media(max-width:900px){.sidebar{width:220px}.content{padding:22px 18px 45px}.topbar{padding:0 18px}}@media(max-width:700px){.layout{display:block}.sidebar{width:100%;min-height:0;height:auto;position:relative;padding:12px}.sidebar .brand{padding:8px 10px}.sidebar .brand img{max-width:110px}.sidebar .side-label,.sidebar-bottom{display:none}.sidebar nav{display:flex;overflow:auto;gap:4px}.sidebar .nav-link{white-space:nowrap;margin:0;padding:10px 12px;font-size:12px}.topbar{height:72px;padding:0 16px}.content{padding:18px 13px 40px}.page-heading{gap:12px;align-items:flex-start;flex-direction:column}.page-heading h1{font-size:24px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-card{padding:15px;min-height:110px}.stat-value{font-size:24px}.two-columns{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
 </head>
 
 <body>
@@ -894,9 +898,11 @@
 
       <div class="notice">
         <strong>Owner Access</strong><br>
-        Dashboard ini merupakan pusat pemantauan pemilik Remove Laboratory.
-        Pengelolaan role akun dan konfigurasi sistem akan dibuat sebagai
-        modul terpisah setelah dashboard utama selesai diuji.
+        Dashboard ini merupakan pusat kendali pemilik Remove Laboratory.
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
+          <button class="refresh-btn" type="button" onclick="configureOwnerPin()">Atur / Ganti PIN Owner</button>
+          <span class="panel-subtitle">PIN diperlukan untuk mengesahkan koreksi harga.</span>
+        </div>
       </div>
 
     </div>
@@ -1319,6 +1325,19 @@
       document.getElementById("financeDaily").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
       document.getElementById("financeRecent").innerHTML = '<div class="finance-empty">Data tidak dapat dimuat.</div>';
     }
+  }
+
+  async function configureOwnerPin() {
+    const current = getCurrentUser() || {};
+    const oldPin = prompt("Masukkan PIN Owner saat ini. Kosongkan jika ini pengaturan pertama:") || "";
+    const newPin = prompt("Buat PIN Owner baru (6 angka):") || "";
+    if (!/^\d{6}$/.test(newPin)) { alert("PIN harus 6 angka."); return; }
+    const confirmPin = prompt("Ulangi PIN Owner baru:") || "";
+    if (newPin !== confirmPin) { alert("Konfirmasi PIN tidak sama."); return; }
+    try {
+      const result = await callApi("setOwnerPin", { old_pin: oldPin, new_pin: newPin });
+      alert(result.message || (result.success ? "PIN berhasil disimpan." : "Gagal menyimpan PIN."));
+    } catch (error) { alert(error.message || "Gagal menghubungi server."); }
   }
 
   function setCurrentDate() {

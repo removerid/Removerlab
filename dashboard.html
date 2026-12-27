@@ -10,8 +10,8 @@
   a{color:inherit;text-decoration:none}
   .container{max-width:1000px;margin:auto;padding:0 20px}
   header{background:#000;color:#fff;position:sticky;top:0;z-index:20;border-bottom:1px solid #222}
-  .nav{display:flex;align-items:center;justify-content:space-between;height:84px}
-  .logo-img{height:68px;width:auto;display:block;object-fit:contain}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:88px;gap:16px}
+  .logo-img{height:72px;width:auto;display:block;object-fit:contain}
   .logo-fallback{font-size:20px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff;display:none}
   .btn{background:#fff;color:#000;padding:11px 20px;border-radius:100px;font-weight:800;font-size:14px;border:1px solid #fff;cursor:pointer;display:inline-block;text-align:center}
   .btn-black{background:#000;color:#fff;border:1px solid #000}
@@ -54,11 +54,56 @@
   .card-actions .btn{padding:9px 15px;font-size:12.5px}
   .card-note{text-align:center;font-size:12px;color:#777;margin-top:10px}
 
+
+  .header-right{display:flex;align-items:center;gap:12px}
+  .header-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;border:2px solid #fff;background:#fff;color:#111;display:grid;place-items:center;overflow:hidden;font-weight:900;cursor:pointer;padding:0}
+  .header-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .customer-menu{display:none;position:absolute;right:0;top:52px;width:220px;background:#fff;color:#111;border-radius:14px;padding:8px;box-shadow:0 12px 35px #0003;z-index:60}
+  .customer-menu.open{display:block}
+  .customer-menu button,.customer-menu a{width:100%;display:block;text-align:left;padding:11px;border:0;border-radius:9px;background:#fff;color:#111;text-decoration:none;font-size:13px;font-weight:800;cursor:pointer}
+  .customer-menu button:hover,.customer-menu a:hover{background:#f2f2f2}
+  .menu-wrap{position:relative}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal-backdrop.hidden{display:none}
+  .modal-dialog{width:min(620px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #0004}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:15px;margin-bottom:16px;border-bottom:1px solid #eee}
+  .modal-head h2{font-size:19px}
+  .modal-close{width:38px;height:38px;border:0;border-radius:50%;background:#f2f2f2;font-size:24px;cursor:pointer;flex:0 0 auto}
+  .profile-modal-dialog{width:min(520px,100%);padding:0;overflow:hidden}
+  .profile-modal-dialog .modal-head{padding:20px 22px 15px;margin:0}
+  .profile-modal-dialog form{padding:20px 22px 22px}
+  .profile-photo-area{display:flex;flex-direction:column;align-items:center;gap:9px;padding:5px 0 18px;margin-bottom:4px;border-bottom:1px solid #eee}
+  .profile-photo-preview{width:88px;height:88px;border-radius:50%;object-fit:cover;background:#f1f1f1;border:3px solid #fff;box-shadow:0 0 0 1px #ddd;display:none}
+  .profile-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+  .profile-form-grid .full{grid-column:1/-1}
+  .profile-form-grid input{margin-bottom:0}
+  .modal-actions{display:flex;gap:10px;margin-top:18px}
+  .modal-actions .btn{flex:1}
+  .addshoe-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .addshoe-grid .full{grid-column:1/-1}
+  .order-list-compact{max-height:260px;overflow-y:auto;padding-right:4px}
+  .order-summary{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:1px solid #e8e8e8;background:#fff;border-radius:13px;padding:13px 15px;margin-bottom:9px;cursor:pointer;color:#111}
+  .order-summary:hover{border-color:#111;background:#fafafa}
+  .order-summary small{display:block;color:#777;font-size:11px;margin-top:4px}
+  .order-summary strong{font-size:14px}
+  .order-summary .order-total{font-weight:900;white-space:nowrap}
+  .order-detail-item{padding:12px 0;border-bottom:1px solid #eee}
+  .order-detail-item:last-child{border-bottom:0}
   @media(max-width:700px){
     .stat-grid{grid-template-columns:1fr}
-    .logo-img{height:54px}
+    .logo-img{height:62px}
     .nav{height:76px}
     .list-scroll{max-height:790px}
+    .header-avatar{width:38px;height:38px;flex-basis:38px}
+    .addshoe-grid,.profile-form-grid{grid-template-columns:1fr}
+    .addshoe-grid .full,.profile-form-grid .full{grid-column:auto}
+    .modal-backdrop{padding:8px;align-items:flex-end}
+    .modal-dialog{padding:16px;border-radius:18px 18px 10px 10px;max-height:94vh}
+    .profile-modal-dialog{width:100%;max-height:92vh}
+    .profile-modal-dialog .modal-head{padding:17px}
+    .profile-modal-dialog form{padding:17px}
+    .modal-actions .btn{padding:11px 12px}
+    .order-summary{padding:12px}
     .shoe-card{flex-direction:column;align-items:stretch}
     .shoe-photo{width:100%;height:160px}
   }
@@ -69,9 +114,20 @@
   <div class="container nav">
     <a href="index.html" style="display:flex;align-items:center">
       <img id="mainLogo" src="assets/logo-putih-no-background.webp" class="logo-img" alt="Remove Laboratory">
+      <span style="font-size:10px;color:#aaa;letter-spacing:2px;margin-left:8px">SHOES AND CARE</span>
       <div id="logoText" class="logo-fallback">Remove •<br><span style="font-size:11px;letter-spacing:3px">LABORATORY</span></div>
     </a>
-    <button type="button" class="btn" onclick="goHome()">Beranda</button>
+    <div class="header-right">
+      <div class="menu-wrap">
+        <button type="button" class="header-avatar" id="customerHeaderAvatar" onclick="toggleCustomerMenu()">A</button>
+        <div class="customer-menu" id="customerMenu">
+          <div style="padding:8px 11px 10px;font-weight:900" id="customerMenuName">Member Remove</div>
+          <button type="button" onclick="toggleEdit(true)">✎ &nbsp; Edit Profil</button>
+          <a href="index.html">⌂ &nbsp; Ke Beranda</a>
+          <button type="button" onclick="doLogout(true)">Keluar / Logout</button>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -96,26 +152,26 @@
       <button type="button" class="btn btn-black" onclick="toggleEdit()">Edit Profil</button>
     </div>
 
-    <div id="editBox" class="card" style="display:none">
-      <h3>Edit Profil</h3>
-      <p style="font-size:13px;color:#777;margin-bottom:14px">Edit Username IG . Foto, Nama, WA (format 628xxxxx), dan Kota .</p>
-      <div id="editMsg" class="success"></div>
-      <label>Foto Profil - dikompres otomatis</label>
-      <div class="upload-box">
-        <img id="previewPP" alt="Preview Foto Profil">
-        <p style="font-size:12px;color:#777;margin-bottom:8px">Pilih foto, otomatis dikompres ke max 300px</p>
-        <input type="file" id="inputPP" accept="image/*" onchange="handlePP(this)" style="border:0;padding:0">
-        <p id="ppSize" style="font-size:11px;color:#777;margin-top:6px"></p>
+    <div id="editBox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle" onclick="if(event.target===this)toggleEdit(false)">
+      <div class="modal-dialog profile-modal-dialog">
+        <div class="modal-head"><div><h2 id="editProfileTitle">Edit Profil</h2><p style="font-size:12px;color:#777;margin-top:5px">Perbarui informasi akun Remove Geng.</p></div><button type="button" class="modal-close" onclick="toggleEdit(false)">×</button></div>
+        <div style="padding:18px 22px 22px">
+          <div id="editMsg" class="success"></div>
+          <div class="profile-photo-area">
+            <img id="previewPP" class="profile-photo-preview" alt="Preview Foto Profil">
+            <label for="inputPP">Foto profil</label>
+            <input type="file" id="inputPP" accept="image/*" onchange="handlePP(this)" style="max-width:100%;font-size:12px">
+            <p id="ppSize" style="font-size:11px;color:#777"></p>
+          </div>
+          <div class="profile-form-grid">
+            <div class="full"><label>Nama Lengkap</label><input id="editName" placeholder="Nama lengkap"></div>
+            <div><label>No WA / Phone</label><input id="editPhone" placeholder="628xxxxx"></div>
+            <div><label>Kota / City</label><input id="editCity" placeholder="Kota domisili"></div>
+            <div class="full"><label>Username IG</label><input id="editUsernameIG" placeholder="username tanpa @"></div>
+          </div>
+          <div class="modal-actions"><button type="button" class="btn btn-outline" onclick="toggleEdit(false)">Batal</button><button type="button" id="btnSaveProfile" class="btn btn-black" onclick="saveProfile()">Simpan Profil</button></div>
+        </div>
       </div>
-      <label>Username IG Kamu</label>
-      <input id="editUsernameIG" placeholder="contoh: removerlab">
-      <label>Nama Lengkap</label>
-      <input id="editName">
-      <label>No WA / Phone (628xxxxx)</label>
-      <input id="editPhone">
-      <label>Kota / City</label>
-      <input id="editCity">
-      <button type="button" id="btnSaveProfile" class="btn btn-black" style="width:100%" onclick="saveProfile()">Simpan Perubahan</button>
     </div>
 
     <div class="card">
@@ -153,13 +209,6 @@
       <div class="stat tier"><div class="tier-name" id="tierName">Remove Geng</div><span id="tierDesc">Member baru Remove Laboratory</span></div>
     </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <h3 style="margin:0">Pesanan Saya</h3>
-        <button type="button" class="btn btn-outline" onclick="loadMyOrders(this)" style="padding:8px 14px;font-size:12px">Refresh</button>
-      </div>
-      <div id="myOrdersList" class="list-scroll" style="margin-top:14px;font-size:13px;color:#777">Memuat pesanan...</div>
-    </div>
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
@@ -169,38 +218,19 @@
       <p style="font-size:13px;color:#777;margin:10px 0 14px">Tambah foto sepatu, jenis, bahan, dan warna. Foto otomatis masuk ke Google Drive dan link-nya tersimpan di data sepatu kamu.</p>
       <div id="shoeMsg" class="success"></div>
 
-      <div id="addShoeBox" style="display:none;border:1px dashed #ccc;border-radius:14px;padding:16px;margin-bottom:16px;background:#fafafa">
-        <label>Foto Sepatu</label>
-        <input type="file" id="inputShoePhoto" accept="image/*" onchange="handleShoePhoto(this)">
-        <p id="shoePhotoSize" style="font-size:11px;color:#777;margin:-6px 0 10px"></p>
-        <div id="previewShoe" style="display:none;margin-bottom:12px">
-          <img id="previewShoeImg" alt="Preview Sepatu" style="width:120px;height:120px;object-fit:cover;border-radius:12px;display:block">
+      <div id="addShoeBox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addShoeTitle" onclick="if(event.target===this)toggleAddShoe(false)">
+        <div class="modal-dialog">
+          <div class="modal-head"><div><h2 id="addShoeTitle">＋ Tambah Sepatu</h2><p style="font-size:12px;color:#777;margin-top:5px">Lengkapi identitas sepatu agar mudah dikenali saat membuat pesanan.</p></div><button type="button" class="modal-close" onclick="toggleAddShoe(false)">×</button></div>
+          <div class="addshoe-grid">
+            <div class="full"><label>Foto Sepatu</label><input type="file" id="inputShoePhoto" accept="image/*" onchange="handleShoePhoto(this)"><p id="shoePhotoSize" style="font-size:11px;color:#777;margin:-6px 0 10px"></p><div id="previewShoe" style="display:none;margin-bottom:12px"><img id="previewShoeImg" alt="Preview Sepatu" style="width:120px;height:120px;object-fit:cover;border-radius:12px;display:block"></div></div>
+            <div><label>Model Sepatu</label><input id="newModel" placeholder="Contoh: Nike Air Force 1 White"></div>
+            <div><label>Jenis Sepatu</label><select id="newJenis"><option>Sneakers</option><option>Running</option><option>Boots</option><option>Slip On</option><option>High Heels</option><option>Sandal</option><option>Lainnya</option></select></div>
+            <div><label>Bahan Sepatu</label><select id="newMaterial"><option>Canvas</option><option>Leather</option><option>Suede</option><option>Knit / Mesh</option><option>Lainnya</option></select></div>
+            <div><label>Warna</label><input id="newWarna" placeholder="Contoh: Putih, Hitam"></div>
+            <div class="full"><label>Keterangan / Kondisi</label><textarea id="newNotes" rows="2" placeholder="Contoh: Noda di toe box..."></textarea></div>
+          </div>
+          <div class="modal-actions"><button type="button" class="btn btn-outline" onclick="toggleAddShoe(false)">Batal</button><button type="button" id="btnSaveShoe" class="btn btn-black" onclick="saveShoe()">Simpan Sepatu</button></div>
         </div>
-        <label>Model Sepatu</label>
-        <input id="newModel" placeholder="Contoh: Nike Air Force 1 White">
-        <label>Jenis Sepatu</label>
-        <select id="newJenis">
-          <option>Sneakers</option>
-          <option>Running</option>
-          <option>Boots</option>
-          <option>Slip On</option>
-          <option>High Heels</option>
-          <option>Sandal</option>
-          <option>Lainnya</option>
-        </select>
-        <label>Bahan Sepatu</label>
-        <select id="newMaterial">
-          <option>Canvas</option>
-          <option>Leather</option>
-          <option>Suede</option>
-          <option>Knit / Mesh</option>
-          <option>Lainnya</option>
-        </select>
-        <label>Warna</label>
-        <input id="newWarna" placeholder="Contoh: Putih, Hitam">
-        <label>Keterangan / Kondisi</label>
-        <textarea id="newNotes" rows="2" placeholder="Noda di toe box..."></textarea>
-        <button type="button" id="btnSaveShoe" class="btn btn-black" style="width:100%" onclick="saveShoe()">Simpan Sepatu</button>
       </div>
 
       <div id="shoeSelectionBar" style="display:none;border:1px solid #111;border-radius:14px;padding:14px;margin:12px 0;background:#fafafa">
@@ -212,6 +242,15 @@
       <div id="listSepatu" class="list-scroll">Memuat...</div>
     </div>
 
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">Pesanan Saya</h3>
+        <button type="button" class="btn btn-outline" onclick="loadMyOrders(this)" style="padding:8px 14px;font-size:12px">Refresh</button>
+      </div>
+      <div id="myOrdersList" class="list-scroll" style="margin-top:14px;font-size:13px;color:#777">Memuat pesanan...</div>
+    </div>
+
     <div style="text-align:center">
       <button type="button" class="btn btn-black" onclick="doLogout(true)">Logout</button>
       <a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory" target="_blank" rel="noopener noreferrer" class="btn" style="background:#f4f4f4;border:1px solid #ddd;margin-left:8px">Chat WA Admin</a>
@@ -219,6 +258,7 @@
   </div>
 </div>
 
+<div id="orderDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle" onclick="if(event.target===this)closeOrderDetail()"><div class="modal-dialog"><div class="modal-head"><h2 id="orderDetailTitle">Detail Transaksi</h2><button type="button" class="modal-close" onclick="closeOrderDetail()">×</button></div><div id="orderDetailContent"></div></div></div>
 <script src="assets/app.js"></script>
 <script>
   if (typeof initLogo === "function") initLogo();
@@ -231,7 +271,7 @@
   let tempPPBase64 = "";
   let tempShoeBase64 = "";
   let activeCardTheme = "hitam";
-  let isCardFlipped = false;
+  let isCardFlipped = true;
 
   function setButtonLoading(btn, loading, label) {
     if (!btn) return;
@@ -297,14 +337,39 @@
     return raw;
   }
 
-  function toggleEdit() {
+  function toggleEdit(force) {
     const el = document.getElementById("editBox");
-    el.style.display = (el.style.display === "none" || el.style.display === "") ? "block" : "none";
+    const open = typeof force === "boolean" ? force : el.classList.contains("hidden");
+    el.classList.toggle("hidden", !open);
+    document.body.style.overflow = open ? "hidden" : "";
+    const m = document.getElementById("customerMenu");
+    if (m) m.classList.remove("open");
+    if (open) syncPreviewPP(currentUser);
   }
 
-  function toggleAddShoe() {
+  function toggleAddShoe(force) {
     const el = document.getElementById("addShoeBox");
-    el.style.display = (el.style.display === "none" || el.style.display === "") ? "block" : "none";
+    const open = typeof force === "boolean" ? force : el.classList.contains("hidden");
+    el.classList.toggle("hidden", !open);
+    document.body.style.overflow = open ? "hidden" : "";
+    if (open) setTimeout(() => document.getElementById("newModel")?.focus(), 80);
+  }
+
+  function toggleCustomerMenu() {
+    const menu = document.getElementById("customerMenu");
+    if (menu) menu.classList.toggle("open");
+  }
+
+  function renderHeaderAvatar(user) {
+    const el = document.getElementById("customerHeaderAvatar");
+    if (!el) return;
+    const initial = ((user && (user.name || user.username)) || "U").charAt(0).toUpperCase();
+    const src = user && user.photo ? safeImgUrl(user.photo) : "";
+    el.innerHTML = src ? '<img src="' + escapeHtml(src) + '" alt="Foto profil">' : escapeHtml(initial);
+    const img = el.querySelector("img");
+    if (img) img.onerror = () => { el.textContent = initial; };
+    const name = document.getElementById("customerMenuName");
+    if (name) name.textContent = user.name || user.username || "Member Remove";
   }
 
   function toggleCardFlip() {
@@ -643,6 +708,7 @@
         document.getElementById("editCity").value = city;
 
         renderAvatarBig(currentUser);
+        renderHeaderAvatar(currentUser);
         syncPreviewPP(currentUser);
         updateProfileHeaderUI();
         renderMemberCards();
@@ -652,7 +718,7 @@
         m.textContent = "Berhasil disimpan!";
         setTimeout(function () {
           m.style.display = "none";
-          document.getElementById("editBox").style.display = "none";
+          toggleEdit(false);
         }, 900);
       } else {
         alert((res && res.message) || "Gagal menyimpan profil");
@@ -692,7 +758,7 @@
         sm.textContent = "Sepatu berhasil ditambahkan!";
         setTimeout(function () { sm.style.display = "none"; }, 2500);
 
-        document.getElementById("addShoeBox").style.display = "none";
+        toggleAddShoe(false);
         document.getElementById("newModel").value = "";
         document.getElementById("newWarna").value = "";
         document.getElementById("newNotes").value = "";
@@ -792,6 +858,7 @@
         if (keepLocalPhoto) currentUser.photo = keepLocalPhoto;
         setCurrentUser(currentUser);
         renderAvatarBig(currentUser);
+        renderHeaderAvatar(currentUser);
         syncPreviewPP(currentUser);
         updateProfileHeaderUI();
       }
@@ -886,6 +953,34 @@
     await submitSelectedShoes();
   }
 
+  let groupedCustomerOrders = new Map();
+
+  function openOrderDetail(groupId) {
+    const items = groupedCustomerOrders.get(String(groupId));
+    if (!items || !items.length) return;
+    const total = items.reduce((sum, o) => sum + Number(o.price || 0), 0);
+    const statuses = [...new Set(items.map(o => o.status))];
+    const statusText = statuses.length === 1 ? statuses[0] : "BEBERAPA STATUS";
+    document.getElementById("orderDetailTitle").textContent = "Transaksi " + groupId;
+    document.getElementById("orderDetailContent").innerHTML =
+      '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><span class="pill black">' + escapeHtml(statusText) + '</span><span class="pill">' + items.length + ' sepatu</span></div>' +
+      items.map(o => {
+        const displayStatus = o.status === "WAITING_CUSTOMER" ? "MENUNGGU KONFIRMASI KASIR" : o.status;
+        return '<div class="order-detail-item"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + escapeHtml(o.shoe_model || "Sepatu") + '</b><span class="pill black">' + escapeHtml(displayStatus) + '</span></div>' +
+          '<p style="font-size:12px;color:#777;margin:5px 0">Layanan: ' + escapeHtml(o.service || "Menunggu pemeriksaan kasir") + '</p>' +
+          (o.price ? '<p>Harga: <b>Rp ' + Number(o.price).toLocaleString("id-ID") + '</b></p>' : '') +
+          (o.cashier_notes ? '<p style="font-size:12px;color:#777">Catatan: ' + escapeHtml(o.cashier_notes) + '</p>' : '') + '</div>';
+      }).join("") +
+      '<div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:14px;margin-top:8px"><b>Total pesanan</b><b>Rp ' + total.toLocaleString("id-ID") + '</b></div>';
+    document.getElementById("orderDetailModal").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeOrderDetail() {
+    document.getElementById("orderDetailModal").classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
   async function loadMyOrders(btn) {
     const box = document.getElementById("myOrdersList");
     if (!box) return;
@@ -896,34 +991,24 @@
       if (!result.success) { box.textContent = result.message || "Gagal memuat pesanan."; return; }
       const orders = result.orders || [];
       if (!orders.length) { box.textContent = "Belum ada pesanan. Pilih sepatu dari katalog untuk membuat pengajuan."; return; }
-      const groups = new Map();
+      groupedCustomerOrders = new Map();
       orders.forEach(o => {
-        const key = o.order_group_id || o.order_id;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(o);
+        const key = String(o.order_group_id || o.order_id);
+        if (!groupedCustomerOrders.has(key)) groupedCustomerOrders.set(key, []);
+        groupedCustomerOrders.get(key).push(o);
       });
-      box.innerHTML = Array.from(groups.entries()).map(([groupId, items]) => {
+      box.classList.add("order-list-compact");
+      box.innerHTML = Array.from(groupedCustomerOrders.entries()).map(([groupId, items]) => {
         const total = items.reduce((sum, o) => sum + Number(o.price || 0), 0);
         const statuses = [...new Set(items.map(o => o.status))];
         const statusText = statuses.length === 1 ? statuses[0] : "BEBERAPA STATUS";
-        const itemHtml = items.map(o => {
-          const displayStatus = o.status === "WAITING_CUSTOMER" ? "MENUNGGU KONFIRMASI KASIR" : o.status;
-          return '<div style="border-top:1px solid #eee;padding:10px 0">' +
-            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + escapeHtml(o.shoe_model) + '</b><span class="pill black">' + escapeHtml(displayStatus) + '</span></div>' +
-            '<p style="font-size:12px;color:#777;margin:4px 0">Layanan: ' + escapeHtml(o.service || "Menunggu pemeriksaan kasir") + '</p>' +
-            (o.price ? '<p>Harga: <b>Rp ' + Number(o.price).toLocaleString("id-ID") + '</b></p>' : '') +
-            (o.cashier_notes ? '<p>Catatan kasir: ' + escapeHtml(o.cashier_notes) + '</p>' : '') + '</div>';
-        }).join("");
-        return '<div style="border:1px solid #eee;border-radius:14px;padding:13px;margin-bottom:10px">' +
-          '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>' + escapeHtml(groupId) + '</b><span class="pill black">' + escapeHtml(statusText) + '</span></div>' +
-          '<p style="font-size:12px;color:#777;margin:4px 0 8px">' + items.length + ' sepatu dalam satu transaksi</p>' +
-          itemHtml +
-          '<div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:10px"><b>Total transaksi</b><b>Rp ' + total.toLocaleString("id-ID") + '</b></div></div>';
+        return '<button type="button" class="order-summary" onclick="openOrderDetail(' + JSON.stringify(groupId).replace(/</g, '\\u003c') + ')">' +
+          '<span><strong>' + escapeHtml(groupId) + '</strong><small>' + items.length + ' sepatu · ' + escapeHtml(statusText) + '</small></span>' +
+          '<span class="order-total">Rp ' + total.toLocaleString("id-ID") + '　›</span></button>';
       }).join("");
     } catch (err) { box.textContent = "Error: " + err.message; }
     finally { setButtonLoading(btn, false); }
   }
-
 
 
   (function initDashboard() {
@@ -938,6 +1023,7 @@
 
     document.getElementById("dashboardContent").style.display = "block";
     renderAvatarBig(currentUser);
+    renderHeaderAvatar(currentUser);
     syncPreviewPP(currentUser);
 
     const cleanUsername = normalizeUsernameIG(currentUser.username || "");
@@ -954,6 +1040,10 @@
     activeCardTheme = initialTier.theme;
     document.getElementById("cardTitleLabel").textContent = "Card Member " + initialTier.name;
 
+    const flipStage = document.getElementById("flipStage");
+    if (flipStage) flipStage.classList.add("is-flipped");
+    const status = document.getElementById("cardStatusText");
+    if (status) status.textContent = "Sisi belakang: Shoe Cleaning Rewards (" + getCycleStamps(currentTotalTreatment) + "/10 stempel aktif).";
     renderMemberCards();
     loadDashboard();
     loadMyOrders();

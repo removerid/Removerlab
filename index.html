@@ -81,6 +81,23 @@
   .step span{font-size:32px;font-weight:900;color:transparent;-webkit-text-stroke:1px #fff}
   .step h4{margin:14px 0 8px}
   .step p{font-size:13px;color:#aaa;line-height:1.6}
+
+  /* RemoveLab information ticker: white strip, black type, moving continuously left */
+  .rl-ticker{width:100%;overflow:hidden;background:#fff;color:#080808;border-top:1px solid #111;border-bottom:1px solid #111;padding:13px 0;white-space:nowrap;position:relative}
+  .rl-ticker:before,.rl-ticker:after{content:"";position:absolute;top:0;bottom:0;width:22px;z-index:2;background:repeating-linear-gradient(135deg,#111 0 9px,#ffd400 9px 18px)}
+  .rl-ticker:before{left:0}.rl-ticker:after{right:0}
+  .rl-ticker-track{display:flex;align-items:center;gap:34px;width:max-content;padding-left:0;animation:rlTickerLeft 28s linear infinite;font-size:14px;font-weight:900;letter-spacing:.3px}
+  .rl-ticker-track span{flex:none}
+  .rl-ticker-track .ticker-separator{font-size:18px;color:#111}
+  @keyframes rlTickerLeft{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .review-carousel{scrollbar-width:none;scroll-snap-type:x mandatory}
+  .review-carousel::-webkit-scrollbar{display:none}
+  .review-carousel>.card{scroll-snap-align:center}
+  .how-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .how-grid .step{min-width:0;padding:18px 14px}
+  .how-grid .step h4{font-size:15px;line-height:1.25}
+  .how-grid .step p{font-size:12px}
+
   footer{background:var(--black);color:#aaa;padding:30px 0;font-size:13px}
   .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
 
@@ -142,6 +159,11 @@
     .card h3{font-size:18px}
     .price{font-size:24px}
     .step{padding:18px;border-radius:16px}
+
+    .how-grid{display:flex;overflow-x:auto;gap:12px;padding:0 16px 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+    .how-grid .step{flex:0 0 78%;scroll-snap-align:start}
+    .rl-ticker-track{font-size:12px;gap:24px;animation-duration:23s}
+
     .step span{font-size:26px}
     footer{padding:24px 0}
   }
@@ -156,9 +178,9 @@
     </a>
     <div class="nav-links">
       <a href="#blog">Blog &amp; Article</a>
-      <a href="#pricelist">Price List</a>
-      <a href="#testimoni">Testimoni</a>
       <a href="#store">RemoveLab Store</a>
+      <a href="#testimoni">Testimoni</a>
+      <a href="#pricelist">Price List</a>
       <a href="#cara">Cara Order</a>
     </div>
     <div id="authArea"><button type="button" onclick="goLogin()" class="btn">Masuk / Daftar</button></div>
@@ -226,34 +248,37 @@
   </div>
 </section>
 
-<section id="pricelist">
+<section id="store">
   <div class="container">
     <div class="sec-head">
-      <h2>Price List</h2>
-      <p>Geser kartu ke samping atau cek hasil di <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">@removerlab</a></p>
+      <h2>RemoveLab Store</h2>
+      <p>Perlengkapan pilihan untuk menemani perawatan dan aktivitas harianmu. Ini masih contoh katalog awal.</p>
     </div>
-    <div class="controls-bar">
-      <div class="tabs">
-        <button type="button" class="tab active" onclick="filterPrice('all',this)">All</button>
-        <button type="button" class="tab" onclick="filterPrice('basic',this)">Basic Care</button>
-        <button type="button" class="tab" onclick="filterPrice('repair',this)">Repair & Restore</button>
-        <button type="button" class="tab" onclick="filterPrice('special',this)">Special Treatment</button>
+    <div class="slider-track" id="storeGrid">
+      <div class="card store-card">
+        <div class="store-art">RL</div>
+        <span class="tag">DAILY CARE</span>
+        <h3>RemoveLab Shoe Socks</h3>
+        <p>Kaos kaki nyaman untuk penggunaan sehari-hari. Varian dan ukuran menyusul.</p>
+        <div class="price">Coming Soon</div>
+        <button type="button" class="order-btn" onclick="orderWA('Info produk RemoveLab Shoe Socks')">Tanya Produk</button>
       </div>
-      <div class="slider-nav">
-        <button type="button" class="slide-btn" aria-label="Geser Price List ke kiri" onclick="slideTrack('priceGrid', -1)">←</button>
-        <button type="button" class="slide-btn" aria-label="Geser Price List ke kanan" onclick="slideTrack('priceGrid', 1)">→</button>
+      <div class="card store-card">
+        <div class="store-art">✦</div>
+        <span class="tag">SHOE FRESHENER</span>
+        <h3>Parfum Sepatu</h3>
+        <p>Produk penyegar sepatu untuk membantu menjaga aroma tetap fresh.</p>
+        <div class="price">Coming Soon</div>
+        <button type="button" class="order-btn" onclick="orderWA('Info produk Parfum Sepatu RemoveLab')">Tanya Produk</button>
       </div>
-    </div>
-    <div class="slider-track" id="priceGrid">
-      <div class="card" data-cat="basic"><span class="tag">BEST SELLER</span><h3>Deep Clean</h3><p>Pembersihan menyeluruh upper, midsole, outsole dan detail.</p><ul><li>Estimasi 3 hari</li><li>Include packing</li><li>QC sebelum diambil</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean - Rp 45.000')">Order Deep Clean</button></div>
-      <div class="card" data-cat="basic"><span class="tag grey">1 HARI</span><h3>Fast Clean</h3><p>Pembersihan upper dan midsole bagian luar aja.</p><ul><li>Estimasi 1 hari</li><li>Tanpa packing</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Fast Clean - Rp 45.000')">Order Fast Clean</button></div>
-      <div class="card" data-cat="basic"><span class="tag">EXPRESS</span><h3>Deep Clean Express</h3><p>Deep Clean tapi dikerjain 1 hari.</p><ul><li>Estimasi 1 hari</li><li>Full deep clean</li></ul><div class="price">Rp 60.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean Express - Rp 60.000')">Order Express</button></div>
-      <div class="card" data-cat="repair"><span class="tag">REPAIR</span><h3>Reglue</h3><p>Memperbaiki bagian sepatu yang terbuka.</p><div class="price">Start Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Reglue')">Order Reglue</button></div>
-      <div class="card" data-cat="repair"><span class="tag">RESTORE</span><h3>Recolor</h3><p>Perbaikan warna sepatu yang pudar.</p><div class="price">Start Rp 65.000</div><button type="button" class="order-btn" onclick="orderWA('Recolor')">Order Recolor</button></div>
-      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Deodorize</h3><p>Menghilangkan bau tidak sedap.</p><div class="price">Rp 10.000</div><button type="button" class="order-btn" onclick="orderWA('Deodorize - Rp 10.000')">+ Tambah Deodorize</button></div>
-      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Waterproof Protection</h3><p>Melindungi sepatu dari noda dan air.</p><div class="price">Rp 25.000</div><button type="button" class="order-btn" onclick="orderWA('Waterproof Protection - Rp 25.000')">+ Tambah Waterproof</button></div>
-      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Whitening</h3><p>Mengembalikan warna putih di midsole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Whitening - Rp 20.000')">+ Tambah Whitening</button></div>
-      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Unyellowing</h3><p>Menghilangkan warna kuning di sole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Unyellowing - Rp 20.000')">+ Tambah Unyellowing</button></div>
+      <div class="card store-card">
+        <div class="store-art">CARE</div>
+        <span class="tag">SHOE CARE</span>
+        <h3>Perlengkapan Perawatan</h3>
+        <p>Koleksi alat dan kebutuhan perawatan sepatu dari RemoveLab.</p>
+        <div class="price">Coming Soon</div>
+        <button type="button" class="order-btn" onclick="orderWA('Info produk Perlengkapan Perawatan RemoveLab')">Tanya Produk</button>
+      </div>
     </div>
   </div>
 </section>
@@ -271,7 +296,7 @@
         <button type="button" class="slide-btn" aria-label="Geser Testimoni ke kanan" onclick="slideTrack('reviewGrid', 1)">→</button>
       </div>
     </div>
-    <div class="slider-track" id="reviewGrid">
+    <div class="slider-track review-carousel" id="reviewGrid" aria-label="Ulasan pelanggan" tabindex="0">
       <div class="card">
         <div class="review-top">
           <span class="stars">★★★★★</span>
@@ -321,48 +346,64 @@
 </section>
 
 
-<section id="store">
+
+<div class="rl-ticker" role="region" aria-label="Informasi Remove Laboratory">
+  <div class="rl-ticker-track">
+    <span>🎁 DAFTAR PENGGUNA BARU DISKON 25%</span>
+    <span class="ticker-separator">✦</span>
+    <span>📍 REMOVERLAB • PERAWATAN SEPATU MATARAM</span>
+    <span class="ticker-separator">✦</span>
+    <span>✨ BERSIH • WANGI • ANTI BAKTERI</span>
+    <span class="ticker-separator">✦</span>
+    <span>🎁 DAFTAR PENGGUNA BARU DISKON 25%</span>
+    <span class="ticker-separator">✦</span>
+    <span>📍 REMOVERLAB • PERAWATAN SEPATU MATARAM</span>
+    <span class="ticker-separator">✦</span>
+    <span>✨ BERSIH • WANGI • ANTI BAKTERI</span>
+    <span class="ticker-separator">✦</span>
+  </div>
+</div>
+<section id="pricelist">
   <div class="container">
     <div class="sec-head">
-      <h2>RemoveLab Store</h2>
-      <p>Perlengkapan pilihan untuk menemani perawatan dan aktivitas harianmu. Ini masih contoh katalog awal.</p>
+      <h2>Price List</h2>
+      <p>Geser kartu ke samping atau cek hasil di <a href="https://www.instagram.com/removerlab" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">@removerlab</a></p>
     </div>
-    <div class="slider-track" id="storeGrid">
-      <div class="card store-card">
-        <div class="store-art">RL</div>
-        <span class="tag">DAILY CARE</span>
-        <h3>RemoveLab Shoe Socks</h3>
-        <p>Kaos kaki nyaman untuk penggunaan sehari-hari. Varian dan ukuran menyusul.</p>
-        <div class="price">Coming Soon</div>
-        <button type="button" class="order-btn" onclick="orderWA('Info produk RemoveLab Shoe Socks')">Tanya Produk</button>
+    <div class="controls-bar">
+      <div class="tabs">
+        <button type="button" class="tab active" onclick="filterPrice('all',this)">All</button>
+        <button type="button" class="tab" onclick="filterPrice('basic',this)">Basic Care</button>
+        <button type="button" class="tab" onclick="filterPrice('repair',this)">Repair & Restore</button>
+        <button type="button" class="tab" onclick="filterPrice('special',this)">Special Treatment</button>
       </div>
-      <div class="card store-card">
-        <div class="store-art">✦</div>
-        <span class="tag">SHOE FRESHENER</span>
-        <h3>Parfum Sepatu</h3>
-        <p>Produk penyegar sepatu untuk membantu menjaga aroma tetap fresh.</p>
-        <div class="price">Coming Soon</div>
-        <button type="button" class="order-btn" onclick="orderWA('Info produk Parfum Sepatu RemoveLab')">Tanya Produk</button>
+      <div class="slider-nav">
+        <button type="button" class="slide-btn" aria-label="Geser Price List ke kiri" onclick="slideTrack('priceGrid', -1)">←</button>
+        <button type="button" class="slide-btn" aria-label="Geser Price List ke kanan" onclick="slideTrack('priceGrid', 1)">→</button>
       </div>
-      <div class="card store-card">
-        <div class="store-art">CARE</div>
-        <span class="tag">SHOE CARE</span>
-        <h3>Perlengkapan Perawatan</h3>
-        <p>Koleksi alat dan kebutuhan perawatan sepatu dari RemoveLab.</p>
-        <div class="price">Coming Soon</div>
-        <button type="button" class="order-btn" onclick="orderWA('Info produk Perlengkapan Perawatan RemoveLab')">Tanya Produk</button>
-      </div>
+    </div>
+    <div class="slider-track" id="priceGrid">
+      <div class="card" data-cat="basic"><span class="tag">BEST SELLER</span><h3>Deep Clean</h3><p>Pembersihan menyeluruh upper, midsole, outsole dan detail.</p><ul><li>Estimasi 3 hari</li><li>Include packing</li><li>QC sebelum diambil</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean - Rp 45.000')">Order Deep Clean</button></div>
+      <div class="card" data-cat="basic"><span class="tag grey">1 HARI</span><h3>Fast Clean</h3><p>Pembersihan upper dan midsole bagian luar aja.</p><ul><li>Estimasi 1 hari</li><li>Tanpa packing</li></ul><div class="price">Rp 45.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Fast Clean - Rp 45.000')">Order Fast Clean</button></div>
+      <div class="card" data-cat="basic"><span class="tag">EXPRESS</span><h3>Deep Clean Express</h3><p>Deep Clean tapi dikerjain 1 hari.</p><ul><li>Estimasi 1 hari</li><li>Full deep clean</li></ul><div class="price">Rp 60.000 <small>/ pasang</small></div><button type="button" class="order-btn" onclick="orderWA('Deep Clean Express - Rp 60.000')">Order Express</button></div>
+      <div class="card" data-cat="repair"><span class="tag">REPAIR</span><h3>Reglue</h3><p>Memperbaiki bagian sepatu yang terbuka.</p><div class="price">Start Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Reglue')">Order Reglue</button></div>
+      <div class="card" data-cat="repair"><span class="tag">RESTORE</span><h3>Recolor</h3><p>Perbaikan warna sepatu yang pudar.</p><div class="price">Start Rp 65.000</div><button type="button" class="order-btn" onclick="orderWA('Recolor')">Order Recolor</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Deodorize</h3><p>Menghilangkan bau tidak sedap.</p><div class="price">Rp 10.000</div><button type="button" class="order-btn" onclick="orderWA('Deodorize - Rp 10.000')">+ Tambah Deodorize</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Waterproof Protection</h3><p>Melindungi sepatu dari noda dan air.</p><div class="price">Rp 25.000</div><button type="button" class="order-btn" onclick="orderWA('Waterproof Protection - Rp 25.000')">+ Tambah Waterproof</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Whitening</h3><p>Mengembalikan warna putih di midsole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Whitening - Rp 20.000')">+ Tambah Whitening</button></div>
+      <div class="card" data-cat="special"><span class="tag grey">ADD-ON</span><h3>Unyellowing</h3><p>Menghilangkan warna kuning di sole.</p><div class="price">Rp 20.000</div><button type="button" class="order-btn" onclick="orderWA('Unyellowing - Rp 20.000')">+ Tambah Unyellowing</button></div>
     </div>
   </div>
 </section>
 
 <section class="how" id="cara">
   <div class="container">
-    <div class="sec-head"><h2 style="color:#fff">Cara Order</h2><p style="color:#aaa">3 langkah, sepatu kamu beres.</p></div>
+    <div class="sec-head"><h2 style="color:#fff">Cara Order</h2><p style="color:#aaa">5 langkah mudah, sepatu kamu kembali bersih dan terawat.</p></div>
     <div class="how-grid">
-      <div class="step"><span>01</span><h4>Pilih Layanan</h4><p>Pilih Deep Clean, Fast Clean, Repair, atau Special Treatment.</p></div>
-      <div class="step"><span>02</span><h4>Chat WA</h4><p>Klik Order, langsung kebuka WA ke 6288219502862.</p></div>
-      <div class="step"><span>03</span><h4>Antar / Jemput</h4><p>Antar ke store atau pakai antar-jemput.</p></div>
+      <div class="step"><span>01</span><h4>Hubungi Kami</h4><p>Konsultasikan kebutuhan perawatan sepatu melalui WhatsApp.</p></div>
+      <div class="step"><span>02</span><h4>Kirim Sepatu</h4><p>Antar langsung ke Remove Laboratory atau gunakan layanan antar-jemput.</p></div>
+      <div class="step"><span>03</span><h4>Konfirmasi Harga &amp; Layanan</h4><p>Kami periksa kondisi sepatu dan konfirmasi layanan serta biayanya.</p></div>
+      <div class="step"><span>04</span><h4>Proses Pengerjaan</h4><p>Sepatu dirawat dengan teliti sesuai layanan yang dipilih.</p></div>
+      <div class="step"><span>05</span><h4>Sepatu Kembali</h4><p>Sepatu siap diambil atau dikirim kembali dalam kondisi terawat.</p></div>
     </div>
     <div style="text-align:center;margin-top:28px"><a href="https://wa.me/6288219502862?text=Halo%20Remove%20Laboratory%2C%20saya%20mau%20order" target="_blank" rel="noopener noreferrer" class="btn">Order via WA Sekarang →</a></div>
   </div>
@@ -529,6 +570,56 @@
     const step = firstVisible ? firstVisible.getBoundingClientRect().width + 18 : 320;
     track.scrollBy({ left: direction * step, behavior: "smooth" });
   }
+
+
+  (function initReviewAutoplay() {
+    const track = document.getElementById("reviewGrid");
+    if (!track) return;
+    let timer = null;
+    let paused = false;
+
+    function moveNext() {
+      const cards = Array.from(track.querySelectorAll(".card"));
+      if (cards.length < 2) return;
+      const current = track.scrollLeft;
+      const max = track.scrollWidth - track.clientWidth;
+      if (current >= max - 8) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        const first = cards[0];
+        const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 18;
+        track.scrollBy({ left: first.getBoundingClientRect().width + gap, behavior: "smooth" });
+      }
+    }
+
+    function start() {
+      if (timer) clearInterval(timer);
+      timer = setInterval(function() { if (!paused) moveNext(); }, 5000);
+    }
+    function pause() { paused = true; }
+    function resume() { paused = false; }
+
+    track.addEventListener("mouseenter", pause);
+    track.addEventListener("mouseleave", resume);
+    track.addEventListener("touchstart", pause, { passive: true });
+    track.addEventListener("touchend", resume, { passive: true });
+    track.addEventListener("touchcancel", resume, { passive: true });
+    track.addEventListener("focusin", pause);
+    track.addEventListener("focusout", resume);
+    track.addEventListener("keydown", function(e) {
+      if (e.key === "ArrowRight") moveNext();
+      if (e.key === "ArrowLeft") track.scrollBy({ left: -(track.clientWidth * 0.8), behavior: "smooth" });
+    });
+
+    document.querySelectorAll('[onclick*="slideTrack(\'reviewGrid\'"]').forEach(function(button) {
+      button.addEventListener("click", function() {
+        paused = true;
+        if (timer) clearInterval(timer);
+        setTimeout(function() { paused = false; start(); }, 5500);
+      });
+    });
+    start();
+  })();
 
   function orderWA(service) {
     const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;

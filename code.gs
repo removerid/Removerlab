@@ -47,7 +47,9 @@ const RL_HEADERS = {
     "addons", "price", "cashier_id", "cashier_name", "cashier_notes",
     "status", "payment_method", "payment_status", "created_at",
     "offered_at", "responded_at", "approved_at", "updated_at",
-    "washing_by", "washing_name", "started_at"
+    "washing_by", "washing_name", "started_at",
+    "handed_over_by", "handed_over_name", "handed_over_at",
+    "payment_received_by", "payment_received_name", "payment_received_at"
   ],
   OrderLogs: [
     "log_id", "order_id", "actor_id", "actor_name", "action",
@@ -1374,6 +1376,12 @@ function readOrders_() {
       washing_name: String(cell_(r, map, "washing_name") || ""),
       started_at: formatDateTimeValue_(cell_(r, map, "started_at")),
       started_today: isTodayValue_(cell_(r, map, "started_at")),
+      handed_over_by: String(cell_(r, map, "handed_over_by") || ""),
+      handed_over_name: String(cell_(r, map, "handed_over_name") || ""),
+      handed_over_at: formatDateTimeValue_(cell_(r, map, "handed_over_at")),
+      payment_received_by: String(cell_(r, map, "payment_received_by") || ""),
+      payment_received_name: String(cell_(r, map, "payment_received_name") || ""),
+      payment_received_at: formatDateTimeValue_(cell_(r, map, "payment_received_at")),
       _row: i + 1
     });
   }
@@ -1816,21 +1824,12 @@ function handleUpdateOrderStatus_(payload) {
   const actorId = staff.user.user_id;
   const isManager = ["manager", "owner"].includes(staff.user.role);
   const assignedTo = String(found.order.washing_by || "");
-
-  if (next === "COMPLETED" && !isManager) {
-    return { success: false, message: "Hanya Manager atau Owner yang dapat menyelesaikan transaksi dan mencatat pembayaran." };
-  }
-
-  const allowed = {
-    APPROVED: ["IN_PROGRESS"],
-    IN_PROGRESS: ["READY"],
-    READY: ["COMPLETED"]
-  };
+  const allowed = { APPROVED: ["IN_PROGRESS"], IN_PROGRESS: ["READY"], READY: ["COMPLETED"] };
   if (!allowed[current] || allowed[current].indexOf(next) < 0) {
     return { success: false, message: "Perubahan status sepatu tidak diizinkan." };
   }
 
-  // Satu sepatu hanya boleh mulai dikerjakan oleh satu Bootblack.
+  // Pencucian tetap menjadi tanggung jawab Bootblack yang memulai pekerjaan.
   if (next === "IN_PROGRESS") {
     if (assignedTo && assignedTo !== actorId) {
       return { success: false, message: "Sepatu ini sudah ditugaskan kepada " + (found.order.washing_name || "Bootblack lain") + "." };
@@ -1842,45 +1841,61 @@ function handleUpdateOrderStatus_(payload) {
     }
   }
 
-  // Bootblack hanya boleh menandai READY untuk sepatu yang ia mulai kerjakan.
   if (next === "READY" && staff.user.role === "bootblack" && assignedTo !== actorId) {
     return { success: false, message: "Bootblack hanya dapat menandai siap sepatu yang menjadi tanggung jawabnya." };
   }
 
-  // Hanya Bootblack yang ditugaskan atau Manager/Owner yang dapat mengubah
-  // sepatu dari proses pencucian ke status berikutnya.
-  if (["READY", "COMPLETED"].includes(next) && assignedTo && assignedTo !== actorId && !isManager) {
-    return { success: false, message: "Sepatu ini sedang ditangani oleh " + (found.order.washing_name || "Bootblack lain") + "." };
+  // Serah terima boleh dilakukan Bootblack mana pun yang sedang bertugas.
+  // Pembayaran hanya dicatat jika transaksi memang belum PAID.
+  let paymentReceived = false;
+  if (next === "COMPLETED") {
+    const alreadyPaid = String(found.order.payment_status || "").toUpperCase() === "PAID";
+    if (!alreadyPaid) {
+      const method = String(payload.payment_method || "").trim().toUpperCase();
+      if (!["CASH", "QRIS"].includes(method)) {
+        return { success: false, message: "Transaksi belum lunas. Pilih metode pembayaran CASH atau QRIS." };
+      }
+      setCell_(found.row, found.map, "payment_method", method);
+      setCell_(found.row, found.map, "payment_status", "PAID");
+      setCell_(found.row, found.map, "payment_received_by", actorId);
+      setCell_(found.row, found.map, "payment_received_name", staff.user.name || "");
+      setCell_(found.row, found.map, "payment_received_at", new Date());
+      paymentReceived = true;
+    }
+    setCell_(found.row, found.map, "handed_over_by", actorId);
+    setCell_(found.row, found.map, "handed_over_name", staff.user.name || "");
+    setCell_(found.row, found.map, "handed_over_at", new Date());
   }
 
   setCell_(found.row, found.map, "status", next);
   setCell_(found.row, found.map, "updated_at", new Date());
-  // cashier_id tetap merekam kasir/manager yang mengonfirmasi transaksi.
-  // Jangan mengubahnya ketika Bootblack mulai atau menyelesaikan pencucian.
-
-  if (payload.payment_method) setCell_(found.row, found.map, "payment_method", String(payload.payment_method));
-  if (next === "COMPLETED") setCell_(found.row, found.map, "payment_status", "PAID");
-
   found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
   SpreadsheetApp.flush();
 
   if (next === "COMPLETED") recordTreatmentForCompletedOrder_(found.order, staff);
-  appendOrderLog_(found.order.order_id, staff.user, "SHOE_STATUS_UPDATED", current, next,
-    next === "IN_PROGRESS" ? "Mulai dicuci oleh " + (staff.user.name || actorId) : String(payload.notes || ""));
+  appendOrderLog_(found.order.order_id, staff.user,
+    next === "COMPLETED" ? "SHOE_HANDED_OVER" : "SHOE_STATUS_UPDATED",
+    current, next,
+    next === "IN_PROGRESS" ? "Mulai dicuci oleh " + (staff.user.name || actorId) :
+      next === "COMPLETED" ? (paymentReceived ? "Diserahkan dan pembayaran diterima: " + String(payload.payment_method).toUpperCase() : "Diserahkan; pembayaran sudah tercatat lunas") : String(payload.notes || ""));
 
   return {
     success: true,
     status: next,
-    washing_by: next === "IN_PROGRESS" || assignedTo ? (assignedTo || actorId) : "",
-    message: next === "IN_PROGRESS" ? "Sepatu berhasil ditandai mulai dicuci oleh " + (staff.user.name || "Bootblack") + "." :
+    washing_by: found.order.washing_by || (next === "IN_PROGRESS" ? actorId : ""),
+    handed_over_by: next === "COMPLETED" ? actorId : "",
+    payment_received_by: paymentReceived ? actorId : found.order.payment_received_by || "",
+    message: next === "IN_PROGRESS" ? "Sepatu berhasil ditandai mulai dicuci." :
       next === "READY" ? "Sepatu berhasil ditandai siap diambil." :
-      "Sepatu selesai. Treatment member dicatat jika pelanggan terdaftar."
+      paymentReceived ? "Pembayaran berhasil dicatat dan sepatu diserahkan." :
+      "Sepatu berhasil diserahkan. Pembayaran sebelumnya tetap tercatat lunas."
   };
 }
 
 /**
- * Memproses perpindahan status seluruh sepatu dalam satu transaksi.
- * READY dan COMPLETED tidak lagi diproses satu per satu dari dashboard kasir.
+ * Update satu transaksi (beberapa sepatu) menjadi siap/terserahkan.
+ * Petugas serah terima tidak harus Bootblack yang mencuci.
+ * Pembayaran hanya dicatat untuk baris yang belum PAID.
  */
 function handleUpdateOrderGroupStatus_(payload) {
   let staff;
@@ -1889,16 +1904,9 @@ function handleUpdateOrderGroupStatus_(payload) {
 
   const groupId = String(payload.order_group_id || "").trim();
   const next = String(payload.status || "").trim().toUpperCase();
-  if (next === "COMPLETED" && !["manager", "owner"].includes(staff.user.role)) {
-    return { success: false, message: "Hanya Manager atau Owner yang dapat menyelesaikan transaksi dan mencatat pembayaran." };
-  }
   if (!groupId) return { success: false, message: "ID transaksi tidak ditemukan." };
 
-  const allowedNext = {
-    APPROVED: "IN_PROGRESS",
-    IN_PROGRESS: "READY",
-    READY: "COMPLETED"
-  };
+  const allowedNext = { APPROVED: "IN_PROGRESS", IN_PROGRESS: "READY", READY: "COMPLETED" };
   const expected = Object.keys(allowedNext).find(k => allowedNext[k] === next);
   if (!expected) return { success: false, message: "Perubahan status transaksi tidak diizinkan." };
 
@@ -1914,15 +1922,13 @@ function handleUpdateOrderGroupStatus_(payload) {
     }
   }
   if (invalid.length) {
-    return {
-      success: false,
-      message: "Status sepatu dalam transaksi belum seragam. Muat ulang dan periksa detail transaksi sebelum melanjutkan."
-    };
+    return { success: false, message: "Status sepatu dalam transaksi belum seragam. Muat ulang dan periksa detail transaksi." };
   }
 
+  const unpaid = group.filter(o => String(o.payment_status || "").toUpperCase() !== "PAID");
   const method = String(payload.payment_method || "").trim().toUpperCase();
-  if (next === "COMPLETED" && !["CASH", "QRIS"].includes(method)) {
-    return { success: false, message: "Pilih metode pembayaran tunai atau QRIS." };
+  if (next === "COMPLETED" && unpaid.length && !["CASH", "QRIS"].includes(method)) {
+    return { success: false, message: "Transaksi belum lunas. Pilih metode pembayaran CASH atau QRIS." };
   }
 
   const now = new Date();
@@ -1931,13 +1937,20 @@ function handleUpdateOrderGroupStatus_(payload) {
     const row = data.sheet.getRange(order._row, 1, 1, data.sheet.getLastColumn()).getValues()[0];
     setCell_(row, data.map, "status", next);
     setCell_(row, data.map, "updated_at", now);
-    if (!order.cashier_id) {
-      setCell_(row, data.map, "cashier_id", staff.user.user_id);
-      setCell_(row, data.map, "cashier_name", staff.user.name || "");
-    }
+
     if (next === "COMPLETED") {
-      setCell_(row, data.map, "payment_method", method);
-      setCell_(row, data.map, "payment_status", "PAID");
+      // Identitas petugas serah terima selalu dicatat, terpisah dari pencuci.
+      setCell_(row, data.map, "handed_over_by", staff.user.user_id);
+      setCell_(row, data.map, "handed_over_name", staff.user.name || "");
+      setCell_(row, data.map, "handed_over_at", now);
+
+      if (String(order.payment_status || "").toUpperCase() !== "PAID") {
+        setCell_(row, data.map, "payment_method", method);
+        setCell_(row, data.map, "payment_status", "PAID");
+        setCell_(row, data.map, "payment_received_by", staff.user.user_id);
+        setCell_(row, data.map, "payment_received_name", staff.user.name || "");
+        setCell_(row, data.map, "payment_received_at", now);
+      }
     }
     updates.push({ order: order, row: row });
   });
@@ -1947,14 +1960,12 @@ function handleUpdateOrderGroupStatus_(payload) {
 
   updates.forEach(u => {
     if (next === "COMPLETED") recordTreatmentForCompletedOrder_(u.order, staff);
-    appendOrderLog_(
-      u.order.order_id,
-      staff.user,
-      "GROUP_STATUS_UPDATED",
-      expected,
-      next,
-      "Transaksi " + groupId + (next === "COMPLETED" ? " / " + method : "")
-    );
+    appendOrderLog_(u.order.order_id, staff.user,
+      next === "COMPLETED" ? "SHOE_HANDED_OVER" : "GROUP_STATUS_UPDATED",
+      expected, next,
+      next === "COMPLETED"
+        ? (String(u.order.payment_status || "").toUpperCase() === "PAID" ? "Diserahkan; pembayaran sudah lunas sebelumnya" : "Diserahkan; pembayaran diterima " + method)
+        : "Transaksi " + groupId);
   });
 
   return {
@@ -1962,8 +1973,12 @@ function handleUpdateOrderGroupStatus_(payload) {
     order_group_id: groupId,
     status: next,
     updated_count: updates.length,
+    payment_collected_count: unpaid.length,
+    handed_over_by: staff.user.user_id,
     total: group.reduce((sum, o) => sum + Number(o.price || 0), 0),
-    message: group.length + " sepatu dalam satu transaksi berhasil diperbarui."
+    message: next === "COMPLETED"
+      ? (unpaid.length ? "Pembayaran dicatat dan " : "") + group.length + " sepatu berhasil diserahkan."
+      : group.length + " sepatu dalam satu transaksi berhasil diperbarui."
   };
 }
 

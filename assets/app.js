@@ -1,7 +1,7 @@
+
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
- * VERSION: ROLE UPDATE
- * FILE: assets/app.js
+ * VERSION: ROLE ROUTING FIX
  *******************************************************/
 
 const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
@@ -10,9 +10,7 @@ const WA_ADMIN = "6288219502862";
 const USER_STORAGE_KEY = "removerUser";
 const LOGO_LOCAL_PATH = "assets/logo-putih-no-background.webp";
 
-/* =====================================================
-   SESSION
-===================================================== */
+/* SESSION */
 
 function getCurrentUser() {
   try {
@@ -43,7 +41,7 @@ function goLogin() {
 }
 
 function goDashboard() {
-  window.location.href = "dashboard.html";
+  goRoleDashboard();
 }
 
 function goRoleDashboard() {
@@ -65,7 +63,7 @@ function goRoleDashboard() {
     return;
   }
 
-  goDashboard();
+  window.location.href = "dashboard.html";
 }
 
 function doLogout(redirectToHome = true) {
@@ -78,9 +76,7 @@ function doLogout(redirectToHome = true) {
   }
 }
 
-/* =====================================================
-   UTILITIES
-===================================================== */
+/* UTILITIES */
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -112,7 +108,6 @@ function normalizePhone62(value) {
   return digits;
 }
 
-// Kompatibilitas untuk login.html yang memanggil phone62().
 function phone62(value) {
   return normalizePhone62(value);
 }
@@ -178,9 +173,7 @@ function withCacheBust(url) {
     "v=" + Date.now();
 }
 
-/* =====================================================
-   LOGO
-===================================================== */
+/* LOGO */
 
 function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
   const img = document.getElementById(imgId);
@@ -199,9 +192,7 @@ function initLogo(imgId = "mainLogo", fallbackId = "logoText") {
   };
 }
 
-/* =====================================================
-   IMAGE COMPRESSION
-===================================================== */
+/* IMAGE COMPRESSION */
 
 function compressImageFile(file, maxSize, quality, callback) {
   const reader = new FileReader();
@@ -246,9 +237,7 @@ function compressImageFile(file, maxSize, quality, callback) {
   reader.readAsDataURL(file);
 }
 
-/* =====================================================
-   API VALIDATION
-===================================================== */
+/* API VALIDATION */
 
 function validateApiUrl() {
   try {
@@ -265,9 +254,7 @@ function validateApiUrl() {
   }
 }
 
-/* =====================================================
-   REQUEST ID
-===================================================== */
+/* REQUEST ID */
 
 function makeRequestId() {
   if (window.crypto && crypto.randomUUID) {
@@ -278,9 +265,7 @@ function makeRequestId() {
     Math.random().toString(36).slice(2);
 }
 
-/* =====================================================
-   API GET — JSONP
-===================================================== */
+/* API GET — JSONP */
 
 function callApiGet(params = {}) {
   return new Promise((resolve, reject) => {
@@ -343,9 +328,7 @@ function callApiGet(params = {}) {
   });
 }
 
-/* =====================================================
-   API POST — REQUEST + POLLING
-===================================================== */
+/* API POST — REQUEST + POLLING */
 
 async function callApiPost(action, payload = {}) {
 
@@ -407,9 +390,7 @@ async function callApiPost(action, payload = {}) {
   );
 }
 
-/* =====================================================
-   MAIN API ROUTER
-===================================================== */
+/* MAIN API ROUTER */
 
 async function callApi(action, payload = {}) {
 
@@ -520,7 +501,11 @@ async function callApi(action, payload = {}) {
 
   /* ROLE-BASED DASHBOARDS / ORDERS */
 
-  if (action === "getCashierDashboard" || action === "getManagerDashboard" || action === "getMyOrders") {
+  if (
+    action === "getCashierDashboard" ||
+    action === "getManagerDashboard" ||
+    action === "getMyOrders"
+  ) {
     const current = getCurrentUser() || {};
 
     return callApiGet({
@@ -573,9 +558,7 @@ async function callApi(action, payload = {}) {
   };
 }
 
-/* =====================================================
-   API CONNECTION TEST
-===================================================== */
+/* API CONNECTION TEST */
 
 async function testApiConnection() {
   try {

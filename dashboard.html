@@ -43,6 +43,12 @@
   .upload-box{border:1px dashed #ccc;border-radius:12px;padding:14px;text-align:center;margin-bottom:12px;background:#fafafa}
   .upload-box img{width:90px;height:90px;border-radius:50%;object-fit:cover;display:none;margin:0 auto 10px}
 
+  .customer-profile-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:28px 20px}
+  .customer-profile-hero .avatar-big{width:104px;height:104px;font-size:40px}
+  .customer-profile-hero h2{font-size:22px;margin-top:2px}
+  .customer-profile-username{font-size:14px;color:#777}
+  .customer-profile-username a{font-weight:800;color:#111;text-decoration:underline}
+  .profile-modal-dialog .modal-actions{padding:12px 0 4px;position:sticky;bottom:0;background:#fff}
   .member-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
   .flip-stage{width:100%;max-width:560px;margin:0 auto 14px;perspective:1400px;cursor:pointer}
   .flip-inner{position:relative;width:100%;aspect-ratio:1.414 / 1;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.22,1,.36,1)}
@@ -69,7 +75,7 @@
   .modal-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:15px;margin-bottom:16px;border-bottom:1px solid #eee}
   .modal-head h2{font-size:19px}
   .modal-close{width:38px;height:38px;border:0;border-radius:50%;background:#f2f2f2;font-size:24px;cursor:pointer;flex:0 0 auto}
-  .profile-modal-dialog{width:min(520px,100%);padding:0;overflow:hidden}
+  .profile-modal-dialog{width:min(520px,100%);padding:0;overflow-y:auto;overflow-x:hidden;max-height:92vh}
   .profile-modal-dialog .modal-head{padding:20px 22px 15px;margin:0}
   .profile-modal-dialog form{padding:20px 22px 22px}
   .profile-photo-area{display:flex;flex-direction:column;align-items:center;gap:9px;padding:5px 0 18px;margin-bottom:4px;border-bottom:1px solid #eee}
@@ -86,7 +92,7 @@
   .order-summary:hover{border-color:#111;background:#fafafa}
   .order-summary small{display:block;color:#777;font-size:11px;margin-top:4px}
   .order-summary strong{font-size:14px}
-  .order-summary .order-total{font-weight:900;white-space:nowrap}
+  .order-summary .order-status-label{font-weight:900;font-size:11px;white-space:normal;text-align:right;max-width:46%;background:#111;color:#fff;padding:7px 10px;border-radius:100px}
   .order-detail-item{padding:12px 0;border-bottom:1px solid #eee}
   .order-detail-item:last-child{border-bottom:0}
   @media(max-width:700px){
@@ -99,7 +105,7 @@
     .addshoe-grid .full,.profile-form-grid .full{grid-column:auto}
     .modal-backdrop{padding:8px;align-items:flex-end}
     .modal-dialog{padding:16px;border-radius:18px 18px 10px 10px;max-height:94vh}
-    .profile-modal-dialog{width:100%;max-height:92vh}
+    .profile-modal-dialog{width:100%;max-height:92vh;overflow-y:auto}
     .profile-modal-dialog .modal-head{padding:17px}
     .profile-modal-dialog form{padding:17px}
     .modal-actions .btn{padding:11px 12px}
@@ -139,17 +145,12 @@
   </div>
 
   <div id="dashboardContent" style="display:none">
-    <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+    <div class="card customer-profile-hero">
       <div class="avatar-big" id="avatarBig">A</div>
-      <div style="flex:1;min-width:200px">
-        <h2 id="dashName">-</h2>
-        <p style="color:#777;font-size:14px">
-          <a id="dashUsername" href="#" target="_blank" rel="noopener noreferrer" style="color:#000;font-weight:800;text-decoration:underline">@-</a>
-          <span style="font-size:11px;color:#999">• Username IG</span>
-        </p>
-        <p style="font-size:13px;margin-top:6px" id="dashMeta">-</p>
-      </div>
-      <button type="button" class="btn btn-black" onclick="toggleEdit()">Edit Profil</button>
+      <h2 id="dashName">-</h2>
+      <p class="customer-profile-username">
+        <a id="dashUsername" href="#" target="_blank" rel="noopener noreferrer">@-</a>
+      </p>
     </div>
 
     <div id="editBox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle" onclick="if(event.target===this)toggleEdit(false)">
@@ -648,8 +649,7 @@
     const dashU = document.getElementById("dashUsername");
     dashU.textContent = "@" + (cleanUsername || "-");
     dashU.href = cleanUsername ? "https://www.instagram.com/" + encodeURIComponent(cleanUsername) : "#";
-    document.getElementById("dashMeta").textContent =
-      (normPhone || "-") + " • " + cleanCity + (currentUser.email ? " • " + currentUser.email : "");
+    // Nomor, kota, dan email tetap tersedia di form Edit Profil, bukan di kartu identitas utama.
   }
 
   async function saveProfile() {
@@ -999,13 +999,18 @@
       });
       box.classList.add("order-list-compact");
       box.innerHTML = Array.from(groupedCustomerOrders.entries()).map(([groupId, items]) => {
-        const total = items.reduce((sum, o) => sum + Number(o.price || 0), 0);
-        const statuses = [...new Set(items.map(o => o.status))];
+        const statuses = [...new Set(items.map(o => String(o.status || "MENUNGGU KONFIRMASI")))];
         const statusText = statuses.length === 1 ? statuses[0] : "BEBERAPA STATUS";
-        return '<button type="button" class="order-summary" onclick="openOrderDetail(' + JSON.stringify(groupId).replace(/</g, '\\u003c') + ')">' +
-          '<span><strong>' + escapeHtml(groupId) + '</strong><small>' + items.length + ' sepatu · ' + escapeHtml(statusText) + '</small></span>' +
-          '<span class="order-total">Rp ' + total.toLocaleString("id-ID") + '　›</span></button>';
+        return '<button type="button" class="order-summary" data-order-group="' + escapeHtml(groupId) + '" aria-label="Lihat detail transaksi ' + escapeHtml(groupId) + '">' +
+          '<span><strong>' + escapeHtml(groupId) + '</strong><small>' + items.length + ' sepatu dalam transaksi</small></span>' +
+          '<span class="order-status-label">' + escapeHtml(statusText) + '　›</span></button>';
       }).join("");
+      // Delegasi klik: aman untuk ID transaksi yang mengandung tanda baca.
+      box.querySelectorAll("[data-order-group]").forEach(card => {
+        card.addEventListener("click", function () {
+          openOrderDetail(this.getAttribute("data-order-group"));
+        });
+      });
     } catch (err) { box.textContent = "Error: " + err.message; }
     finally { setButtonLoading(btn, false); }
   }

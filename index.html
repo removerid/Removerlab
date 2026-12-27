@@ -82,17 +82,19 @@
   .step h4{margin:14px 0 8px}
   .step p{font-size:13px;color:#aaa;line-height:1.6}
 
-  /* RemoveLab information ticker: white strip, black type, moving continuously left */
-  .rl-ticker{width:100%;overflow:hidden;background:#fff;color:#080808;border-top:1px solid #111;border-bottom:1px solid #111;padding:13px 0;white-space:nowrap;position:relative}
-  .rl-ticker:before,.rl-ticker:after{content:"";position:absolute;top:0;bottom:0;width:22px;z-index:2;background:repeating-linear-gradient(135deg,#111 0 9px,#ffd400 9px 18px)}
+  /* RemoveLab information ticker: black police-line strip with white text */
+  .rl-ticker{width:100%;overflow:hidden;background:#050505;color:#fff;border-top:1px solid #050505;border-bottom:1px solid #050505;padding:13px 0;white-space:nowrap;position:relative}
+  .rl-ticker:before,.rl-ticker:after{content:"";position:absolute;top:0;bottom:0;width:22px;z-index:2;background:repeating-linear-gradient(135deg,#050505 0 9px,#fff 9px 18px)}
   .rl-ticker:before{left:0}.rl-ticker:after{right:0}
   .rl-ticker-track{display:flex;align-items:center;gap:34px;width:max-content;padding-left:0;animation:rlTickerLeft 28s linear infinite;font-size:14px;font-weight:900;letter-spacing:.3px}
   .rl-ticker-track span{flex:none}
-  .rl-ticker-track .ticker-separator{font-size:18px;color:#111}
+  .rl-ticker-track .ticker-separator{font-size:18px;color:#fff}
   @keyframes rlTickerLeft{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-  .review-carousel{scrollbar-width:none;scroll-snap-type:x mandatory}
-  .review-carousel::-webkit-scrollbar{display:none}
-  .review-carousel>.card{scroll-snap-align:center}
+  .review-carousel{display:grid;grid-template-columns:minmax(0,1fr);position:relative;overflow:hidden;min-height:220px;touch-action:pan-y;cursor:pointer}
+  .review-carousel>.card{grid-area:1/1;width:100%;min-width:0;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .65s ease,transform .65s ease,visibility .65s;pointer-events:none}
+  .review-carousel>.card.is-active{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
+  .review-carousel.is-paused{cursor:grab}
+  .review-carousel .card{display:flex;flex-direction:column}
   .how-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   .how-grid .step{min-width:0;padding:18px 14px}
   .how-grid .step h4{font-size:15px;line-height:1.25}
@@ -108,7 +110,7 @@
   .wa-icon svg{width:29px;height:29px;fill:currentColor}
   .blog-card{cursor:pointer;min-height:260px}
   .blog-cover{height:135px;border-radius:13px;background:linear-gradient(135deg,#111,#555);display:flex;align-items:end;padding:14px;color:#fff;font-size:12px;font-weight:800;letter-spacing:1px}
-  .blog-card .read-more{font-size:13px;font-weight:800;margin-top:auto}
+  .blog-card .read-more{font-size:13px;font-weight:800;margin-top:auto;display:block;text-align:center;width:100%;padding-top:12px}
   .store-card{min-height:270px}
   .store-art{height:145px;border-radius:14px;background:linear-gradient(145deg,#eee,#d5d5d5);display:flex;align-items:center;justify-content:center;color:#111;font-size:42px;font-weight:900}
   .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
@@ -163,6 +165,7 @@
     .how-grid{display:flex;overflow-x:auto;gap:12px;padding:0 16px 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
     .how-grid .step{flex:0 0 78%;scroll-snap-align:start}
     .rl-ticker-track{font-size:12px;gap:24px;animation-duration:23s}
+    .review-carousel{min-height:245px}
 
     .step span{font-size:26px}
     footer{padding:24px 0}
@@ -228,21 +231,21 @@
         <span class="tag grey">SHOE CARE</span>
         <h3>5 Kebiasaan yang Bikin Sepatu Lebih Awet</h3>
         <p>Kebiasaan kecil setelah dipakai bisa membantu menjaga bentuk dan kebersihan sepatu.</p>
-        <span class="read-more">Baca artikel ↗</span>
+        <span class="read-more">Baca artikel ...</span>
       </article>
       <article class="card blog-card" role="button" tabindex="0" onclick="openArticle('drying')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('drying')}">
         <div class="blog-cover" style="background:linear-gradient(135deg,#333,#999)">AFTER CARE</div>
         <span class="tag grey">AFTER CARE</span>
         <h3>Jangan Asal Jemur Sepatu</h3>
         <p>Cara mengeringkan sepatu dengan lebih aman setelah terkena air atau dicuci.</p>
-        <span class="read-more">Baca artikel ↗</span>
+        <span class="read-more">Baca artikel ...</span>
       </article>
       <article class="card blog-card" role="button" tabindex="0" onclick="openArticle('odor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('odor')}">
         <div class="blog-cover" style="background:linear-gradient(135deg,#555,#bbb)">FRESHNESS</div>
         <span class="tag grey">TIPS</span>
         <h3>Kenapa Sepatu Bisa Bau?</h3>
         <p>Kenali beberapa penyebab bau dan cara menjaga bagian dalam sepatu tetap segar.</p>
-        <span class="read-more">Baca artikel ↗</span>
+        <span class="read-more">Baca artikel ...</span>
       </article>
     </div>
   </div>
@@ -290,13 +293,13 @@
       <p>Ulasan pelanggan dari Google Business Profile <b>Remover Cuci Sepatu Mataram</b>. <a href="https://www.google.com/search?q=Remover+Cuci+Sepatu+Mataram&stick=H4sIAAAAAAAA_-NgU1I1qDBKSU5JSjM2SEmyNE40Sza2MqhITTO3TLGwsDC2SE1NNTMxXMQqHZSam1-WWqTgXJqcqRCcWpBYUqrgm1iSWJSYCwBmm44GRwAAAA&hl=id&mat=CYEI2iV_JOdfElcB88OiLx4vmSkVqWynw_wm94YjNEpPxO71m5YAjYVGWNs5HTl-82SWkdfzFKj1YTG8kxH6MLIL0E3iItOVGgObbNX7B0omqT0lCJhP0PU-JBwhcDvVZ8s&authuser=0&ved=2ahUKEwig0uGaztWYAxXs8DgGHeOQADYQ-MgIegQIERAf" target="_blank" rel="noopener noreferrer" style="font-weight:800;text-decoration:underline;color:#000">Lihat di Google</a></p>
     </div>
     <div class="controls-bar">
-      <span style="font-size:13px;color:var(--muted);font-weight:600">Geser ulasan ke samping →</span>
+      <span style="font-size:13px;color:var(--muted);font-weight:600">Ulasan berganti otomatis setiap 4 detik</span>
       <div class="slider-nav">
-        <button type="button" class="slide-btn" aria-label="Geser Testimoni ke kiri" onclick="slideTrack('reviewGrid', -1)">←</button>
-        <button type="button" class="slide-btn" aria-label="Geser Testimoni ke kanan" onclick="slideTrack('reviewGrid', 1)">→</button>
+        <button type="button" class="slide-btn" aria-label="Ulasan sebelumnya" onclick="changeReview(-1)">←</button>
+        <button type="button" class="slide-btn" aria-label="Ulasan berikutnya" onclick="changeReview(1)">→</button>
       </div>
     </div>
-    <div class="slider-track review-carousel" id="reviewGrid" aria-label="Ulasan pelanggan" tabindex="0">
+    <div class="review-carousel" id="reviewGrid" aria-label="Ulasan pelanggan" tabindex="0">
       <div class="card">
         <div class="review-top">
           <span class="stars">★★★★★</span>
@@ -572,53 +575,70 @@
   }
 
 
-  (function initReviewAutoplay() {
+  let activeReviewIndex = 0;
+  let reviewTimer = null;
+  let reviewPaused = false;
+
+  function getReviewCards() {
+    const track = document.getElementById("reviewGrid");
+    return track ? Array.from(track.querySelectorAll(".card")) : [];
+  }
+
+  function showReview(index) {
+    const cards = getReviewCards();
+    if (!cards.length) return;
+    activeReviewIndex = (index + cards.length) % cards.length;
+    cards.forEach(function(card, i) {
+      card.classList.toggle("is-active", i === activeReviewIndex);
+      card.setAttribute("aria-hidden", i === activeReviewIndex ? "false" : "true");
+    });
+  }
+
+  function changeReview(direction) {
+    showReview(activeReviewIndex + direction);
+    restartReviewTimer();
+  }
+
+  function startReviewTimer() {
+    if (reviewTimer) clearInterval(reviewTimer);
+    reviewTimer = setInterval(function() {
+      if (!reviewPaused) showReview(activeReviewIndex + 1);
+    }, 4000);
+  }
+
+  function restartReviewTimer() {
+    startReviewTimer();
+  }
+
+  (function initReviewFade() {
     const track = document.getElementById("reviewGrid");
     if (!track) return;
-    let timer = null;
-    let paused = false;
+    const cards = getReviewCards();
+    if (!cards.length) return;
 
-    function moveNext() {
-      const cards = Array.from(track.querySelectorAll(".card"));
-      if (cards.length < 2) return;
-      const current = track.scrollLeft;
-      const max = track.scrollWidth - track.clientWidth;
-      if (current >= max - 8) {
-        track.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        const first = cards[0];
-        const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 18;
-        track.scrollBy({ left: first.getBoundingClientRect().width + gap, behavior: "smooth" });
-      }
+    showReview(0);
+
+    function pauseReview() {
+      reviewPaused = true;
+      track.classList.add("is-paused");
+    }
+    function resumeReview() {
+      reviewPaused = false;
+      track.classList.remove("is-paused");
     }
 
-    function start() {
-      if (timer) clearInterval(timer);
-      timer = setInterval(function() { if (!paused) moveNext(); }, 5000);
-    }
-    function pause() { paused = true; }
-    function resume() { paused = false; }
-
-    track.addEventListener("mouseenter", pause);
-    track.addEventListener("mouseleave", resume);
-    track.addEventListener("touchstart", pause, { passive: true });
-    track.addEventListener("touchend", resume, { passive: true });
-    track.addEventListener("touchcancel", resume, { passive: true });
-    track.addEventListener("focusin", pause);
-    track.addEventListener("focusout", resume);
-    track.addEventListener("keydown", function(e) {
-      if (e.key === "ArrowRight") moveNext();
-      if (e.key === "ArrowLeft") track.scrollBy({ left: -(track.clientWidth * 0.8), behavior: "smooth" });
+    track.addEventListener("pointerdown", pauseReview);
+    track.addEventListener("pointerup", resumeReview);
+    track.addEventListener("pointercancel", resumeReview);
+    track.addEventListener("pointerleave", resumeReview);
+    track.addEventListener("mouseenter", pauseReview);
+    track.addEventListener("mouseleave", resumeReview);
+    track.addEventListener("keydown", function(event) {
+      if (event.key === "ArrowRight") { event.preventDefault(); changeReview(1); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); changeReview(-1); }
     });
 
-    document.querySelectorAll('[onclick*="slideTrack(\'reviewGrid\'"]').forEach(function(button) {
-      button.addEventListener("click", function() {
-        paused = true;
-        if (timer) clearInterval(timer);
-        setTimeout(function() { paused = false; start(); }, 5500);
-      });
-    });
-    start();
+    startReviewTimer();
   })();
 
   function orderWA(service) {

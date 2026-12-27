@@ -1,6 +1,7 @@
+
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
- * VERSION: UPDATED
+ * VERSION: ROLE UPDATE
  * FILE: assets/app.js
  *******************************************************/
 
@@ -50,7 +51,12 @@ function goRoleDashboard() {
   const user = getCurrentUser() || {};
   const role = String(user.role || "customer").toLowerCase();
 
-  if (["cashier", "manager", "admin"].includes(role)) {
+  if (role === "owner") {
+    window.location.href = "owner.html";
+    return;
+  }
+
+  if (["bootblack", "manager"].includes(role)) {
     window.location.href = "cashier.html";
     return;
   }

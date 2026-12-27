@@ -4,121 +4,39 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bootblack Dashboard - Remove Laboratory</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f5f5;color:#111;font-family:Inter,Arial,sans-serif}button,input,select,textarea{font:inherit}
-.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}.side{background:#080808;color:#fff;padding:25px 18px;display:flex;flex-direction:column}.brand-logo{display:block;width:174px;max-width:100%;height:174px;object-fit:contain;margin:0 auto 12px}.side small{color:#aaa;text-align:center}.nav{margin-top:42px;display:grid;gap:8px}.nav div{padding:13px;border-radius:12px;background:#202020;font-size:14px}.sidefoot{margin-top:auto;color:#aaa;font-size:11px;line-height:1.6}
-.main{padding:28px;max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}.top h1{margin:0;font-size:30px}.muted{color:#777;font-size:13px}.pill{display:inline-block;border-radius:30px;padding:6px 10px;background:#eee;font-size:11px;font-weight:800}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:#fff;border:1px solid #e7e7e7;border-radius:17px;padding:18px}.stat b{font-size:30px;display:block}.stat span{color:#777;font-size:12px}
-.columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr);gap:16px}.panel h2{font-size:17px;margin:0 0 15px}.order-search{width:100%;padding:11px 13px;border:1px solid #ddd;border-radius:11px;margin:0 0 12px;font-size:13px}.photo-field{display:grid;gap:7px}.photo-preview{width:100%;max-width:180px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#f1f1f1;border:1px solid #eee}.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.filter{border:1px solid #ddd;background:#fff;border-radius:30px;padding:8px 12px;font-size:12px;cursor:pointer}.filter.active{background:#111;color:#fff;border-color:#111}
-.scroll-list{max-height:390px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}.transaction{border:1px solid #e9e9e9;border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;background:#fff}.transaction.selected{border-color:#111;background:#fafafa}.transaction-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.transaction strong{font-size:14px}.transaction p{font-size:12px;color:#777;margin:5px 0}.transaction-total{font-size:16px;font-weight:900}
-.walkin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.walkin-grid .full{grid-column:1/-1}.walkin-row{border:1px solid #eee;border-radius:12px;padding:12px;margin-top:10px}.group-confirm{position:sticky;bottom:0;background:#fff;padding:12px 0 0;margin-top:12px;border-top:1px solid #eee}.item-detail{border:1px solid #eee;border-radius:13px;padding:14px;margin-top:12px}.detail-top{display:flex;gap:13px;align-items:center}.thumb{width:76px;height:76px;background:#eee;border-radius:10px;overflow:hidden;display:grid;place-items:center;flex-shrink:0}.thumb img{width:100%;height:100%;object-fit:cover}.detail-top h3{margin:0 0 6px}.fields{margin-top:14px;display:grid;gap:10px}.fields label{font-size:12px;font-weight:800}.fields input,.fields select,.fields textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;background:#fff}.btn{border:1px solid #111;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:800;cursor:pointer;background:#111;color:#fff}.btn.light{background:#fff;color:#111}.btn.danger{border-color:#ddd;color:#111;background:#fff}.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.actions .btn{flex:1}.empty{color:#888;font-size:13px;padding:25px;text-align:center}.notice{padding:12px;border-radius:10px;background:#f4f4f4;font-size:12px;margin-top:12px}.hidden{display:none!important}
-.btn[disabled]{opacity:.65;cursor:wait}.spinner{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:7px;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-
-.walkin-panel{background:#fff;border:1px solid #e6e6e6;border-radius:17px;overflow:hidden}
-.walkin-collapsed{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 20px;border:1px dashed #d7d7d7;border-radius:15px;margin:10px}
-.walkin-intro{display:flex;align-items:center;gap:13px;min-width:0}
-.walkin-icon{width:42px;height:42px;display:grid;place-items:center;flex:0 0 42px;border-radius:12px;background:#f2f2f2;font-size:25px;font-weight:700}
-.walkin-intro h2{font-size:16px;margin:0 0 5px}
-.walkin-intro p{font-size:12px;color:#777;margin:0;line-height:1.5}
-.walkin-open{white-space:nowrap;min-height:42px;padding:11px 17px}
-.walkin-form{padding:8px 20px 18px;border-top:1px solid #eee}
-.walkin-form> .walkin-grid{margin-top:10px}
-.walkin-form label{display:block;font-size:12px;font-weight:800;margin-bottom:6px}
-.walkin-form input,.walkin-form select{width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;background:#fff}
-.walkin-form .walkin-row{background:#fafafa}
-.walkin-form .actions{align-items:center}
-.walkin-cancel{flex:0 0 auto!important}
-.walkin-footnote{font-size:11px;color:#888;margin:12px 0 0}
-
-
-/* Modal-first cashier experience */
-.modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(12,12,12,.48);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:22px}
-.modal-backdrop.hidden{display:none!important}
-.modal-dialog{width:min(760px,100%);max-height:min(88vh,900px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.28);padding:22px}
-.modal-dialog.modal-wide{width:min(900px,100%)}
-.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #eee;margin-bottom:16px}
-.modal-head h2{margin:0;font-size:20px}
-.modal-close{width:38px;height:38px;border:0;border-radius:10px;background:#f2f2f2;font-size:24px;cursor:pointer}
-.transaction{display:block;width:100%;text-align:left;color:inherit;font:inherit;transition:border-color .15s,transform .15s;box-shadow:0 2px 8px rgba(0,0,0,.025)}
-.transaction:hover{border-color:#aaa;transform:translateY(-1px)}
-.transaction-card-main{display:flex;gap:13px;align-items:center;margin-top:12px}
-.transaction-photo{width:78px;height:78px;flex:0 0 78px;border-radius:12px;overflow:hidden;background:#f1f1f1;display:grid;place-items:center;font-size:27px}
-.transaction-photo img{width:100%;height:100%;object-fit:cover}
-.transaction-card-info{min-width:0;flex:1}
-.transaction-card-info b{display:block;font-size:14px;margin-bottom:5px}
-.transaction-card-info .muted{line-height:1.5}
-.transaction-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #f0f0f0}
-.walkin-panel{margin-top:16px!important}
-.walkin-modal-content{max-height:calc(88vh - 90px);overflow:auto}
-@media(max-width:600px){.modal-backdrop{padding:10px;align-items:flex-end}.modal-dialog{padding:17px;border-radius:18px 18px 12px 12px;max-height:92vh}.modal-head h2{font-size:18px}.transaction-photo{width:64px;height:64px;flex-basis:64px}}
-@media(max-width:950px){.layout{grid-template-columns:1fr}.side{display:none}.columns{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.walkin-collapsed{align-items:flex-start;flex-direction:column;padding:14px}.walkin-open{width:100%}.walkin-form{padding:8px 14px 16px}.walkin-grid{grid-template-columns:1fr}.walkin-grid .full{grid-column:auto}.brand-logo{width:130px;height:130px}.scroll-list{max-height:430px}.main{padding:16px}.top h1{font-size:24px}.stats{gap:8px;grid-template-columns:repeat(2,1fr)}.stat{padding:13px}.stat b{font-size:24px}.columns{display:block}.panel{margin-bottom:13px}}
+*{box-sizing:border-box} :root{--black:#090909;--line:#e8e8e8;--muted:#777;--soft:#f5f5f5}
+body{margin:0;background:#fafafa;color:#111;font-family:Inter,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+header{background:#080808;color:#fff;position:sticky;top:0;z-index:50;border-bottom:1px solid #222}.container{max-width:1180px;margin:auto;padding:0 22px}.nav{height:88px;display:flex;align-items:center;justify-content:space-between;gap:16px}.logo-img{height:72px;width:auto;object-fit:contain;display:block}.brand-copy{font-size:10px;color:#aaa;letter-spacing:2px;margin-left:8px}.nav-right{display:flex;align-items:center;gap:14px}.online{font-size:12px;color:#d6d6d6;border:1px solid #383838;padding:8px 12px;border-radius:100px}.online i{display:inline-block;width:7px;height:7px;background:#54c77a;border-radius:50%;margin-right:6px}.avatar-wrap{position:relative}.avatar{width:42px;height:42px;border-radius:50%;background:#fff;color:#000;border:2px solid #fff;font-weight:900;display:grid;place-items:center}.dropdown{display:none;position:absolute;right:0;top:52px;width:250px;background:#fff;color:#111;border-radius:14px;padding:8px;box-shadow:0 12px 35px #0003;z-index:60}.dropdown.open{display:block}.dropdown small{display:block;padding:9px 11px 5px;color:#777}.dropdown button,.dropdown a{width:100%;display:block;text-align:left;padding:11px;border:0;border-radius:9px;background:#fff;color:#111;text-decoration:none;font-size:13px;font-weight:700}.dropdown button:hover,.dropdown a:hover{background:#f2f2f2}.dropdown .divider{height:1px;background:#eee;margin:5px}
+main{max-width:1180px;margin:auto;padding:28px 22px 50px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}.eyebrow{font-size:11px;letter-spacing:1.5px;color:#777;font-weight:800}.page-head h1{font-size:32px;letter-spacing:-1px;margin:7px 0 5px}.muted{color:var(--muted);font-size:13px;line-height:1.5}.staff-name{font-size:14px;font-weight:800}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.panel-head h2{font-size:17px;margin:0}.walkin-panel{padding:0;overflow:hidden}.walkin-collapsed{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px}.walkin-intro{display:flex;align-items:center;gap:13px}.walkin-icon{width:44px;height:44px;border-radius:13px;background:#111;color:#fff;display:grid;place-items:center;font-size:25px}.walkin-intro h2{font-size:16px;margin:0 0 4px}.walkin-intro p{font-size:12px;color:#777;margin:0}.btn{border:1px solid #111;border-radius:100px;background:#111;color:#fff;padding:11px 17px;font-size:12px;font-weight:800}.btn.light{background:#fff;color:#111}.btn[disabled]{opacity:.55;cursor:wait}.spinner{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:7px;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.walkin-form{padding:18px;border-top:1px solid #eee}.walkin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.walkin-grid .full{grid-column:1/-1}.walkin-form label,.fields label{display:block;font-size:12px;font-weight:800;margin-bottom:6px}.walkin-form input,.walkin-form select,.fields input,.fields select,.fields textarea{width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:10px;background:#fff}.walkin-row{border:1px solid #e8e8e8;background:#fafafa;border-radius:14px;padding:14px;margin-top:12px}.photo-field{display:grid;gap:8px}.photo-preview{width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid #eee}.color-options{display:flex;gap:9px;flex-wrap:wrap}.color-dot{width:31px;height:31px;border-radius:50%;border:2px solid #ddd;position:relative}.color-dot.selected{outline:2px solid #111;outline-offset:2px}.color-dot[data-color="Putih"]{background:#fff}.color-dot[data-color="Hitam"]{background:#111}.color-dot[data-color="Abu-abu"]{background:#999}.color-dot[data-color="Merah"]{background:#d62828}.color-dot[data-color="Biru"]{background:#2463d3}.color-dot[data-color="Cokelat"]{background:#8a5734}.color-dot[data-color="Lainnya"]{background:linear-gradient(135deg,#e44,#eebc25,#36a76b,#3874d8)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.stat{border:1px solid var(--line);border-radius:17px;background:#fff;padding:18px;text-align:center;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:.15s}.stat:hover{border-color:#111;transform:translateY(-2px)}.stat .num{font-size:34px;font-weight:900;line-height:1}.stat span{font-size:12px;color:#666;line-height:1.35}.stat .stat-icon{font-size:20px}.stat.dark{background:#111;color:#fff;border-color:#111}.stat.dark span{color:#ccc}
+.search-row{display:flex;gap:10px;align-items:center;margin-bottom:12px}.order-search{flex:1;min-width:0;padding:12px 14px;border:1px solid #ddd;border-radius:12px;font-size:13px}.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.filter{border:1px solid #ddd;background:#fff;border-radius:100px;padding:8px 12px;font-size:11px;font-weight:700}.filter.active{background:#111;color:#fff;border-color:#111}.scroll-list{max-height:360px;overflow:auto;overscroll-behavior:contain}.transaction{display:block;width:100%;text-align:left;color:inherit;font:inherit;background:#fff;border:1px solid #e9e9e9;border-radius:14px;padding:14px;margin-bottom:9px;transition:.15s}.transaction:hover{border-color:#aaa}.transaction-head,.transaction-meta{display:flex;justify-content:space-between;align-items:center;gap:10px}.transaction-head strong{font-size:14px}.transaction-card-main{display:flex;align-items:center;gap:12px;margin-top:10px}.transaction-photo{width:66px;height:66px;flex:0 0 66px;border-radius:11px;background:#f1f1f1;display:grid;place-items:center;overflow:hidden;font-size:24px}.transaction-photo img{width:100%;height:100%;object-fit:cover}.transaction-card-info{min-width:0;flex:1}.transaction-card-info b{font-size:14px;display:block;margin-bottom:4px}.transaction-meta{border-top:1px solid #f0f0f0;padding-top:9px;margin-top:10px}.transaction-total{font-weight:900}.pill{display:inline-block;background:#eee;border-radius:100px;padding:6px 9px;font-size:10px;font-weight:800}.item-detail{border:1px solid #eee;border-radius:14px;padding:13px;margin:12px 0}.detail-top{display:flex;gap:12px;align-items:center}.thumb{width:72px;height:72px;flex:0 0 72px;background:#eee;border-radius:11px;overflow:hidden;display:grid;place-items:center}.thumb img{width:100%;height:100%;object-fit:cover}.detail-top h3{font-size:15px;margin:0 0 5px}.fields{display:grid;gap:9px;margin-top:12px}.fields label{margin:0}.notice{padding:12px;border-radius:11px;background:#f3f3f3;font-size:12px;margin-top:10px}.empty{padding:25px;text-align:center;color:#888;font-size:13px}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions .btn{flex:1}.group-confirm{position:sticky;bottom:0;background:#fff;padding:12px 0 0;margin-top:12px;border-top:1px solid #eee}
+.modal-backdrop{position:fixed;inset:0;z-index:1000;background:#0008;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px}.modal-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:21px;box-shadow:0 24px 80px #0004}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #eee;margin-bottom:15px}.modal-head h2{font-size:19px;margin:0}.modal-close{width:38px;height:38px;border:0;border-radius:50%;background:#f1f1f1;font-size:23px}.overview-section{margin-bottom:18px}.overview-section h3{font-size:14px;margin:0 0 10px}.overview-row{display:flex;align-items:center;gap:12px;border:1px solid #eee;border-radius:12px;padding:10px;margin-bottom:8px}.overview-row img{width:55px;height:55px;object-fit:cover;border-radius:9px;background:#eee}.overview-row .grow{flex:1;min-width:0}.overview-row b{font-size:13px}.overview-row small{display:block;color:#777;margin-top:4px}.footnote{font-size:11px;color:#888;margin-top:12px}
+@media(max-width:800px){.container,main{padding-left:16px;padding-right:16px}.nav{height:76px}.logo-img{height:62px}.brand-copy{display:none}.page-head h1{font-size:27px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:112px;padding:13px}.stat .num{font-size:29px}}
+@media(max-width:520px){main{padding-top:20px}.online{font-size:10px;padding:7px 9px}.avatar{width:38px;height:38px}.page-head{align-items:flex-start;flex-direction:column}.walkin-collapsed{align-items:flex-start;flex-direction:column}.walkin-collapsed>.btn{width:100%}.walkin-grid{grid-template-columns:1fr}.walkin-grid .full{grid-column:auto}.stats{gap:8px}.stat{border-radius:14px}.stat span{font-size:11px}.search-row{display:block}.search-row .btn{margin-top:8px;width:100%}.modal-backdrop{padding:8px;align-items:flex-end}.modal-dialog{padding:16px;border-radius:18px 18px 10px 10px;max-height:94vh}}
 </style>
 </head>
 <body>
-<div class="layout">
-<aside class="side"><img class="brand-logo" src="assets/logo-putih-no-background.webp" alt="Remove Laboratory"><small>Shoes and Care</small><div class="nav"><div>▦ &nbsp; Dashboard</div><div>▣ &nbsp; Orders</div><div>▤ &nbsp; Payments</div><div>♙ &nbsp; Customers</div></div><div class="sidefoot">KEMBALI BERGERAK<br>DENGAN PERCAYA DIRI<br><br><span id="staffName">Staff</span><br><span id="staffRole">Bootblack</span><br><br><button class="btn light" onclick="logout(this)">Logout</button></div></aside>
-<main class="main">
-<div class="top"><div><div class="muted">REMOVE LABORATORY · SHOES AND CARE</div><h1>Bootblack Dashboard</h1><div class="muted">Kelola transaksi dan proses setiap sepatu dengan teliti.</div></div><div class="pill">● Online · <span id="staffLabel">Bootblack</span></div></div>
-<div class="stats">
-<div class="stat"><b id="nPending">0</b><span>Transaksi menunggu ACC</span></div>
-<div class="stat"><b id="nProgress">0</b><span>Sepatu sedang dicuci oleh saya</span></div>
-<div class="stat"><b id="nReady">0</b><span>Sepatu siap diambil</span></div>
-<div class="stat"><b id="nMyDone">0</b><span>Sepatu selesai hari ini oleh saya</span></div>
-<div class="stat"><b id="nMyTotal">0</b><span>Total sepatu yang saya tangani</span></div>
-<div class="stat"><b id="nTransactions">0</b><span>Total transaksi</span></div>
-</div>
-
-<section class="panel">
- <div class="transaction-section-head"><h2>Pesanan Masuk · per Transaksi</h2><span class="muted">Pilih kartu untuk melihat detail</span></div>
- <input id="orderSearch" class="order-search" type="search" placeholder="Cari nama, WhatsApp, ID transaksi, atau model sepatu...">
- <div class="filters"><button class="filter active" data-filter="ALL">Semua</button><button class="filter" data-filter="PENDING">Menunggu ACC</button><button class="filter" data-filter="APPROVED">Terkonfirmasi</button><button class="filter" data-filter="IN_PROGRESS">Dalam Proses</button><button class="filter" data-filter="READY">Siap Diambil</button><button class="filter" data-filter="COMPLETED">Selesai</button></div>
- <div id="orderList" class="scroll-list"><div class="empty">Memuat transaksi...</div></div>
- <div class="actions"><button class="btn light" onclick="loadCashier(this)">↻ Refresh Pesanan</button></div>
-</section>
-<section class="walkin-panel" id="walkinPanel">
- <div class="walkin-collapsed">
-  <div class="walkin-intro"><div class="walkin-icon">＋</div><div><h2>Sepatu Masuk Manual · Walk-in</h2><p>Catat pelanggan tanpa akun, tambahkan foto setiap sepatu, lalu kirim detail transaksi melalui WhatsApp.</p></div></div>
-  <button class="btn walkin-open" id="walkinToggle" type="button" aria-expanded="false" onclick="toggleWalkIn(true)">＋ Tambah Walk-in</button>
+<header><div class="container nav">
+ <a href="index.html" style="display:flex;align-items:center"><img id="mainLogo" class="logo-img" src="assets/logo-putih-no-background.webp" alt="Remove Laboratory"><span class="brand-copy">SHOES AND CARE</span></a>
+ <div class="nav-right"><span class="online"><i></i>Online · <span id="staffLabel">Bootblack</span></span><div class="avatar-wrap"><button id="profileButton" class="avatar" type="button" onclick="toggleProfileMenu()">B</button><div id="profileMenu" class="dropdown"><small>LOGIN SEBAGAI</small><div style="padding:4px 11px 10px;font-weight:900" id="profileName">Bootblack</div><button type="button" onclick="goHome()">⌂ &nbsp; Ke Beranda</button><div class="divider"></div><button type="button" onclick="showMyStats('today')">◷ &nbsp; Sepatu dicuci hari ini: <b id="profileToday">0</b></button><button type="button" onclick="showMyStats('total')">◉ &nbsp; Total sepatu yang saya tangani: <b id="profileTotal">0</b></button><div class="divider"></div><button type="button" onclick="logout(this)">Keluar / Logout</button></div></div></div>
+</div></header>
+<main>
+ <div class="page-head"><div><div class="eyebrow">REMOVE LABORATORY · SHOES AND CARE</div><h1>Bootblack Dashboard</h1><div class="muted">Fokus pada sepatu yang sedang kamu kerjakan.</div></div><div class="staff-name" id="staffName">Bootblack</div></div>
+ <section class="panel walkin-panel" id="walkinPanel"><div class="walkin-collapsed"><div class="walkin-intro"><div class="walkin-icon">＋</div><div><h2>Sepatu Masuk Manual · Walk-in</h2><p>Catat pelanggan tanpa akun dan foto setiap sepatu untuk identifikasi.</p></div></div><button class="btn" id="walkinToggle" type="button" aria-expanded="false" onclick="toggleWalkIn(true)">＋ Tambah Walk-in</button></div></section>
+ <div class="stats">
+  <button class="stat dark" type="button" onclick="openOverviewModal('QUEUE')"><div class="stat-icon">▣</div><b class="num" id="nPending">0</b><span>Menunggu ACC & Terkonfirmasi</span></button>
+  <button class="stat" type="button" onclick="openOverviewModal('IN_PROGRESS')"><div class="stat-icon">◌</div><b class="num" id="nProgress">0</b><span>Sepatu sedang dicuci oleh saya</span></button>
+  <button class="stat" type="button" onclick="openOverviewModal('READY')"><div class="stat-icon">✓</div><b class="num" id="nReady">0</b><span>Sepatu siap diambil</span></button>
+  <button class="stat" type="button" onclick="openOverviewModal('STARTED_TODAY')"><div class="stat-icon">◷</div><b class="num" id="nMyDone">0</b><span>Sepatu dicuci hari ini oleh saya</span></button>
  </div>
-</section>
-<div id="walkinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="walkinModalTitle" onclick="if(event.target===this)toggleWalkIn(false)">
- <div class="modal-dialog modal-wide">
-  <div class="modal-head"><h2 id="walkinModalTitle">Sepatu Masuk Manual · Walk-in</h2><button class="modal-close" type="button" aria-label="Tutup" onclick="toggleWalkIn(false)">×</button></div>
-  <div class="walkin-modal-content">
- <div id="walkinForm" class="walkin-form">
-  <div class="walkin-grid">
-   <div><label>Nama pelanggan</label><input id="walkinName" placeholder="Nama pelanggan"></div>
-   <div><label>Nomor WhatsApp</label><input id="walkinPhone" placeholder="08xxxxxxxxxx" inputmode="tel"></div>
-   <div class="full"><label>Kota / area</label><input id="walkinCity" value="Mataram"></div>
-  </div>
-  <div id="walkinItems">
-   <div class="walkin-row">
-    <div class="walkin-grid">
-     <div><label>Model / nama sepatu</label><input class="wi-model" placeholder="Contoh: Nike Air Max"></div>
-     <div><label>Jenis</label><select class="wi-type"><option>Sneakers</option><option>Running</option><option>Casual</option><option>Boots</option><option>Formal</option><option>Lainnya</option></select></div>
-     <div><label>Material</label><input class="wi-material" placeholder="Knit / Mesh / Canvas"></div>
-     <div><label>Warna</label><input class="wi-color" placeholder="Hitam / putih"></div>
-     <div><label>Layanan</label><select class="wi-service"><option>Deep Clean</option><option>Fast Clean</option><option>Deep Clean Express</option><option>Reglue</option><option>Recolor</option></select></div>
-     <div><label>Harga (Rp)</label><input class="wi-price" type="number" min="0" value="45000"></div>
-     <div class="full"><label>Add-on / catatan sepatu</label><input class="wi-notes" placeholder="Whitening, deodorize, kondisi sepatu..."></div>
-     <div class="full photo-field"><label>Foto sepatu (agar mudah dikenali saat pengambilan)</label><input class="wi-photo" type="file" accept="image/*" onchange="previewWalkInPhoto(this)"><img class="photo-preview hidden" alt="Preview foto sepatu"></div>
-    </div>
-   </div>
-  </div>
-  <div class="actions"><button class="btn light" type="button" onclick="addWalkInRow()">＋ Tambah Sepatu</button><button class="btn" type="button" onclick="submitWalkIn(this)">Simpan Transaksi Walk-in</button><button class="btn light walkin-cancel" type="button" onclick="toggleWalkIn(false)">Tutup</button></div>
-  <div id="walkinNotice" class="notice hidden"></div>
-  <p class="walkin-footnote">Transaksi Walk-in tidak menambah stamp member.</p>
- </div>
-  </div>
- </div>
-</div>
-<div id="transactionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle" onclick="if(event.target===this)closeTransactionModal()">
- <div class="modal-dialog">
-  <div class="modal-head"><h2 id="transactionModalTitle">Detail Transaksi</h2><button class="modal-close" type="button" aria-label="Tutup" onclick="closeTransactionModal()">×</button></div>
-  <div id="detail"><div class="empty">Pilih transaksi untuk melihat detail.</div></div>
- </div>
-</div>
-<div class="panel" style="margin-top:16px"><h2>Catatan Operasional</h2><div class="muted">Satu kartu mewakili satu transaksi. Total merupakan penjumlahan harga setiap sepatu. Identitas kasir dicatat pada setiap item saat kasir mengonfirmasi atau mulai menangani pesanan.</div><div id="pageNotice" class="notice hidden"></div></div>
-</main></div>
+ <section class="panel"><div class="panel-head"><div><h2>Daftar Sepatu</h2><div class="muted">Pilih sepatu untuk melihat detail dan mulai mencuci.</div></div><button class="btn light" type="button" onclick="loadCashier(this)">↻ Refresh</button></div><div class="search-row"><input id="orderSearch" class="order-search" type="search" placeholder="Cari nama pelanggan, model sepatu, atau nomor WhatsApp..."></div><div class="filters"><button class="filter active" data-filter="ALL">Semua</button><button class="filter" data-filter="APPROVED">Belum Dicuci</button><button class="filter" data-filter="IN_PROGRESS">Sedang Dicuci</button><button class="filter" data-filter="READY">Siap Diambil</button></div><div id="orderList" class="scroll-list"><div class="empty">Memuat sepatu...</div></div></section>
+ <div id="pageNotice" class="notice hidden"></div>
+</main>
+<div id="walkinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="walkinModalTitle" onclick="if(event.target===this)toggleWalkIn(false)"><div class="modal-dialog"><div class="modal-head"><h2 id="walkinModalTitle">Sepatu Masuk Manual · Walk-in</h2><button class="modal-close" type="button" onclick="toggleWalkIn(false)">×</button></div><div id="walkinForm" class="walkin-form"><div class="walkin-grid"><div><label>Nama pelanggan</label><input id="walkinName" placeholder="Nama pelanggan"></div><div><label>Nomor WhatsApp</label><div style="display:flex;gap:6px"><span style="padding:11px 12px;border:1px solid #ddd;border-radius:10px;background:#f5f5f5;font-weight:800">+62</span><input id="walkinPhone" placeholder="812xxxxxxxx" inputmode="numeric"></div></div><div class="full"><label>Kota / area</label><input id="walkinCity" value="Mataram"></div></div><div id="walkinItems"><div class="walkin-row"><div class="walkin-grid"><div><label>Model / nama sepatu</label><input class="wi-model" placeholder="Contoh: Nike Air Max"></div><div><label>Jenis</label><select class="wi-type"><option>Sneakers</option><option>Running</option><option>Casual</option><option>Boots</option><option>Formal</option><option>Lainnya</option></select></div><div><label>Material</label><select class="wi-material"><option value="">Pilih material</option><option>Kulit</option><option>Suede</option><option>Canvas</option><option>Knit</option><option>Mesh</option><option>Sintetis</option><option>Rubber</option><option>Lainnya</option></select></div><div><label>Warna</label><div class="color-options"><button type="button" class="color-dot" data-color="Hitam" title="Hitam" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Putih" title="Putih" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Abu-abu" title="Abu-abu" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Merah" title="Merah" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Biru" title="Biru" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Cokelat" title="Cokelat" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Lainnya" title="Lainnya" onclick="chooseColor(this)"></button></div><input class="wi-color" placeholder="Pilih warna di atas / tulis warna lain" style="margin-top:8px"></div><div><label>Layanan</label><select class="wi-service" onchange="updateWalkInPrice(this)"><option value="Deep Clean">Deep Clean</option><option value="Fast Clean">Fast Clean</option><option value="Deep Clean Express">Deep Clean Express</option><option value="Reglue">Reglue</option><option value="Recolor">Recolor</option></select></div><div><label>Harga (Rp)</label><div style="display:flex;gap:7px;align-items:center"><button class="btn light" type="button" onclick="adjustWalkInPrice(this,-5000)">−</button><input class="wi-price" type="number" min="0" value="45000"><button class="btn light" type="button" onclick="adjustWalkInPrice(this,5000)">+</button></div></div><div class="full"><label>Add-on / catatan sepatu</label><input class="wi-notes" placeholder="Whitening, deodorize, kondisi sepatu..."></div><div class="full photo-field"><label>Foto sepatu</label><input class="wi-photo" type="file" accept="image/*" onchange="previewWalkInPhoto(this)"><img class="photo-preview hidden" alt="Preview foto sepatu"></div><div class="full"><button class="btn light" type="button" onclick="this.closest('.walkin-row').remove()">Hapus sepatu ini</button></div></div></div></div><div class="actions"><button class="btn light" type="button" onclick="addWalkInRow()">＋ Tambah Sepatu</button><button class="btn" type="button" onclick="submitWalkIn(this)">Simpan & Kirim WhatsApp</button></div><div id="walkinNotice" class="notice hidden"></div><p class="footnote">Transaksi Walk-in tidak menambah stamp member.</p></div></div></div>
+<div id="transactionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle" onclick="if(event.target===this)closeTransactionModal()"><div class="modal-dialog"><div class="modal-head"><h2 id="transactionModalTitle">Detail Sepatu</h2><button class="modal-close" type="button" onclick="closeTransactionModal()">×</button></div><div id="detail"><div class="empty">Pilih sepatu untuk melihat detail.</div></div></div></div>
+<div id="overviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="overviewTitle" onclick="if(event.target===this)closeOverviewModal()"><div class="modal-dialog"><div class="modal-head"><h2 id="overviewTitle">Ringkasan Sepatu</h2><button class="modal-close" type="button" onclick="closeOverviewModal()">×</button></div><div id="overviewContent"></div></div></div>
 <script src="assets/app.js"></script>
 <script>
 let orders=[],transactions=[],selectedGroup="",activeFilter="ALL",searchTerm="";
@@ -135,55 +53,84 @@ function groupTransactions(){
  transactions=Array.from(map.values()).map(t=>{t.total=t.items.reduce((s,o)=>s+Number(o.price||0),0);t.statuses=[...new Set(t.items.map(o=>o.status))];t.status=t.statuses.length===1?t.statuses[0]:"MIXED";return t});
 }
 function renderStats(s){
- $('nPending').textContent=transactions.filter(t=>t.items.some(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status))).length;
+ const queue=transactions.filter(t=>t.items.some(o=>['PENDING','WAITING_CUSTOMER','APPROVED'].includes(o.status))).length;
+ $('nPending').textContent=queue;
  $('nProgress').textContent=s.myInProgressShoes||0;
  $('nReady').textContent=orders.filter(o=>o.status==='READY').length;
- $('nMyDone').textContent=s.myCompletedToday||0;
- $('nMyTotal').textContent=s.myTotalHandled||0;
- $('nTransactions').textContent=transactions.length;
+ $('nMyDone').textContent=s.myStartedToday||0;
+ $('profileToday').textContent=s.myStartedToday||0;
+ $('profileTotal').textContent=s.myTotalHandled||0;
 }
 function renderList(){
- const list=$('orderList');
- const q=searchTerm.toLowerCase();
+ const list=$('orderList'),q=searchTerm.toLowerCase();
  const shown=transactions.filter(t=>{
-  const matchesFilter=activeFilter==='ALL'||t.items.some(o=>activeFilter==='PENDING'?['PENDING','WAITING_CUSTOMER'].includes(o.status):o.status===activeFilter);
+  const matchesFilter=activeFilter==='ALL'||t.items.some(o=>activeFilter==='APPROVED'?o.status==='APPROVED':o.status===activeFilter);
   const hay=[t.id,t.customer_name,t.phone,...t.items.map(o=>o.shoe_model),...t.items.map(o=>o.order_id)].join(' ').toLowerCase();
   return matchesFilter&&(!q||hay.includes(q));
  });
- if(!shown.length){list.innerHTML='<div class="empty">Tidak ada transaksi yang cocok dengan pencarian atau kategori ini.</div>';return}
- list.innerHTML=shown.map(t=>{const first=t.items[0]||{};const single=t.items.length===1;const photo=first.shoe_photo_url?'<img src="'+safe(first.shoe_photo_url)+'" alt="Foto sepatu">':'👟';const shoeSummary=single?safe(first.shoe_model||'Sepatu'):(t.items.length+' sepatu · '+t.items.slice(0,2).map(x=>safe(x.shoe_model)).join(', ')+(t.items.length>2?' + lainnya':''));const shoeMeta=single?[first.shoe_warna,first.shoe_jenis].filter(Boolean).map(safe).join(' · '):'Satu transaksi untuk seluruh sepatu';return '<button type="button" class="transaction '+(selectedGroup===t.id?'selected':'')+'" onclick="selectTransaction(\''+safe(t.id)+'\')"><div class="transaction-head"><strong>'+safe(t.customer_name||'Pelanggan')+'</strong><span class="pill">'+safe(t.status==='MIXED'?'Beberapa status':statusLabel(t.status))+'</span></div><div class="transaction-card-main"><div class="transaction-photo">'+photo+'</div><div class="transaction-card-info"><b>'+shoeSummary+'</b><div class="muted">'+shoeMeta+'</div><div class="muted">'+safe(t.phone||'-')+'</div></div></div><div class="transaction-meta"><span class="muted">'+t.items.length+' sepatu · '+safe(t.created_at)+'</span><span class="transaction-total">'+money(t.total)+'</span></div></button>'}).join('');
+ if(!shown.length){list.innerHTML='<div class="empty">Tidak ada sepatu yang cocok dengan pencarian atau kategori ini.</div>';return}
+ list.innerHTML=shown.map(t=>{const visible=t.items.filter(o=>activeFilter==='ALL'||(activeFilter==='APPROVED'?o.status==='APPROVED':o.status===activeFilter));const first=visible[0]||t.items[0]||{};const single=visible.length===1;const photo=first.shoe_photo_url?'<img src="'+safe(first.shoe_photo_url)+'" alt="Foto sepatu">':'👟';const shoeSummary=single?safe(first.shoe_model||'Sepatu'):(visible.length+' sepatu · '+visible.slice(0,2).map(x=>safe(x.shoe_model)).join(', ')+(visible.length>2?' + lainnya':''));const shoeMeta=single?[first.shoe_warna,first.shoe_jenis].filter(Boolean).map(safe).join(' · '):'Tekan untuk melihat sepatu dalam transaksi';return '<button type="button" class="transaction" onclick="selectTransaction(\''+safe(t.id)+'\')"><div class="transaction-head"><strong>'+safe(t.customer_name||'Pelanggan')+'</strong><span class="pill">'+safe(visible.length+' dari '+t.items.length+' sepatu')+'</span></div><div class="transaction-card-main"><div class="transaction-photo">'+photo+'</div><div class="transaction-card-info"><b>'+shoeSummary+'</b><div class="muted">'+shoeMeta+'</div><div class="muted">'+safe(t.phone||'-')+'</div></div></div><div class="transaction-meta"><span class="muted">'+safe(t.created_at||'')+'</span><span class="transaction-total">'+money(visible.reduce((sum,o)=>sum+Number(o.price||0),0))+'</span></div></button>'}).join('');
 }
-function selectTransaction(id){selectedGroup=id;renderList();renderDetail()}
+function selectTransaction(id){selectedGroup=id;renderDetail()}
 function closeTransactionModal(){$('transactionModal').classList.add('hidden');document.body.style.overflow=''}
 function renderItem(o){
- let html='<div class="item-detail"><div class="detail-top"><div class="thumb">'+(o.shoe_photo_url?'<img src="'+safe(o.shoe_photo_url)+'" alt="Foto '+safe(o.shoe_model)+'">':'👟')+'</div><div><h3>'+safe(o.shoe_model)+'</h3><b>'+safe(o.order_id)+'</b><p class="muted">'+safe(o.shoe_jenis)+' · '+safe(o.shoe_material)+' · '+safe(o.shoe_warna)+'</p><span class="pill">'+safe(statusLabel(o.status))+'</span></div></div><div class="fields"><div><label>Catatan pelanggan</label><div>'+safe(o.customer_notes||'-')+'</div></div>';
- if(['PENDING','WAITING_CUSTOMER'].includes(o.status)){
-  html+='<label>Layanan</label><select id="service_'+safe(o.order_id)+'"><option value="Deep Clean" data-price="45000">Deep Clean — Rp45.000</option><option value="Fast Clean" data-price="45000">Fast Clean — Rp45.000</option><option value="Deep Clean Express" data-price="60000">Deep Clean Express — Rp60.000</option><option value="Reglue" data-price="20000">Reglue — mulai Rp20.000</option><option value="Recolor" data-price="65000">Recolor — mulai Rp65.000</option></select><label>Harga final (Rp)</label><input id="price_'+safe(o.order_id)+'" type="number" min="0" value="'+Number(o.price||45000)+'"><label>Add-on</label><input id="addons_'+safe(o.order_id)+'" placeholder="Deodorize, Whitening, Waterproof..." value="'+safe(o.addons||'')+'"><label>Catatan kasir</label><textarea id="notes_'+safe(o.order_id)+'" rows="2"></textarea>';
- }else{
-  html+='<p class="notice">'+safe(o.service||'-')+' · '+money(o.price)+'<br>Kasir: '+safe(o.cashier_name||'-')+(o.payment_status==='PAID'?'<br>Pembayaran: LUNAS · '+safe(o.payment_method):'')+'</p>';
+ const current=getCurrentUser()||{},mine=String(o.washing_by||'')===String(current.user_id||'');
+ let action='';
+ if(o.status==='APPROVED'){
+  action=o.washing_by?'<div class="notice">Sedang ditugaskan kepada '+safe(o.washing_name||'Bootblack lain')+'.</div>':'<button class="btn" type="button" onclick="startShoe(this,\''+safe(o.order_id)+'\')">Mulai Mencuci Sepatu Ini</button>';
+ }else if(o.status==='IN_PROGRESS'){
+  action=mine?'<button class="btn" type="button" onclick="markShoeReady(this,\''+safe(o.order_id)+'\')">Tandai Siap Diambil</button>':'<div class="notice">Sedang dicuci oleh '+safe(o.washing_name||'Bootblack lain')+'.</div>';
+ }else if(o.status==='PENDING'||o.status==='WAITING_CUSTOMER'){
+  action='<div class="notice">Menunggu konfirmasi Manager sebelum masuk proses pencucian.</div>';
+ }else if(o.status==='READY'){
+  action='<div class="notice">Sepatu sudah siap diambil.</div>';
  }
- html+='</div></div>';return html;
+ return '<div class="item-detail"><div class="detail-top"><div class="thumb">'+(o.shoe_photo_url?'<img src="'+safe(o.shoe_photo_url)+'" alt="Foto '+safe(o.shoe_model)+'">':'👟')+'</div><div style="min-width:0"><h3>'+safe(o.shoe_model||'Sepatu')+'</h3><div class="muted">'+safe(o.shoe_jenis)+' · '+safe(o.shoe_material)+' · '+safe(o.shoe_warna)+'</div><span class="pill">'+safe(statusLabel(o.status))+'</span></div></div><div class="fields"><div><label>Catatan pelanggan</label><div class="muted">'+safe(o.customer_notes||'-')+'</div></div><div class="muted">Layanan: '+safe(o.service||'Menunggu konfirmasi')+' · '+money(o.price)+'</div>'+(o.washing_name?'<div class="muted">Bootblack: '+safe(o.washing_name)+(o.started_at?' · Mulai: '+safe(o.started_at):'')+'</div>':'')+action+'</div></div>';
 }
 function renderDetail(){
  const t=transactions.find(x=>x.id===selectedGroup),box=$('detail');
  if(!t){box.innerHTML='<div class="empty">Pilih transaksi untuk melihat detail.</div>';return}
- const pending=t.items.filter(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status));
- let action='';
- if(pending.length){
-  action='<div class="group-confirm"><div class="muted">Atur layanan dan harga setiap sepatu di atas. Cukup satu kali konfirmasi untuk seluruh sepatu yang menunggu.</div><button class="btn" style="width:100%;margin-top:10px" onclick="confirmTransaction(this,\''+safe(t.id)+'\')">✓ Konfirmasi Seluruh Transaksi ('+pending.length+' sepatu)</button></div>';
- }else if(t.status==='APPROVED'){
-  action='<div class="group-confirm"><button class="btn" style="width:100%" onclick="updateTransactionStatus(this,\''+safe(t.id)+'\',\'IN_PROGRESS\')">Mulai Cuci · Seluruh Transaksi</button></div>';
- }else if(t.status==='IN_PROGRESS'){
-  action='<div class="group-confirm"><button class="btn" style="width:100%" onclick="updateTransactionStatus(this,\''+safe(t.id)+'\',\'READY\')">Siap Diambil + WhatsApp · Satu Transaksi</button></div>';
- }else if(t.status==='READY'){
-  action='<div class="group-confirm"><label>Metode pembayaran untuk seluruh transaksi</label><select id="groupPayment" style="width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;margin:8px 0"><option value="CASH">Tunai</option><option value="QRIS">QRIS</option></select><button class="btn" style="width:100%" onclick="completeTransaction(this,\''+safe(t.id)+'\')">Selesaikan & Catat Lunas · Seluruh Transaksi</button></div>';
- }else if(t.status==='MIXED'){
-  action='<div class="notice">Status sepatu dalam transaksi ini berbeda. Periksa data item sebelum melanjutkan agar tidak ada sepatu yang terlewat.</div>';
- }
- box.innerHTML='<div><b>'+safe(t.customer_name||'Pelanggan')+'</b><p class="muted">'+safe(t.phone)+' · '+t.items.length+' sepatu dalam satu transaksi</p><p class="muted">ID Transaksi: '+safe(t.id)+' · '+safe(t.created_at)+'</p><div class="transaction-total">Total transaksi '+money(t.total)+'</div></div>'+t.items.map(renderItem).join('')+action;
+ const eligible=t.items.filter(o=>o.status==='APPROVED'&&!o.washing_by);
+ const action=eligible.length?'<div class="group-confirm"><div class="muted">'+eligible.length+' sepatu siap mulai dicuci dan belum ditugaskan kepada Bootblack lain.</div><button class="btn" style="width:100%;margin-top:10px" onclick="startAllEligible(this,\''+safe(t.id)+'\')">Cuci Semua Sepatu yang Tersedia ('+eligible.length+')</button></div>':'';
+ box.innerHTML='<div><b>'+safe(t.customer_name||'Pelanggan')+'</b><p class="muted">'+safe(t.phone)+' · '+t.items.length+' sepatu dalam satu transaksi</p><p class="muted">ID Transaksi: '+safe(t.id)+' · '+safe(t.created_at||'')+'</p></div>'+t.items.map(renderItem).join('')+action;
  $('transactionModal').classList.remove('hidden');document.body.style.overflow='hidden';
- t.items.forEach(o=>{const sel=$('service_'+o.order_id);if(sel)sel.addEventListener('change',()=>{$('price_'+o.order_id).value=sel.options[sel.selectedIndex].dataset.price||0})});
 }
+async function startShoe(btn,orderId){
+ return withLoading(btn,async()=>{const r=await callApi('updateOrderStatus',{order_id:orderId,status:'IN_PROGRESS'});notice(r.message||'');if(r.success)await loadCashier();});
+}
+async function markShoeReady(btn,orderId){
+ return withLoading(btn,async()=>{const r=await callApi('updateOrderStatus',{order_id:orderId,status:'READY'});notice(r.message||'');if(r.success)await loadCashier();});
+}
+async function startAllEligible(btn,groupId){
+ return withLoading(btn,async()=>{
+  const t=transactions.find(x=>x.id===groupId);if(!t)return;
+  const eligible=t.items.filter(o=>o.status==='APPROVED'&&!o.washing_by);
+  if(!eligible.length){notice('Tidak ada sepatu yang tersedia untuk mulai dicuci.');return;}
+  let success=0,failed=[];
+  for(const item of eligible){const r=await callApi('updateOrderStatus',{order_id:item.order_id,status:'IN_PROGRESS'});if(r&&r.success)success++;else failed.push(item.shoe_model+': '+(r.message||'gagal'));}
+  notice(success+' sepatu berhasil mulai dicuci.'+(failed.length?' '+failed.join(' | '):''));
+  await loadCashier();
+ });
+}
+function openOverviewModal(kind){
+ const content=$('overviewContent');let html='';
+ const addSection=(title,items)=>{html+='<div class="overview-section"><h3>'+title+' · '+items.length+'</h3>';if(!items.length){html+='<div class="empty">Belum ada sepatu.</div>';}items.forEach(o=>{const group=o.order_group_id||o.order_id;html+='<button class="overview-row" style="width:100%;text-align:left;background:#fff" onclick="closeOverviewModal();selectTransaction(\''+safe(group)+'\')"><img src="'+(o.shoe_photo_url?safe(o.shoe_photo_url):'')+'" onerror="this.style.display=\'none\'" alt=""><span class="grow"><b>'+safe(o.shoe_model||'Sepatu')+'</b><small>'+safe(o.customer_name||'Pelanggan')+' · '+safe(o.washing_name||'Belum ditugaskan')+'</small></span><span class="pill">'+safe(statusLabel(o.status))+'</span></button>';});html+='</div>';};
+ if(kind==='QUEUE'){
+  $('overviewTitle').textContent='Menunggu ACC & Terkonfirmasi';
+  addSection('Menunggu konfirmasi Manager',orders.filter(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status)));
+  addSection('Terkonfirmasi · siap dikerjakan',orders.filter(o=>o.status==='APPROVED'));
+ }else if(kind==='IN_PROGRESS'){$('overviewTitle').textContent='Sepatu Sedang Dicuci oleh Saya';addSection('Dalam proses',orders.filter(o=>o.status==='IN_PROGRESS'&&String(o.washing_by||'')===String((getCurrentUser()||{}).user_id||'')));}
+ else if(kind==='READY'){$('overviewTitle').textContent='Sepatu Siap Diambil';addSection('Siap diambil',orders.filter(o=>o.status==='READY'));}
+ else if(kind==='STARTED_TODAY'){$('overviewTitle').textContent='Sepatu Dicuci Hari Ini oleh Saya';addSection('Mulai dikerjakan hari ini',orders.filter(o=>o.started_today===true&&String(o.washing_by||'')===String((getCurrentUser()||{}).user_id||'')));}
+ else if(kind==='MY_TOTAL'){$('overviewTitle').textContent='Total Sepatu yang Saya Tangani';addSection('Sepatu yang pernah saya mulai',orders.filter(o=>String(o.washing_by||'')===String((getCurrentUser()||{}).user_id||'')));}
+ content.innerHTML=html;$('overviewModal').classList.remove('hidden');document.body.style.overflow='hidden';
+}
+function closeOverviewModal(){$('overviewModal').classList.add('hidden');document.body.style.overflow=''}
+function toggleProfileMenu(){$('profileMenu').classList.toggle('open')}
+function showMyStats(which){$('profileMenu').classList.remove('open');openOverviewModal(which==='today'?'STARTED_TODAY':'MY_TOTAL')}
+function chooseColor(btn){const row=btn.closest('.walkin-row');row.querySelectorAll('.color-dot').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');row.querySelector('.wi-color').value=btn.dataset.color}
+function updateWalkInPrice(select){const row=select.closest('.walkin-row');const prices={'Deep Clean':45000,'Fast Clean':45000,'Deep Clean Express':60000,'Reglue':20000,'Recolor':65000};row.querySelector('.wi-price').value=prices[select.value]||45000}
+function adjustWalkInPrice(btn,delta){const input=btn.parentElement.querySelector('.wi-price');input.value=Math.max(0,Number(input.value||0)+delta)}
 async function confirmTransaction(btn,groupId){
  return withLoading(btn,async()=>{
   const t=transactions.find(x=>x.id===groupId);if(!t)return;
@@ -238,7 +185,7 @@ function previewWalkInPhoto(input){
 }
 function addWalkInRow(){
  const wrap=$('walkinItems'),row=document.createElement('div');row.className='walkin-row';
- row.innerHTML='<div class="walkin-grid"><div><label>Model / nama sepatu</label><input class="wi-model" placeholder="Contoh: Nike Air Max"></div><div><label>Jenis</label><select class="wi-type"><option>Sneakers</option><option>Running</option><option>Casual</option><option>Boots</option><option>Formal</option><option>Lainnya</option></select></div><div><label>Material</label><input class="wi-material" placeholder="Knit / Mesh / Canvas"></div><div><label>Warna</label><input class="wi-color" placeholder="Hitam / putih"></div><div><label>Layanan</label><select class="wi-service"><option>Deep Clean</option><option>Fast Clean</option><option>Deep Clean Express</option><option>Reglue</option><option>Recolor</option></select></div><div><label>Harga (Rp)</label><input class="wi-price" type="number" min="0" value="45000"></div><div class="full"><label>Add-on / catatan sepatu</label><input class="wi-notes" placeholder="Whitening, deodorize, kondisi sepatu..."></div><div class="full photo-field"><label>Foto sepatu (agar mudah dikenali saat pengambilan)</label><input class="wi-photo" type="file" accept="image/*" onchange="previewWalkInPhoto(this)"><img class="photo-preview hidden" alt="Preview foto sepatu"></div><div class="full"><button class="btn danger" type="button" onclick="this.closest(\'.walkin-row\').remove()">Hapus baris sepatu</button></div></div>';
+ row.innerHTML='<div class="walkin-grid"><div><label>Model / nama sepatu</label><input class="wi-model" placeholder="Contoh: Nike Air Max"></div><div><label>Jenis</label><select class="wi-type"><option>Sneakers</option><option>Running</option><option>Casual</option><option>Boots</option><option>Formal</option><option>Lainnya</option></select></div><div><label>Material</label><select class="wi-material"><option value="">Pilih material</option><option>Kulit</option><option>Suede</option><option>Canvas</option><option>Knit</option><option>Mesh</option><option>Sintetis</option><option>Rubber</option><option>Lainnya</option></select></div><div><label>Warna</label><div class="color-options"><button type="button" class="color-dot" data-color="Hitam" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Putih" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Abu-abu" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Merah" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Biru" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Cokelat" onclick="chooseColor(this)"></button><button type="button" class="color-dot" data-color="Lainnya" onclick="chooseColor(this)"></button></div><input class="wi-color" placeholder="Pilih warna / tulis manual" style="margin-top:8px"></div><div><label>Layanan</label><select class="wi-service" onchange="updateWalkInPrice(this)"><option>Deep Clean</option><option>Fast Clean</option><option>Deep Clean Express</option><option>Reglue</option><option>Recolor</option></select></div><div><label>Harga (Rp)</label><div style="display:flex;gap:7px"><button class="btn light" type="button" onclick="adjustWalkInPrice(this,-5000)">−</button><input class="wi-price" type="number" min="0" value="45000"><button class="btn light" type="button" onclick="adjustWalkInPrice(this,5000)">+</button></div></div><div class="full"><label>Add-on / catatan sepatu</label><input class="wi-notes" placeholder="Whitening, deodorize, kondisi sepatu..."></div><div class="full photo-field"><label>Foto sepatu</label><input class="wi-photo" type="file" accept="image/*" onchange="previewWalkInPhoto(this)"><img class="photo-preview hidden" alt="Preview foto sepatu"></div><div class="full"><button class="btn light" type="button" onclick="this.closest(\'.walkin-row\').remove()">Hapus sepatu ini</button></div></div>';
  wrap.appendChild(row);
 }
 async function submitWalkIn(btn){
@@ -278,10 +225,10 @@ async function loadCashier(btn){
 }
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeFilter=b.dataset.filter;renderList()}));
 $('orderSearch').addEventListener('input',e=>{searchTerm=e.target.value||'';renderList()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('transactionModal').classList.contains('hidden'))closeTransactionModal();if(!$('walkinModal').classList.contains('hidden'))toggleWalkIn(false)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('transactionModal').classList.contains('hidden'))closeTransactionModal();if(!$('overviewModal').classList.contains('hidden'))closeOverviewModal();if(!$('walkinModal').classList.contains('hidden'))toggleWalkIn(false);$('profileMenu').classList.remove('open')}});
 (function init(){
  const u=getCurrentUser();if(!u||!u.user_id){location.href='login.html';return}
  if(!['bootblack','manager'].includes(String(u.role||'customer').toLowerCase())){location.href='dashboard.html';return}
- $('staffName').textContent=u.name||u.email;$('staffRole').textContent=u.role;$('staffLabel').textContent=u.name||u.role;loadCashier();
+ $('staffName').textContent=u.name||u.email;$('staffLabel').textContent=u.name||u.role;$('profileName').textContent=(u.name||u.email)+' · '+u.role;$('profileButton').textContent=String(u.name||u.email||'B').trim().charAt(0).toUpperCase();loadCashier();
 })();
 </script></body></html>

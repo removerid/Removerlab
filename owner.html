@@ -672,7 +672,7 @@
         <div class="avatar" id="avatar">O</div>
         <div>
           <div class="user-name" id="ownerName">Owner</div>
-          <div class="user-role">OWNER / ADMIN</div>
+          <div class="user-role">OWNER</div>
         </div>
       </div>
 
@@ -910,7 +910,7 @@
 <script>
   "use strict";
 
-  const OWNER_EMAIL = "info.removerid@gmail.com";
+  const OWNER_EMAIL = "djulfirafif@gmail.com";
 
   function formatNumber(value) {
     return Number(value || 0).toLocaleString("id-ID");
@@ -1001,12 +1001,12 @@
   function renderAccounts(summary) {
     const rows = [
       ["Customer", summary.totalCustomers],
-      ["Kasir", summary.totalCashiers],
+      ["Bootblack", summary.totalBootblacks],
       ["Manager", summary.totalManagers],
-      ["Owner / Admin", Math.max(0,
+      ["Owner", Math.max(0,
         Number(summary.totalUsers || 0) -
         Number(summary.totalCustomers || 0) -
-        Number(summary.totalCashiers || 0) -
+        Number(summary.totalBootblacks || 0) -
         Number(summary.totalManagers || 0)
       )]
     ];
@@ -1100,7 +1100,7 @@
     // Pemeriksaan awal di browser. Validasi utama tetap dilakukan server.
     if (
       String(current.email || "").toLowerCase() !== OWNER_EMAIL ||
-      String(current.role || "").toLowerCase() !== "admin"
+      String(current.role || "").toLowerCase() !== "owner"
     ) {
       document.querySelector(".content").innerHTML = `
         <div class="error-box">
@@ -1148,7 +1148,7 @@
       setText(
         "totalStaff",
         formatNumber(
-          Number(summary.totalCashiers || 0) +
+          Number(summary.totalBootblacks || 0) +
           Number(summary.totalManagers || 0)
         )
       );

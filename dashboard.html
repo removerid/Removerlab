@@ -95,6 +95,25 @@
   .order-summary .order-status-label{font-weight:900;font-size:11px;white-space:normal;text-align:right;max-width:46%;background:#111;color:#fff;padding:7px 10px;border-radius:100px}
   .order-detail-item{padding:12px 0;border-bottom:1px solid #eee}
   .order-detail-item:last-child{border-bottom:0}
+  .police-line{position:relative;overflow:hidden;background:#000;color:#fff;border:1px solid #111;margin:0 0 18px;padding:11px 0;min-height:42px}
+  .police-line:before,.police-line:after{content:"";position:absolute;top:0;bottom:0;width:13px;z-index:2;background:repeating-linear-gradient(135deg,#fff 0 3px,#000 3px 7px)}
+  .police-line:before{left:0}.police-line:after{right:0}
+  .police-line-track{display:flex;width:max-content;white-space:nowrap;gap:52px;padding-left:100%;animation:customerPoliceMove 24s linear infinite;font-size:12px;font-weight:800;letter-spacing:.4px}
+  .police-line-track span{display:inline-block}
+  @keyframes customerPoliceMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+  .shoe-carousel{position:relative;min-height:250px}
+  .shoe-carousel-card{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:16px;align-items:center;border:1px solid #e7e7e7;border-radius:16px;padding:14px;opacity:1;transition:opacity .9s ease}
+  .shoe-carousel-card.is-fading{opacity:0}
+  .shoe-carousel-photo{width:150px;height:150px;border-radius:13px;overflow:hidden;background:#f1f1f1;display:flex;align-items:center;justify-content:center;font-size:42px}
+  .shoe-carousel-photo img{width:100%;height:100%;object-fit:cover}
+  .shoe-carousel-info b{font-size:16px}
+  .shoe-carousel-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+  .shoe-carousel-dots{display:flex;gap:6px;align-items:center}
+  .shoe-carousel-dot{width:7px;height:7px;border-radius:50%;background:#ccc;border:0;padding:0}
+  .shoe-carousel-dot.active{width:19px;border-radius:10px;background:#111}
+  .shoe-select-wrap{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font-size:12px;font-weight:800;cursor:pointer}
+  .shoe-select-wrap input{width:18px;height:18px;margin:0;flex:0 0 18px;accent-color:#111}
+  @media(max-width:700px){.shoe-carousel-card{grid-template-columns:100px minmax(0,1fr);gap:12px}.shoe-carousel-photo{width:100px;height:110px}.shoe-select-wrap{grid-column:1/-1;justify-content:flex-start;padding:9px 4px 2px;border-top:1px solid #eee}.shoe-carousel-controls{margin-top:10px}}
   @media(max-width:700px){
     .stat-grid{grid-template-columns:1fr}
     .logo-img{height:62px}
@@ -151,6 +170,12 @@
       <p class="customer-profile-username">
         <a id="dashUsername" href="#" target="_blank" rel="noopener noreferrer">@-</a>
       </p>
+    </div>
+
+    <div class="police-line" aria-label="Informasi progres sepatu">
+      <div class="police-line-track" id="customerPoliceTrack">
+        <span>Tidak ada sepatu terkonfirmasi, kirim sepatu kotor anda 😊</span>
+      </div>
     </div>
 
     <div id="editBox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle" onclick="if(event.target===this)toggleEdit(false)">
@@ -841,6 +866,121 @@
     }
   }
 
+  let customerShoeIndex = 0;
+  let customerShoeTimer = null;
+  let customerShoePaused = false;
+  let customerShoePressStarted = 0;
+  let customerShoeWasHeld = false;
+  let customerOrdersForTicker = [];
+
+  function renderCustomerPoliceLine(orders) {
+    const track = document.getElementById("customerPoliceTrack");
+    if (!track) return;
+    const active = (orders || []).filter(o => {
+      const st = String(o.status || "").toUpperCase();
+      return !["SELESAI", "DIAMBIL", "COMPLETED", "CANCELLED", "DITOLAK"].includes(st);
+    });
+    if (!active.length) {
+      track.innerHTML = '<span>Tidak ada sepatu terkonfirmasi, kirim sepatu kotor anda 😊</span><span>Tidak ada sepatu terkonfirmasi, kirim sepatu kotor anda 😊</span>';
+      return;
+    }
+    const messages = active.map(o => {
+      const model = o.model || o.shoe_name || "Sepatu kamu";
+      const status = String(o.status || "MENUNGGU KONFIRMASI").replace(/_/g, " ");
+      return model + " • " + status;
+    });
+    const line = messages.join("　✦　");
+    track.innerHTML = '<span>' + escapeHtml(line) + '</span><span>' + escapeHtml(line) + '</span>';
+  }
+
+  function stopCustomerShoeCarousel() {
+    if (customerShoeTimer) clearInterval(customerShoeTimer);
+    customerShoeTimer = null;
+  }
+
+  function startCustomerShoeCarousel() {
+    stopCustomerShoeCarousel();
+    if (customerShoePaused || dashboardShoes.length < 2) return;
+    customerShoeTimer = setInterval(() => changeCustomerShoe(1), 4000);
+  }
+
+  function changeCustomerShoe(direction) {
+    if (dashboardShoes.length < 2) return;
+    const card = document.getElementById("customerShoeCard");
+    if (!card) return;
+    card.classList.add("is-fading");
+    setTimeout(() => {
+      customerShoeIndex = (customerShoeIndex + direction + dashboardShoes.length) % dashboardShoes.length;
+      renderCustomerShoeCarousel(false);
+      const next = document.getElementById("customerShoeCard");
+      if (next) {
+        next.classList.add("is-fading");
+        requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove("is-fading")));
+      }
+    }, 900);
+  }
+
+  function renderCustomerShoeCarousel(resetTimer = true) {
+    const host = document.getElementById("listSepatu");
+    if (!host) return;
+    if (!dashboardShoes.length) {
+      stopCustomerShoeCarousel();
+      host.innerHTML = '<p style="font-size:13px;color:#777;padding:16px 2px">Belum ada sepatu. Klik + Tambah Sepatu untuk mulai.</p>';
+      return;
+    }
+    customerShoeIndex = Math.min(customerShoeIndex, dashboardShoes.length - 1);
+    const shoe = dashboardShoes[customerShoeIndex];
+    const imageUrl = shoe.photo_url ? safeImgUrl(shoe.photo_url) : "";
+    const image = imageUrl ? '<img src="' + escapeHtml(imageUrl) + '" alt="' + escapeHtml(shoe.model || "Sepatu") + '">' : "👟";
+    const checked = selectedShoeIds.has(String(shoe.shoe_id));
+    const dots = dashboardShoes.map((_, i) => '<button type="button" class="shoe-carousel-dot ' + (i === customerShoeIndex ? "active" : "") + '" aria-label="Sepatu ' + (i + 1) + '" onclick="goCustomerShoe(' + i + ')"></button>').join("");
+    host.innerHTML = '<div class="shoe-carousel">' +
+      '<div class="shoe-carousel-card" id="customerShoeCard">' +
+        '<div class="shoe-carousel-photo">' + image + '</div>' +
+        '<div class="shoe-carousel-info"><b>' + escapeHtml(shoe.model || "Sepatu") + '</b>' +
+          '<div style="font-size:12px;color:#777;margin-top:6px">Jenis: ' + escapeHtml(shoe.jenis || "-") + '<br>Bahan: ' + escapeHtml(shoe.material || "-") + '<br>Warna: ' + escapeHtml(shoe.warna || "-") + '</div>' +
+          '<div style="font-size:11px;color:#777;margin-top:8px">Treatment: ' + Number(shoe.treatment_count || 0) + 'x</div></div>' +
+        '<label class="shoe-select-wrap"><input type="checkbox" value="' + escapeHtml(shoe.shoe_id) + '" ' + (checked ? "checked" : "") + ' onchange="toggleShoeSelection(this.value,this.checked)"> Pilih untuk order</label>' +
+      '</div>' +
+      '<div class="shoe-carousel-controls"><button type="button" class="btn btn-outline" style="padding:8px 13px" onclick="changeCustomerShoe(-1)" ' + (dashboardShoes.length < 2 ? "disabled" : "") + '>‹</button><div class="shoe-carousel-dots">' + dots + '</div><button type="button" class="btn btn-outline" style="padding:8px 13px" onclick="changeCustomerShoe(1)" ' + (dashboardShoes.length < 2 ? "disabled" : "") + '>›</button></div></div>';
+    const card = document.getElementById("customerShoeCard");
+    if (card) {
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("label, input, button")) return;
+        if (customerShoeWasHeld) { customerShoeWasHeld = false; return; }
+        changeCustomerShoe(1);
+      });
+      card.addEventListener("pointerdown", () => {
+        customerShoePressStarted = Date.now();
+        customerShoePaused = true;
+        stopCustomerShoeCarousel();
+      });
+      card.addEventListener("pointerup", () => {
+        customerShoeWasHeld = Date.now() - customerShoePressStarted > 350;
+        customerShoePaused = false;
+        startCustomerShoeCarousel();
+      });
+      card.addEventListener("pointerleave", () => {
+        if (customerShoePaused) {
+          customerShoeWasHeld = Date.now() - customerShoePressStarted > 350;
+          customerShoePaused = false;
+          startCustomerShoeCarousel();
+        }
+      });
+    }
+    if (resetTimer) startCustomerShoeCarousel();
+  }
+
+  function goCustomerShoe(index) {
+    if (index < 0 || index >= dashboardShoes.length) return;
+    const card = document.getElementById("customerShoeCard");
+    if (card) card.classList.add("is-fading");
+    setTimeout(() => {
+      customerShoeIndex = index;
+      renderCustomerShoeCarousel();
+    }, 900);
+  }
+
   async function loadDashboard() {
     const shoeEl = document.getElementById("listSepatu");
     shoeEl.innerHTML = "Memuat...";
@@ -879,67 +1019,10 @@
 
       if (!dashboardShoes.length) {
         selectedShoeIds.clear();
-        updateShoeSelectionBar();
-        shoeEl.innerHTML = '<p style="font-size:13px;color:#777">Belum ada sepatu. Klik + Tambah Sepatu di atas.</p>';
-        return;
       }
-
-      let html = "";
-      for (let i = 0; i < dashboardShoes.length; i++) {
-        const s = dashboardShoes[i];
-        let last = "-";
-        const count = Number(s.treatment_count || 0);
-
-        for (let k = 0; k < dashboardTreatments.length; k++) {
-          if (String(dashboardTreatments[k].shoe_id) === String(s.shoe_id)) {
-            last = dashboardTreatments[k].date || dashboardTreatments[k].recorded_at || "-";
-            break;
-          }
-        }
-
-        const imgSrc = s.photo_url ? safeImgUrl(s.photo_url) : "";
-        const photoHtml = imgSrc
-          ? '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(s.model) + '">'
-          : "👟";
-
-        html +=
-          '<div class="shoe-card">' +
-            '<div class="shoe-photo" data-shoe-idx="' + i + '">' + photoHtml + "</div>" +
-            '<div class="shoe-info">' +
-              "<b>" + escapeHtml(s.model) + "</b><br>" +
-              "<span>ID: " + escapeHtml(s.shoe_id) + "</span>" +
-              '<div class="shoe-meta">';
-        if (s.jenis) html += '<span class="pill">' + escapeHtml(s.jenis) + "</span>";
-        if (s.material) html += '<span class="pill">' + escapeHtml(s.material) + "</span>";
-        if (s.warna) html += '<span class="pill">' + escapeHtml(s.warna) + "</span>";
-        html +=
-          '<span class="pill black">Treatment: ' + escapeHtml(count) + "x</span>" +
-          '<span class="pill">Terakhir: ' + escapeHtml(last) + "</span>" +
-          "</div>";
-        if (s.notes) {
-          html += '<p style="font-size:13px;color:#555;margin-top:8px">' + escapeHtml(s.notes) + "</p>";
-        }
-        html +=
-            "</div>" +
-            '<div style="min-width:110px;text-align:center">' +
-              '<label style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer">' +
-                '<input type="checkbox" class="shoe-select-checkbox" value="' + escapeHtml(s.shoe_id) + '"' +
-                  (selectedShoeIds.has(String(s.shoe_id)) ? " checked" : "") +
-                  ' onchange="toggleShoeSelection(this.value,this.checked)" style="width:18px;height:18px;accent-color:#111">' +
-                'Pilih untuk order' +
-              '</label>' +
-            '</div>' +
-          "</div>";
-      }
-      shoeEl.innerHTML = html;
+      renderCustomerShoeCarousel();
       updateShoeSelectionBar();
 
-      shoeEl.querySelectorAll(".shoe-photo img").forEach(function (img) {
-        img.onerror = function () {
-          const parent = img.parentElement;
-          if (parent) parent.textContent = "👟";
-        };
-      });
     } catch (err) {
       shoeEl.innerHTML = '<p style="color:#c00">Error load: ' + escapeHtml(err.message) + "</p>";
     }
@@ -990,6 +1073,8 @@
       const result = await callApi("getMyOrders");
       if (!result.success) { box.textContent = result.message || "Gagal memuat pesanan."; return; }
       const orders = result.orders || [];
+      customerOrdersForTicker = orders;
+      renderCustomerPoliceLine(orders);
       if (!orders.length) { box.textContent = "Belum ada pesanan. Pilih sepatu dari katalog untuk membuat pengajuan."; return; }
       groupedCustomerOrders = new Map();
       orders.forEach(o => {

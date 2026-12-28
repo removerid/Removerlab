@@ -2148,15 +2148,23 @@ function handleCreateWalkInOrder_(payload) {
   const phone = String(payload.phone || "").trim();
   const city = String(payload.city || "Mataram").trim();
   const items = Array.isArray(payload.items) ? payload.items : [];
+  const requestedPayment = String(payload.payment_method || "UNPAID").trim().toUpperCase();
   if (!customerName || !phone) return { success: false, message: "Nama pelanggan dan nomor WhatsApp wajib diisi." };
   if (!items.length || items.length > 20) return { success: false, message: "Masukkan minimal satu dan maksimal 20 sepatu." };
+  if (!["CASH", "QRIS", "UNPAID"].includes(requestedPayment)) {
+    return { success: false, message: "Metode pembayaran tidak valid. Pilih Tunai, QRIS, atau Belum bayar." };
+  }
 
+  const isPaid = requestedPayment === "CASH" || requestedPayment === "QRIS";
+  const paymentMethod = isPaid ? requestedPayment : "";
+  const paymentStatus = isPaid ? "PAID" : "UNPAID";
   const sheet = getSheet_("Orders", RL_HEADERS.Orders);
   const map = headerMap_(sheet);
   const groupId = "TRX-" + Utilities.getUuid().slice(0, 8).toUpperCase();
   const now = new Date();
   const rows = [];
   const createdIds = [];
+  let total = 0;
 
   for (const item of items) {
     const model = String(item.shoe_model || "").trim();
@@ -2165,6 +2173,7 @@ function handleCreateWalkInOrder_(payload) {
     if (!model || !service || !Number.isFinite(price) || price < 0) {
       return { success: false, message: "Nama/model sepatu, layanan, dan harga wajib valid untuk setiap item." };
     }
+    total += price;
     const orderId = "ORD-" + Utilities.getUuid().slice(0, 8).toUpperCase();
     const row = new Array(sheet.getLastColumn()).fill("");
     const fields = {
@@ -2177,12 +2186,18 @@ function handleCreateWalkInOrder_(payload) {
       shoe_photo_url: saveImageToDrive_(item.shoe_photo_data || "", RL_CONFIG.SHOES_FOLDER_ID, "WALKIN_SHOE"),
       customer_notes: String(item.customer_notes || ""), service: service,
       addons: String(item.addons || ""), price: price,
-      cashier_id: ["manager", "owner"].includes(cashier.user.role) ? cashier.user.user_id : "",
-      cashier_name: ["manager", "owner"].includes(cashier.user.role) ? (cashier.user.name || "") : "",
+      // Bootblack juga berwenang mengonfirmasi transaksi Walk-in.
+      cashier_id: cashier.user.user_id,
+      cashier_name: cashier.user.name || "",
       cashier_notes: String(item.cashier_notes || ""),
-      status: ["manager", "owner"].includes(cashier.user.role) ? "APPROVED" : "PENDING",
-      payment_method: "", payment_status: "UNPAID", created_at: now,
-      offered_at: "", responded_at: "", approved_at: "", updated_at: now
+      status: "APPROVED",
+      payment_method: paymentMethod,
+      payment_status: paymentStatus,
+      payment_received_by: isPaid ? cashier.user.user_id : "",
+      payment_received_name: isPaid ? (cashier.user.name || "") : "",
+      payment_received_at: isPaid ? now : "",
+      created_at: now,
+      offered_at: "", responded_at: "", approved_at: now, updated_at: now
     };
     Object.keys(fields).forEach(k => setCell_(row, map, k, fields[k]));
     rows.push(row);
@@ -2192,21 +2207,26 @@ function handleCreateWalkInOrder_(payload) {
   const firstRow = sheet.getLastRow() + 1;
   sheet.getRange(firstRow, 1, rows.length, sheet.getLastColumn()).setValues(rows);
   SpreadsheetApp.flush();
-  const walkInStatus = ["manager", "owner"].includes(cashier.user.role) ? "APPROVED" : "PENDING";
   createdIds.forEach(id => appendOrderLog_(
     id, cashier.user,
-    walkInStatus === "APPROVED" ? "WALK_IN_CREATED_AND_CONFIRMED" : "WALK_IN_CREATED_WAITING_MANAGER",
-    "", walkInStatus, "Pelanggan non-member / " + groupId
+    "WALK_IN_CREATED_AND_CONFIRMED",
+    "", "APPROVED",
+    "Walk-in / " + groupId + " / " + (isPaid ? "Pembayaran " + paymentMethod + " diterima" : "Belum dibayar")
   ));
   return {
-    success: true, order_group_id: groupId, order_ids: createdIds,
-    total_shoes: createdIds.length, status: walkInStatus,
-    message: walkInStatus === "APPROVED"
-      ? "Transaksi Walk-in berhasil dibuat dan dikonfirmasi."
-      : "Walk-in berhasil dicatat dan menunggu konfirmasi Manager sebelum masuk antrean pencucian."
+    success: true,
+    order_group_id: groupId,
+    order_ids: createdIds,
+    total_shoes: createdIds.length,
+    total: total,
+    status: "APPROVED",
+    payment_method: paymentMethod,
+    payment_status: paymentStatus,
+    message: isPaid
+      ? "Transaksi Walk-in berhasil disimpan, dikonfirmasi, dan pembayaran dicatat lunas."
+      : "Transaksi Walk-in berhasil disimpan dan dikonfirmasi. Status pembayaran: belum lunas."
   };
 }
-
 function handleRejectOrder_(payload) {
   let staff;
   try { staff = requireRole_(payload, ["manager", "owner"]); }

@@ -139,6 +139,7 @@ function doPost(e) {
       "offerOrder",
       "confirmOrderGroup",
       "setOwnerPin",
+      "resetOwnerPin",
       "createWalkInOrder",
       "rejectOrder",
       "respondOrderOffer",
@@ -220,6 +221,9 @@ function dispatchPostAction_(action, payload) {
 
     case "setOwnerPin":
       return handleSetOwnerPin_(payload);
+
+    case "resetOwnerPin":
+      return handleResetOwnerPin_(payload);
 
     case "createWalkInOrder":
       return handleCreateWalkInOrder_(payload);
@@ -1674,6 +1678,49 @@ function handleSetOwnerPin_(payload) {
   CacheService.getScriptCache().remove("rl_owner_pin_lock");
   CacheService.getScriptCache().remove("rl_owner_pin_attempts");
   return { success: true, message: oldHash ? "PIN Owner berhasil diperbarui." : "PIN Owner berhasil dibuat." };
+}
+
+/**
+ * Reset PIN Owner ketika PIN lama terlupa.
+ * Keamanan ditentukan di server: token sesi aktif, role owner,
+ * status akun aktif, dan email Owner utama yang tersimpan di database.
+ * Tidak menerima klaim role/email sebagai bukti dari browser.
+ */
+function handleResetOwnerPin_(payload) {
+  let owner;
+  try {
+    owner = requireRole_(payload, ["owner"]);
+  } catch (e) {
+    return { success: false, message: safeError_(e) };
+  }
+
+  const verifiedEmail = String(owner.user.email || "").trim().toLowerCase();
+  if (verifiedEmail !== "djulfirafif@gmail.com") {
+    return { success: false, message: "Reset PIN hanya tersedia untuk Owner utama." };
+  }
+
+  const nextPin = String(payload.new_pin || "").trim();
+  const confirmPin = String(payload.confirm_pin || "").trim();
+  if (!/^\d{6}$/.test(nextPin)) {
+    return { success: false, message: "PIN baru harus terdiri dari tepat 6 angka." };
+  }
+  if (nextPin !== confirmPin) {
+    return { success: false, message: "Konfirmasi PIN tidak sama." };
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  const salt = Utilities.getUuid() + Utilities.getUuid();
+  props.setProperty("RL_OWNER_PIN_SALT", salt);
+  props.setProperty("RL_OWNER_PIN_HASH", ownerPinHash_(nextPin, salt));
+
+  const cache = CacheService.getScriptCache();
+  cache.remove("rl_owner_pin_lock");
+  cache.remove("rl_owner_pin_attempts");
+
+  return {
+    success: true,
+    message: "PIN Owner berhasil direset. Gunakan PIN baru untuk koreksi harga."
+  };
 }
 
 function defaultServicePrice_(service) {

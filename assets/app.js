@@ -3,6 +3,7 @@
  * REMOVE LABORATORY — FRONTEND API CLIENT
  * VERSION: ROLE ROUTING FIX + PROFILE UPDATE
  * + OWNER PIN RESET + PASSWORD RECOVERY OTP
+ * + MANAGER HUB
  * FILE: assets/app.js
  *******************************************************/
 
@@ -500,11 +501,12 @@ async function callApi(action, payload = {}) {
     return result;
   }
 
-  /* ROLE-BASED DASHBOARDS / ORDERS */
+  /* ROLE-BASED DASHBOARDS / ORDERS / MANAGER HUB */
 
   if (
     action === "getCashierDashboard" ||
     action === "getManagerDashboard" ||
+    action === "getManagerHub" ||
     action === "getMyOrders"
   ) {
     const current = getCurrentUser() || {};
@@ -525,7 +527,7 @@ async function callApi(action, payload = {}) {
     return callApiPost(action, payload);
   }
 
-  /* OWNER PIN + ORDER ACTIONS */
+  /* OWNER PIN + ORDER + MANAGER HUB ACTIONS */
 
   const orderActions = [
     "createOrder",
@@ -537,6 +539,8 @@ async function callApi(action, payload = {}) {
     "updateOrderStatus",
     "updateOrderGroupStatus",
     "setUserRole",
+    "saveManagerHubItem",
+    "updateManagerHubItem",
     "setOwnerPin",
     "resetOwnerPin"
   ];

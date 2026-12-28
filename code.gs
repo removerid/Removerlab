@@ -1952,7 +1952,7 @@ function defaultServicePrice_(service) {
 
 function handleConfirmOrderGroup_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
+  try { cashier = requireRole_(payload, ["manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const groupId = String(payload.order_group_id || "").trim();
@@ -2086,14 +2086,12 @@ function handleRejectOrder_(payload) {
     return { success: false, message: "Hanya pesanan yang menunggu konfirmasi yang bisa ditolak." };
   }
   const note = String(payload.cashier_notes || "").trim();
-  setCell_(found.row, found.map, "status", "REJECTED");
-  setCell_(found.row, found.map, "cashier_id", staff.user.user_id);
-  setCell_(found.row, found.map, "cashier_name", staff.user.name);
-  setCell_(found.row, found.map, "cashier_notes", note);
-  setCell_(found.row, found.map, "updated_at", new Date());
-  found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
-  appendOrderLog_(found.order.order_id, staff.user, "ORDER_REJECTED", "PENDING", "REJECTED", note);
-  return { success: true, message: "Order ditolak." };
+  // Hapus pesanan yang belum dikonfirmasi dari Orders agar daftar aktif bersih.
+  // Jejak audit minimal tetap disimpan di OrderLogs untuk penelusuran Owner.
+  appendOrderLog_(found.order.order_id, staff.user, "ORDER_DELETED", found.order.status, "DELETED", note || "Pesanan dibatalkan sebelum konfirmasi.");
+  found.sheet.deleteRow(found.rowNumber);
+  SpreadsheetApp.flush();
+  return { success: true, deleted: true, message: "Pesanan dihapus dari daftar aktif." };
 }
 
 function handleRespondOrderOffer_(payload) {
@@ -2104,14 +2102,19 @@ function handleRespondOrderOffer_(payload) {
   if (!found || found.order.user_id !== customer.user.user_id) return { success: false, message: "Order tidak ditemukan." };
   if (found.order.status !== "WAITING_CUSTOMER") return { success: false, message: "Order tidak sedang menunggu konfirmasi." };
   const accepted = payload.accept === true || String(payload.accept) === "true";
-  const status = accepted ? "APPROVED" : "REJECTED";
-  setCell_(found.row, found.map, "status", status);
+  if (!accepted) {
+    appendOrderLog_(found.order.order_id, customer.user, "CUSTOMER_CANCELLED_ORDER", "WAITING_CUSTOMER", "DELETED", "Pelanggan menolak penawaran.");
+    found.sheet.deleteRow(found.rowNumber);
+    SpreadsheetApp.flush();
+    return { success: true, status: "DELETED", deleted: true, message: "Pesanan dibatalkan dan dihapus." };
+  }
+  setCell_(found.row, found.map, "status", "APPROVED");
   setCell_(found.row, found.map, "responded_at", new Date());
-  setCell_(found.row, found.map, "approved_at", accepted ? new Date() : "");
+  setCell_(found.row, found.map, "approved_at", new Date());
   setCell_(found.row, found.map, "updated_at", new Date());
   found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
-  appendOrderLog_(found.order.order_id, customer.user, accepted ? "OFFER_ACCEPTED" : "OFFER_REJECTED", "WAITING_CUSTOMER", status, "Respons pelanggan");
-  return { success: true, status: status, message: accepted ? "Penawaran diterima. Order masuk antrean." : "Penawaran ditolak." };
+  appendOrderLog_(found.order.order_id, customer.user, "OFFER_ACCEPTED", "WAITING_CUSTOMER", "APPROVED", "Respons pelanggan");
+  return { success: true, status: "APPROVED", message: "Penawaran diterima. Order masuk antrean." };
 }
 
 function recordTreatmentForCompletedOrder_(order, staff, treatmentDate) {

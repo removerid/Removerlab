@@ -929,6 +929,7 @@ body{background:#f5f5f5;font-family:Inter,Arial,sans-serif}.sidebar{background:#
         Dashboard ini merupakan pusat kendali pemilik Remove Laboratory.
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
           <button class="refresh-btn" type="button" onclick="configureOwnerPin()">Atur / Ganti PIN Owner</button>
+          <button class="refresh-btn" type="button" onclick="resetOwnerPin()">Lupa PIN?</button>
           <span class="panel-subtitle">PIN diperlukan untuk mengesahkan koreksi harga.</span>
         </div>
       </div>
@@ -975,7 +976,7 @@ body{background:#f5f5f5;font-family:Inter,Arial,sans-serif}.sidebar{background:#
   </div>
 </div>
 
-<script src="assets/app.js?v=20261227-owner-profile-pin"></script>
+<script src="assets/app.js?v=20261228-owner-pin-reset"></script>
 
 <script>
   "use strict";
@@ -1504,6 +1505,45 @@ body{background:#f5f5f5;font-family:Inter,Arial,sans-serif}.sidebar{background:#
       const result = await callApi("setOwnerPin", { old_pin: oldPin, new_pin: newPin });
       alert(result.message || (result.success ? "PIN berhasil disimpan." : "Gagal menyimpan PIN."));
     } catch (error) { alert(error.message || "Gagal menghubungi server."); }
+  }
+
+  async function resetOwnerPin() {
+    const current = getCurrentUser() || {};
+    if (!current.user_id || !current.token) {
+      alert("Sesi Owner tidak ditemukan. Silakan login kembali.");
+      return;
+    }
+
+    const approved = confirm(
+      "Reset PIN Owner? PIN lama tidak diperlukan. Server akan memverifikasi sesi aktif dan akun Owner utama."
+    );
+    if (!approved) return;
+
+    const newPin = prompt("Buat PIN Owner baru (tepat 6 angka):") || "";
+    if (!/^\d{6}$/.test(newPin)) {
+      alert("PIN baru harus terdiri dari tepat 6 angka.");
+      return;
+    }
+
+    const confirmPin = prompt("Ulangi PIN Owner baru:") || "";
+    if (newPin !== confirmPin) {
+      alert("Konfirmasi PIN tidak sama.");
+      return;
+    }
+
+    try {
+      const result = await callApi("resetOwnerPin", {
+        new_pin: newPin,
+        confirm_pin: confirmPin
+      });
+      if (!result || !result.success) {
+        alert(result?.message || "Reset PIN gagal.");
+        return;
+      }
+      alert(result.message || "PIN Owner berhasil direset.");
+    } catch (error) {
+      alert(error.message || "Gagal menghubungi server.");
+    }
   }
 
   function setCurrentDate() {

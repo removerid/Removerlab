@@ -1,7 +1,8 @@
 
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
- * VERSION: ROLE ROUTING FIX + PROFILE UPDATE
+ * VERSION: ROLE ROUTING FIX + PROFILE UPDATE + PIN RESET
+ * FILE: assets/app.js
  *******************************************************/
 
 const API_URL = "https://script.google.com/macros/s/AKfycbyNInM54mJa7V9pwC7jDwFl_i7VFzg3zYAD7T9aUve2CVAGjZkS4u6RL3_Qgnyt78fClw/exec";
@@ -514,6 +515,8 @@ async function callApi(action, payload = {}) {
     });
   }
 
+  /* OWNER PIN + ORDER ACTIONS */
+
   const orderActions = [
     "createOrder",
     "offerOrder",
@@ -524,7 +527,8 @@ async function callApi(action, payload = {}) {
     "updateOrderStatus",
     "updateOrderGroupStatus",
     "setUserRole",
-    "setOwnerPin"
+    "setOwnerPin",
+    "resetOwnerPin"
   ];
 
   if (orderActions.includes(action)) {

@@ -1,7 +1,8 @@
 
 /*******************************************************
  * REMOVE LABORATORY — FRONTEND API CLIENT
- * VERSION: ROLE ROUTING FIX + PROFILE UPDATE + PIN RESET
+ * VERSION: ROLE ROUTING FIX + PROFILE UPDATE
+ * + OWNER PIN RESET + PASSWORD RECOVERY OTP
  * FILE: assets/app.js
  *******************************************************/
 
@@ -513,6 +514,15 @@ async function callApi(action, payload = {}) {
       user_id: current.user_id || "",
       token: current.token || ""
     });
+  }
+
+  /* PASSWORD RECOVERY — OTP EMAIL */
+
+  if (
+    action === "requestPasswordReset" ||
+    action === "resetPassword"
+  ) {
+    return callApiPost(action, payload);
   }
 
   /* OWNER PIN + ORDER ACTIONS */

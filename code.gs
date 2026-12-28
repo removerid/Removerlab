@@ -57,6 +57,13 @@ const RL_HEADERS = {
   ]
 };
 
+// Satu sheet untuk seluruh administrasi Manager: target, agenda, catatan, dan laporan.
+const RL_MANAGER_HUB_HEADERS = [
+  "item_id", "type", "title", "content", "start_date", "end_date",
+  "target_value", "actual_value", "status", "visibility",
+  "created_by", "created_name", "created_role", "created_at", "updated_at"
+];
+
 /* =========================
    HTTP ENTRY POINTS
 ========================= */
@@ -72,7 +79,7 @@ function doGet(e) {
       result = {
         success: true,
         message: "Remove Laboratory API Ready",
-        version: "2.4.0"
+        version: "2.5.0"
       };
     } else if (action === "poll") {
       result = pollRequest_(p.request_id);
@@ -84,6 +91,8 @@ function doGet(e) {
       result = handleGetCashierDashboard_(p);
     } else if (action === "getManagerDashboard") {
       result = handleGetManagerDashboard_(p);
+    } else if (action === "getManagerHub") {
+      result = handleGetManagerHub_(p);
     } else if (action === "getOwnerDashboard") {
       result = handleGetOwnerDashboard_(p);
     } else if (action === "getOwnerFinanceDashboard") {
@@ -147,7 +156,9 @@ function doPost(e) {
       "respondOrderOffer",
       "updateOrderStatus",
       "updateOrderGroupStatus",
-      "setUserRole"
+      "setUserRole",
+      "saveManagerHubItem",
+      "updateManagerHubItem"
     ];
 
     if (writeActions.indexOf(action) !== -1) {
@@ -250,6 +261,12 @@ function dispatchPostAction_(action, payload) {
 
     case "setUserRole":
       return handleSetUserRole_(payload);
+
+    case "saveManagerHubItem":
+      return handleSaveManagerHubItem_(payload);
+
+    case "updateManagerHubItem":
+      return handleUpdateManagerHubItem_(payload);
 
     default:
       return {
@@ -1797,6 +1814,120 @@ function handleGetManagerDashboard_(params) {
       transactionCount: Object.keys(groups).length
     }
   };
+}
+
+function managerHubSheet_() {
+  return getSheet_("ManagerHub", RL_MANAGER_HUB_HEADERS);
+}
+
+function managerHubRows_() {
+  const sheet = managerHubSheet_();
+  const map = headerMap_(sheet);
+  if (sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues();
+  return values.map((row, index) => {
+    const item = {};
+    RL_MANAGER_HUB_HEADERS.forEach(key => item[key] = cell_(row, map, key));
+    item._row = index + 2;
+    return item;
+  }).filter(x => x.item_id);
+}
+
+function publicManagerHubItem_(x) {
+  return {
+    item_id: String(x.item_id || ""), type: String(x.type || ""),
+    title: String(x.title || ""), content: String(x.content || ""),
+    start_date: x.start_date || "", end_date: x.end_date || "",
+    target_value: Number(x.target_value || 0), actual_value: Number(x.actual_value || 0),
+    status: String(x.status || "OPEN"), visibility: String(x.visibility || ""),
+    created_by: String(x.created_by || ""), created_name: String(x.created_name || ""),
+    created_role: String(x.created_role || ""), created_at: x.created_at || "", updated_at: x.updated_at || ""
+  };
+}
+
+function handleGetManagerHub_(params) {
+  let actor;
+  try { actor = requireRole_(params, ["manager", "owner"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const isOwner = actor.user.role === "owner";
+  const items = managerHubRows_().filter(x => {
+    if (isOwner) return true;
+    if (["TARGET", "AGENDA", "NOTE_OWNER"].includes(String(x.type))) return true;
+    return String(x.created_by) === String(actor.user.user_id);
+  }).sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
+  return { success: true, items: items.map(publicManagerHubItem_), user: actor.user };
+}
+
+function handleSaveManagerHubItem_(payload) {
+  let actor;
+  try { actor = requireRole_(payload, ["manager", "owner"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const type = String(payload.type || "").trim().toUpperCase();
+  const allowed = ["TARGET", "AGENDA", "NOTE_OWNER", "NOTE_MANAGER", "REPORT"];
+  if (!allowed.includes(type)) return { success: false, message: "Jenis data ManagerHub tidak valid." };
+  if (type === "NOTE_OWNER" && actor.user.role !== "owner") return { success: false, message: "Hanya Owner yang dapat membuat arahan Owner." };
+  if (["NOTE_MANAGER", "REPORT"].includes(type) && actor.user.role !== "manager") return { success: false, message: "Jenis catatan ini khusus Manager." };
+  const title = String(payload.title || "").trim().slice(0, 160);
+  const content = String(payload.content || "").trim().slice(0, 5000);
+  if (!title) return { success: false, message: "Judul wajib diisi." };
+  if (["AGENDA", "TARGET"].includes(type) && !String(payload.start_date || "").trim()) return { success: false, message: "Tanggal wajib diisi." };
+  if (type === "TARGET" && !(Number(payload.target_value) > 0)) return { success: false, message: "Target angka harus lebih dari nol." };
+  if (payload.end_date && payload.start_date && String(payload.end_date) < String(payload.start_date)) return { success: false, message: "Tanggal akhir tidak boleh sebelum tanggal mulai." };
+  const sheet = managerHubSheet_();
+  const map = headerMap_(sheet);
+  const row = new Array(sheet.getLastColumn()).fill("");
+  const now = new Date();
+  const id = "MH-" + Utilities.getUuid().replace(/-/g, "").slice(0, 10).toUpperCase();
+  const visibility = type === "NOTE_MANAGER" ? "PRIVATE" : (type === "REPORT" ? "OWNER" : "SHARED");
+  setCell_(row, map, "item_id", id);
+  setCell_(row, map, "type", type);
+  setCell_(row, map, "title", title);
+  setCell_(row, map, "content", content);
+  setCell_(row, map, "start_date", payload.start_date || "");
+  setCell_(row, map, "end_date", payload.end_date || "");
+  setCell_(row, map, "target_value", Math.max(0, Number(payload.target_value || 0)));
+  setCell_(row, map, "actual_value", Math.max(0, Number(payload.actual_value || 0)));
+  setCell_(row, map, "status", "OPEN");
+  setCell_(row, map, "visibility", visibility);
+  setCell_(row, map, "created_by", actor.user.user_id);
+  setCell_(row, map, "created_name", actor.user.name || actor.user.username || "");
+  setCell_(row, map, "created_role", actor.user.role);
+  setCell_(row, map, "created_at", now);
+  setCell_(row, map, "updated_at", now);
+  sheet.appendRow(row);
+  return { success: true, item_id: id, message: "Data berhasil disimpan di ManagerHub." };
+}
+
+function handleUpdateManagerHubItem_(payload) {
+  let actor;
+  try { actor = requireRole_(payload, ["manager", "owner"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+  const id = String(payload.item_id || "").trim();
+  if (!id) return { success: false, message: "ID data tidak ditemukan." };
+  const sheet = managerHubSheet_();
+  const map = headerMap_(sheet);
+  const found = managerHubRows_().find(x => String(x.item_id) === id);
+  if (!found) return { success: false, message: "Data ManagerHub tidak ditemukan." };
+  const isOwner = actor.user.role === "owner";
+  if (!isOwner && !["TARGET", "AGENDA", "NOTE_OWNER"].includes(String(found.type)) && String(found.created_by) !== String(actor.user.user_id)) {
+    return { success: false, message: "Anda tidak memiliki akses untuk mengubah catatan ini." };
+  }
+  const allowedStatus = ["OPEN", "READ", "IN_PROGRESS", "DONE", "CANCELLED"];
+  if (payload.status !== undefined) {
+    const status = String(payload.status || "OPEN").toUpperCase();
+    if (!allowedStatus.includes(status)) return { success: false, message: "Status tidak valid." };
+    const row = sheet.getRange(found._row, 1, 1, sheet.getLastColumn()).getValues()[0];
+    setCell_(row, map, "status", status);
+    setCell_(row, map, "updated_at", new Date());
+    sheet.getRange(found._row, 1, 1, row.length).setValues([row]);
+  }
+  if (payload.actual_value !== undefined && String(found.type) === "TARGET") {
+    const row = sheet.getRange(found._row, 1, 1, sheet.getLastColumn()).getValues()[0];
+    setCell_(row, map, "actual_value", Math.max(0, Number(payload.actual_value || 0)));
+    setCell_(row, map, "updated_at", new Date());
+    sheet.getRange(found._row, 1, 1, row.length).setValues([row]);
+  }
+  return { success: true, message: "Data berhasil diperbarui." };
 }
 
 function findOrderRow_(orderId) {

@@ -43,7 +43,7 @@
   .hint a{color:#000;font-weight:700;text-decoration:underline}
   .success{background:#000;color:#fff;padding:12px;border-radius:12px;font-size:13px;display:none;margin-bottom:12px;line-height:1.5}
   .error{background:#ffe8e8;color:#a00;padding:12px;border-radius:12px;font-size:13px;display:none;margin-bottom:12px;line-height:1.5}
-  .divider{text-align:center;font-size:12px;color:#999;margin:16px 0}
+  .divider{text-align:center;font-size:12px;color:#999;margin:16px 0}\n  .forgot-link{display:block;text-align:right;font-size:12px;font-weight:800;color:#111;text-decoration:underline;margin:-3px 0 14px;cursor:pointer}\n  .recovery-note{font-size:12px;color:#777;line-height:1.5;margin:0 0 14px}
   .back{font-size:13px;color:#aaa;text-align:center;display:block;margin-top:18px;text-decoration:underline;cursor:pointer}
   footer{border-top:1px solid #222;padding:24px 0;font-size:13px;color:#aaa}
   .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
@@ -102,9 +102,26 @@
       <input id="loginEmail" type="email" placeholder="emailgeng@gmail.com">
       <label>Password</label>
       <input id="loginPass" type="password" placeholder="Password kamu">
+      <a class="forgot-link" href="javascript:void(0)" onclick="showForgotPassword()">Lupa Password?</a>
       <button type="button" id="btnLoginSubmit" class="btn btn-black" style="width:100%;padding:14px" onclick="doLogin()">Masuk →</button>
       <div class="divider">Belum punya akun?</div>
       <button type="button" class="btn" style="width:100%;background:#f4f4f4;border:1px solid #ddd" onclick="switchTab('register')">Buat Akun Baru</button>
+    </div>
+
+    <div id="formForgot" style="display:none">
+      <p class="recovery-note">Masukkan email yang terdaftar. Kami akan mengirim kode OTP untuk membuat password baru.</p>
+      <label>Email akun</label>
+      <input id="forgotEmail" type="email" autocomplete="email" placeholder="emailgeng@gmail.com">
+      <button type="button" id="btnSendOtp" class="btn btn-black" style="width:100%;padding:14px" onclick="sendPasswordOtp()">Kirim Kode OTP →</button>
+      <div class="divider">Setelah menerima OTP</div>
+      <label>Kode OTP 6 angka</label>
+      <input id="forgotOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Masukkan kode OTP">
+      <label>Password Baru</label>
+      <input id="forgotNewPass" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter">
+      <label>Konfirmasi Password Baru</label>
+      <input id="forgotConfirmPass" type="password" autocomplete="new-password" placeholder="Ulangi password baru">
+      <button type="button" id="btnResetPassword" class="btn btn-black" style="width:100%;padding:14px" onclick="submitPasswordReset()">Ubah Password →</button>
+      <a class="back" style="color:#555;margin-top:16px" href="javascript:void(0)" onclick="switchTab('login')">← Kembali ke Login</a>
     </div>
 
     <div id="formRegister" style="display:none">
@@ -210,10 +227,17 @@
     document.getElementById("tabRegister").classList.toggle("active", m === "register");
     document.getElementById("formLogin").style.display = m === "login" ? "block" : "none";
     document.getElementById("formRegister").style.display = m === "register" ? "block" : "none";
-    document.getElementById("title").textContent = m === "login" ? "Selamat Datang 👋" : "Buat Akun Baru";
-    document.getElementById("subtitle").textContent = m === "login"
-      ? "Masuk untuk lihat sepatu kamu dan history treatment di Remove Laboratory."
-      : "Daftar akun untuk dapatkan Card Mamber Remove Gang.";
+    document.getElementById("formForgot").style.display = m === "forgot" ? "block" : "none";
+    document.querySelector(".tabs").style.display = m === "forgot" ? "none" : "flex";
+    document.getElementById("title").textContent =
+      m === "login" ? "Selamat Datang 👋" :
+      m === "register" ? "Buat Akun Baru" : "Lupa Password";
+    document.getElementById("subtitle").textContent =
+      m === "login"
+        ? "Masuk untuk lihat sepatu kamu dan history treatment di Remove Laboratory."
+        : m === "register"
+          ? "Daftar akun untuk dapatkan Card Member Remove Gang."
+          : "Pulihkan akses akun Remove Laboratory melalui verifikasi email.";
 
     const showcase = document.getElementById("cardShowcase");
     if (m === "register") {
@@ -244,6 +268,78 @@
   function hideMsg() {
     document.getElementById("msgSuccess").style.display = "none";
     document.getElementById("msgError").style.display = "none";
+  }
+
+  function showForgotPassword() {
+    const email = document.getElementById("loginEmail").value.trim();
+    switchTab("forgot");
+    document.getElementById("forgotEmail").value = email;
+  }
+
+  async function sendPasswordOtp() {
+    if (typeof callApi !== "function") return showError("File assets/app.js gagal dimuat.");
+    const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return showError("Masukkan alamat email yang valid.");
+    }
+
+    const btn = document.getElementById("btnSendOtp");
+    setBtnLoading(btn, true, "Mengirim OTP...", "Kirim Kode OTP →");
+    hideMsg();
+
+    try {
+      const res = await callApi("requestPasswordReset", { email: email });
+      if (res && res.success) {
+        showSuccess(res.message || "Jika email terdaftar, kode OTP akan dikirim. Periksa inbox dan spam.");
+      } else {
+        showError((res && res.message) || "OTP gagal dikirim.");
+      }
+    } catch (err) {
+      showError("Gagal mengirim OTP: " + err.message);
+    }
+    setBtnLoading(btn, false, "Mengirim OTP...", "Kirim Kode OTP →");
+  }
+
+  async function submitPasswordReset() {
+    if (typeof callApi !== "function") return showError("File assets/app.js gagal dimuat.");
+
+    const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+    const otp = document.getElementById("forgotOtp").value.trim();
+    const newPassword = document.getElementById("forgotNewPass").value;
+    const confirmPassword = document.getElementById("forgotConfirmPass").value;
+
+    if (!email || !/^\\d{6}$/.test(otp)) return showError("Masukkan email dan OTP 6 angka yang benar.");
+    if (newPassword.length < 8) return showError("Password baru minimal 8 karakter.");
+    if (newPassword !== confirmPassword) return showError("Konfirmasi password tidak sama.");
+
+    const btn = document.getElementById("btnResetPassword");
+    setBtnLoading(btn, true, "Menyimpan password...", "Ubah Password →");
+    hideMsg();
+
+    try {
+      const res = await callApi("resetPassword", {
+        email: email,
+        otp: otp,
+        new_password: newPassword,
+        confirm_password: confirmPassword
+      });
+
+      if (res && res.success) {
+        document.getElementById("forgotOtp").value = "";
+        document.getElementById("forgotNewPass").value = "";
+        document.getElementById("forgotConfirmPass").value = "";
+        document.getElementById("loginEmail").value = email;
+        switchTab("login");
+        showSuccess(res.message || "Password berhasil diubah. Silakan login kembali.");
+        document.getElementById("loginPass").focus();
+      } else {
+        showError((res && res.message) || "Password gagal diubah.");
+      }
+    } catch (err) {
+      showError("Gagal mengubah password: " + err.message);
+    }
+
+    setBtnLoading(btn, false, "Menyimpan password...", "Ubah Password →");
   }
 
   async function doLogin() {
@@ -356,7 +452,8 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
       if (mode === "login") doLogin();
-      else doRegister();
+      else if (mode === "register") doRegister();
+      else if (mode === "forgot") submitPasswordReset();
     }
   });
 

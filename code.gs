@@ -140,6 +140,8 @@ function doPost(e) {
       "confirmOrderGroup",
       "setOwnerPin",
       "resetOwnerPin",
+      "requestPasswordReset",
+      "resetPassword",
       "createWalkInOrder",
       "rejectOrder",
       "respondOrderOffer",
@@ -224,6 +226,12 @@ function dispatchPostAction_(action, payload) {
 
     case "resetOwnerPin":
       return handleResetOwnerPin_(payload);
+
+    case "requestPasswordReset":
+      return handleRequestPasswordReset_(payload);
+
+    case "resetPassword":
+      return handleResetPassword_(payload);
 
     case "createWalkInOrder":
       return handleCreateWalkInOrder_(payload);
@@ -472,9 +480,12 @@ function createSession_(userId) {
     Utilities.getUuid().replace(/-/g, "") +
     Utilities.getUuid().replace(/-/g, "");
 
+  const version = PropertiesService.getScriptProperties()
+    .getProperty("RL_AUTH_VERSION_" + String(userId)) || "0";
+
   CacheService.getScriptCache().put(
     "rl_session_" + token,
-    String(userId),
+    String(userId) + "|" + version,
     RL_CONFIG.SESSION_TTL_SECONDS
   );
 
@@ -490,13 +501,26 @@ function requireSession_(payload) {
     );
   }
 
-  const userId = CacheService.getScriptCache()
+  const rawSession = CacheService.getScriptCache()
     .get("rl_session_" + token);
 
-  if (!userId) {
+  if (!rawSession) {
     throw new Error(
       "Sesi login sudah berakhir. Silakan login kembali."
     );
+  }
+
+  const parts = String(rawSession).split("|");
+  const userId = parts[0];
+  const sessionVersion = parts.length > 1 ? parts[1] : null;
+  const currentVersion = PropertiesService.getScriptProperties()
+    .getProperty("RL_AUTH_VERSION_" + userId);
+
+  // Legacy sessions are accepted until an account password reset.
+  // A reset creates an auth version and invalidates every prior session.
+  if (currentVersion !== null && sessionVersion !== currentVersion) {
+    CacheService.getScriptCache().remove("rl_session_" + token);
+    throw new Error("Sesi login telah dicabut. Silakan login kembali.");
   }
 
   if (
@@ -750,6 +774,198 @@ function handleLogin_(payload) {
   return {
     success: false,
     message: "Email atau password salah."
+  };
+}
+
+
+/* =========================
+   FORGOT PASSWORD — EMAIL OTP
+========================= */
+
+function passwordResetCacheKey_(email) {
+  return "rl_pwreset_" + Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(email).toLowerCase(),
+    Utilities.Charset.UTF_8
+  ).map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
+}
+
+function handleRequestPasswordReset_(payload) {
+  const email = String(payload.email || "").trim().toLowerCase();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { success: false, message: "Masukkan alamat email yang valid." };
+  }
+
+  const cache = CacheService.getScriptCache();
+  const key = passwordResetCacheKey_(email);
+  const throttleKey = key + "_cooldown";
+
+  // Same response for registered and unregistered addresses.
+  const genericMessage = "Jika email terdaftar dan aktif, kode verifikasi akan dikirim. Periksa kotak masuk atau folder spam.";
+
+  if (cache.get(throttleKey)) {
+    return { success: true, message: genericMessage };
+  }
+
+  cache.put(throttleKey, "1", 60);
+
+  const sheet = getSheet_("Users", RL_HEADERS.Users);
+  const map = headerMap_(sheet);
+  const rows = sheet.getDataRange().getValues();
+
+  let account = null;
+  for (let i = 1; i < rows.length; i++) {
+    const rowEmail = String(cell_(rows[i], map, "email") || "").trim().toLowerCase();
+    if (rowEmail === email) {
+      const status = String(cell_(rows[i], map, "account_status") || "active").toLowerCase();
+      if (status === "active") {
+        account = {
+          userId: String(cell_(rows[i], map, "user_id") || ""),
+          name: String(cell_(rows[i], map, "name") || "Remove Gang")
+        };
+      }
+      break;
+    }
+  }
+
+  if (!account) return { success: true, message: genericMessage };
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const salt = makeSalt_();
+  const record = {
+    email: email,
+    user_id: account.userId,
+    salt: salt,
+    otp_hash: makePasswordHash_(otp, salt),
+    attempts: 0,
+    created_at: Date.now()
+  };
+
+  cache.put(key, JSON.stringify(record), 600);
+
+  const subject = "Kode Reset Password — Remove Laboratory";
+  const body =
+    "Halo " + account.name + ",\n\n" +
+    "Kami menerima permintaan untuk mengatur ulang password akun Remove Laboratory.\n\n" +
+    "Kode OTP kamu: " + otp + "\n\n" +
+    "Kode ini berlaku selama 10 menit dan hanya dapat digunakan satu kali. " +
+    "Jangan berikan kode ini kepada siapa pun.\n\n" +
+    "Jika kamu tidak meminta reset password, abaikan email ini.\n\n" +
+    "Remove Laboratory";
+
+  try {
+    MailApp.sendEmail({
+      to: email,
+      subject: subject,
+      body: body,
+      name: "Remove Laboratory"
+    });
+  } catch (err) {
+    cache.remove(key);
+    return {
+      success: false,
+      message: "Email OTP gagal dikirim. Pastikan izin MailApp sudah diberikan pada Apps Script."
+    };
+  }
+
+  return { success: true, message: genericMessage };
+}
+
+function handleResetPassword_(payload) {
+  const email = String(payload.email || "").trim().toLowerCase();
+  const otp = String(payload.otp || "").trim();
+  const newPassword = String(payload.new_password || "");
+  const confirmPassword = String(payload.confirm_password || "");
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { success: false, message: "Email tidak valid." };
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    return { success: false, message: "OTP harus terdiri dari 6 angka." };
+  }
+  if (newPassword.length < 8) {
+    return { success: false, message: "Password baru minimal 8 karakter." };
+  }
+  if (newPassword !== confirmPassword) {
+    return { success: false, message: "Konfirmasi password tidak sama." };
+  }
+
+  const cache = CacheService.getScriptCache();
+  const key = passwordResetCacheKey_(email);
+  const raw = cache.get(key);
+
+  if (!raw) {
+    return { success: false, message: "OTP sudah kedaluwarsa atau belum diminta. Minta OTP baru." };
+  }
+
+  let record;
+  try {
+    record = JSON.parse(raw);
+  } catch (err) {
+    cache.remove(key);
+    return { success: false, message: "Data OTP tidak valid. Minta OTP baru." };
+  }
+
+  if (record.attempts >= 5) {
+    cache.remove(key);
+    return { success: false, message: "Batas percobaan OTP tercapai. Minta OTP baru." };
+  }
+
+  const suppliedHash = makePasswordHash_(otp, record.salt);
+  if (suppliedHash !== record.otp_hash) {
+    record.attempts += 1;
+    const remaining = 5 - record.attempts;
+    if (remaining <= 0) {
+      cache.remove(key);
+      return { success: false, message: "Batas percobaan OTP tercapai. Minta OTP baru." };
+    }
+    cache.put(key, JSON.stringify(record), 600);
+    return { success: false, message: "Kode OTP salah. Sisa percobaan: " + remaining + "." };
+  }
+
+  const sheet = getSheet_("Users", RL_HEADERS.Users);
+  const map = headerMap_(sheet);
+  const rows = sheet.getDataRange().getValues();
+  let rowNumber = 0;
+  let userId = "";
+
+  for (let i = 1; i < rows.length; i++) {
+    const rowEmail = String(cell_(rows[i], map, "email") || "").trim().toLowerCase();
+    if (rowEmail === email && String(cell_(rows[i], map, "user_id") || "") === record.user_id) {
+      const status = String(cell_(rows[i], map, "account_status") || "active").toLowerCase();
+      if (status !== "active") {
+        cache.remove(key);
+        return { success: false, message: "Akun sedang dinonaktifkan. Hubungi Remove Laboratory." };
+      }
+      rowNumber = i + 1;
+      userId = record.user_id;
+      break;
+    }
+  }
+
+  if (!rowNumber) {
+    cache.remove(key);
+    return { success: false, message: "Akun tidak ditemukan atau data akun berubah. Minta OTP baru." };
+  }
+
+  const salt = makeSalt_();
+  const passwordHash = salt + ":" + makePasswordHash_(newPassword, salt);
+  sheet.getRange(rowNumber, map.password + 1).setValue(passwordHash);
+  SpreadsheetApp.flush();
+
+  // Increment account auth version to revoke all previously issued sessions.
+  const props = PropertiesService.getScriptProperties();
+  const versionKey = "RL_AUTH_VERSION_" + userId;
+  const currentVersion = Number(props.getProperty(versionKey) || 0);
+  props.setProperty(versionKey, String(currentVersion + 1));
+
+  cache.remove(key);
+  cache.remove(key + "_cooldown");
+
+  return {
+    success: true,
+    message: "Password berhasil diubah. Silakan login kembali dengan password baru."
   };
 }
 
@@ -5268,3 +5484,14 @@ function handleGetOwnerFinanceDashboard_(params) {
   };
 }
 
+
+
+/**
+ * Jalankan sekali dari Apps Script Editor untuk meminta izin pengiriman email.
+ * Tidak mengirim email; hanya memicu otorisasi MailApp.
+ */
+function authorizePasswordResetMail() {
+  const remaining = MailApp.getRemainingDailyQuota();
+  Logger.log("Kuota email tersisa hari ini: " + remaining);
+  return "Izin MailApp siap digunakan.";
+}

@@ -135,8 +135,12 @@
       <input id="regName" placeholder="Removerlab Shoes Care" required>
       <label>Email</label>
       <input id="regEmail" type="email" placeholder="emailgeng@gmail.com" required>
-      <label>No WA / Phone (format 628xxxxx)</label>
-      <input id="regPhone" placeholder="6288219502862" required>
+      <label>No. WhatsApp / Phone</label>
+      <input id="regPhone" type="tel" inputmode="numeric" autocomplete="tel"
+             placeholder="08xxxxxxxxxx atau 8xxxxxxxxxx"
+             oninput="cleanRegisterPhoneInput(this)"
+             onblur="formatRegisterPhone62(this)" required>
+      <div class="hint">Nomor akan otomatis disimpan dengan awalan <strong>62</strong>. Contoh: 081234567890 menjadi 6281234567890.</div>
       <label>Kota / City</label>
       <input id="regCity" placeholder="Mataram" required>
       <label>Password</label>
@@ -203,8 +207,38 @@
     atmViewport.addEventListener("touchend", startCardAutoSlide, { passive: true });
   }
 
+  // Normalisasi nomor registrasi ke format internasional Indonesia (62).
+  // Mendukung input 08..., 8..., 62..., dan +62....
+  function normalizeRegisterPhone62(value) {
+    let digits = String(value || "").replace(/\D/g, "");
+    if (!digits) return "";
+
+    if (digits.startsWith("0062")) digits = digits.slice(2);
+    if (digits.startsWith("62")) return digits;
+    if (digits.startsWith("0")) return "62" + digits.slice(1);
+    if (digits.startsWith("8")) return "62" + digits;
+
+    return digits;
+  }
+
+  function cleanRegisterPhoneInput(input) {
+    if (!input) return;
+    // Hanya izinkan angka; konversi nomor dilakukan saat blur agar
+    // pengguna tetap bisa mengetik awalan "08" tanpa input terpotong.
+    input.value = String(input.value || "").replace(/[^0-9+]/g, "");
+    if (input.value.startsWith("+")) {
+      input.value = "+" + input.value.slice(1).replace(/\+/g, "");
+    }
+  }
+
+  function formatRegisterPhone62(input) {
+    if (!input) return;
+    const normalized = normalizeRegisterPhone62(input.value);
+    input.value = normalized;
+  }
+
   function phone62(val) {
-    return typeof normalizePhone62 === "function" ? normalizePhone62(val) : String(val || "").replace(/\D/g, "");
+    return normalizeRegisterPhone62(val);
   }
 
   function setBtnLoading(btn, isLoading, loadingText, defaultText) {
@@ -378,7 +412,7 @@
     const rawName = document.getElementById("regName").value.trim().replace(/\s+/g, " ");
     const rawEmail = document.getElementById("regEmail").value.trim();
     const rawPhone = document.getElementById("regPhone").value.trim();
-    const cleanPhone = phone62(rawPhone);
+    const cleanPhone = normalizeRegisterPhone62(rawPhone);
     const rawCity = document.getElementById("regCity").value.trim();
     const rawPass = document.getElementById("regPass").value;
 
@@ -397,9 +431,9 @@
       return showError("Format email tidak valid. Contoh: emailgeng@gmail.com");
     }
 
-    if (cleanPhone.length < 10) {
+    if (!/^628[0-9]{7,12}$/.test(cleanPhone)) {
       document.getElementById("regPhone").focus();
-      return showError("Nomor WA tidak valid. Gunakan format 628xxxxx.");
+      return showError("Nomor WA tidak valid. Masukkan nomor Indonesia yang aktif, contoh 081234567890. Sistem akan mengubahnya menjadi 6281234567890.");
     }
 
     if (rawPass.length < 6) {

@@ -49,7 +49,8 @@ const RL_HEADERS = {
     "offered_at", "responded_at", "approved_at", "updated_at",
     "washing_by", "washing_name", "started_at",
     "handed_over_by", "handed_over_name", "handed_over_at",
-    "payment_received_by", "payment_received_name", "payment_received_at"
+    "payment_received_by", "payment_received_name", "payment_received_at",
+    "delivery_option", "delivery_fee", "estimated_treatment_total", "estimated_total"
   ],
   OrderLogs: [
     "log_id", "order_id", "actor_id", "actor_name", "action",
@@ -127,6 +128,13 @@ function doPost(e) {
 
     if (!requestId) {
       throw new Error("request_id wajib dikirim.");
+    }
+
+    const cachedRequest = CacheService.getScriptCache().get("rl_req_" + requestId);
+    if (cachedRequest) {
+      return ContentService.createTextOutput(JSON.stringify({
+        accepted: true, request_id: requestId, duplicate: true
+      })).setMimeType(ContentService.MimeType.JSON);
     }
 
     let result;
@@ -553,8 +561,8 @@ function publicUser_(row, map) {
       cell_(row, map, "photo_url"),
       "w400"
     ),
-    role: String(cell_(row, map, "role") || "customer").toLowerCase(),
-    account_status: String(cell_(row, map, "account_status") || "active").toLowerCase()
+    role: String(cell_(row, map, "role") || "customer").trim().toLowerCase(),
+    account_status: String(cell_(row, map, "account_status") || "active").trim().toLowerCase()
   };
 }
 
@@ -1556,13 +1564,28 @@ function requireRole_(payload, allowedRoles) {
   const userId = requireSession_(payload);
   const found = findUserById_(userId);
   if (!found) throw new Error("Akun tidak ditemukan.");
-  if (found.user.account_status !== "active") throw new Error("Akun sedang dinonaktifkan.");
-  if (allowedRoles.indexOf(found.user.role) === -1) throw new Error("Akses ditolak. Role akun tidak memiliki izin.");
+
+  // Normalisasi untuk menjaga kompatibilitas akun lama yang nilai role/status
+  // di Google Sheets mungkin memiliki spasi di awal/akhir.
+  const role = String(found.user.role || "customer").trim().toLowerCase();
+  const accountStatus = String(found.user.account_status || "active").trim().toLowerCase();
+  const normalizedAllowedRoles = (allowedRoles || [])
+    .map(roleName => String(roleName || "").trim().toLowerCase());
+
+  if (accountStatus !== "active") {
+    throw new Error("Akun sedang dinonaktifkan. Hubungi Remove Laboratory.");
+  }
+
+  if (normalizedAllowedRoles.indexOf(role) === -1) {
+    throw new Error("Akses ditolak. Role akun (" + (role || "kosong") + ") tidak memiliki izin.");
+  }
+
+  found.user.role = role;
+  found.user.account_status = accountStatus;
   return found;
 }
 
-function appendOrderLog_(orderId, actor, action, oldStatus, newStatus, notes) {
-  const sheet = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+function buildOrderLogRow_(sheet, orderId, actor, action, oldStatus, newStatus, notes) {
   const map = headerMap_(sheet);
   const row = new Array(sheet.getLastColumn()).fill("");
   setCell_(row, map, "log_id", "LOG-" + Utilities.getUuid().slice(0, 10).toUpperCase());
@@ -1574,7 +1597,18 @@ function appendOrderLog_(orderId, actor, action, oldStatus, newStatus, notes) {
   setCell_(row, map, "new_status", newStatus || "");
   setCell_(row, map, "notes", notes || "");
   setCell_(row, map, "created_at", new Date());
-  sheet.appendRow(row);
+  return row;
+}
+
+function appendOrderLogsBatch_(rows) {
+  if (!rows || !rows.length) return;
+  const sheet = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+}
+
+function appendOrderLog_(orderId, actor, action, oldStatus, newStatus, notes) {
+  const sheet = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+  appendOrderLogsBatch_([buildOrderLogRow_(sheet, orderId, actor, action, oldStatus, newStatus, notes)]);
 }
 
 function readOrders_() {
@@ -1589,7 +1623,11 @@ function readOrders_() {
       order_id: String(cell_(r, map, "order_id")), order_group_id: String(cell_(r, map, "order_group_id")),
       user_id: String(cell_(r, map, "user_id")), shoe_id: String(cell_(r, map, "shoe_id")), username: String(cell_(r, map, "username")),
       customer_name: String(cell_(r, map, "customer_name")), phone: String(cell_(r, map, "phone")),
-      city: String(cell_(r, map, "city")), delivery_method: String(cell_(r, map, "delivery_method") || ""), shoe_model: String(cell_(r, map, "shoe_model")),
+      city: String(cell_(r, map, "city")), delivery_method: String(cell_(r, map, "delivery_method") || ""),
+      delivery_option: String(cell_(r, map, "delivery_option") || cell_(r, map, "delivery_method") || ""),
+      delivery_fee: Number(cell_(r, map, "delivery_fee") || 0),
+      estimated_treatment_total: Number(cell_(r, map, "estimated_treatment_total") || 0),
+      estimated_total: Number(cell_(r, map, "estimated_total") || 0), shoe_model: String(cell_(r, map, "shoe_model")),
       shoe_jenis: String(cell_(r, map, "shoe_jenis")), shoe_material: String(cell_(r, map, "shoe_material")),
       shoe_warna: String(cell_(r, map, "shoe_warna")), shoe_photo_url: displayDriveUrl_(cell_(r, map, "shoe_photo_url"), "w800"),
       customer_notes: String(cell_(r, map, "customer_notes")), service: String(cell_(r, map, "service")),
@@ -1624,10 +1662,15 @@ function handleCreateOrder_(payload) {
     return { success: false, message: safeError_(e) };
   }
 
-  const deliveryMethod = String(payload.delivery_method || "").trim().toUpperCase();
-  if (!["ANTAR", "PICKUP"].includes(deliveryMethod)) {
-    return { success: false, message: "Pilih metode Antar atau Pickup terlebih dahulu." };
-  }
+  // delivery_option adalah pilihan baru; delivery_method tetap kompatibel dengan frontend lama.
+  const requestedOption = String(payload.delivery_option || payload.delivery_method || "").trim().toUpperCase();
+  const deliveryOption = ["ANTAR", "PICKUP", "PICKUP_DELIVERY"].includes(requestedOption) ? requestedOption : "";
+  if (!deliveryOption) return { success: false, message: "Pilih Antar Sendiri, Pickup, atau Pickup & Delivery." };
+  const expectedDeliveryFee = deliveryOption === "PICKUP" ? 10000 : (deliveryOption === "PICKUP_DELIVERY" ? 20000 : 0);
+  const deliveryFee = Number(payload.delivery_fee == null ? expectedDeliveryFee : payload.delivery_fee);
+  if (!Number.isFinite(deliveryFee) || deliveryFee !== expectedDeliveryFee) return { success: false, message: "Biaya pengiriman tidak valid. Muat ulang halaman dan coba lagi." };
+  const estimatedTreatmentTotal = Number(payload.estimated_treatment_total || 0);
+  if (!Number.isFinite(estimatedTreatmentTotal) || estimatedTreatmentTotal < 0) return { success: false, message: "Estimasi perawatan tidak valid." };
 
   // Kompatibel dengan format lama shoe_id, sekaligus menerima shoe_ids untuk banyak sepatu.
   let shoeIds = [];
@@ -1691,7 +1734,11 @@ function handleCreateOrder_(payload) {
       customer_name: customer.user.name,
       phone: customer.user.phone,
       city: customer.user.city,
-      delivery_method: deliveryMethod,
+      delivery_method: deliveryOption === "PICKUP_DELIVERY" ? "PICKUP" : deliveryOption,
+      delivery_option: deliveryOption,
+      delivery_fee: index === 0 ? deliveryFee : 0,
+      estimated_treatment_total: index === 0 ? estimatedTreatmentTotal : 0,
+      estimated_total: index === 0 ? estimatedTreatmentTotal + deliveryFee : 0,
       shoe_model: cell_(shoe, sm, "model"),
       shoe_jenis: cell_(shoe, sm, "jenis"),
       shoe_material: cell_(shoe, sm, "material"),
@@ -1720,10 +1767,11 @@ function handleCreateOrder_(payload) {
   sheet.getRange(firstRow, 1, rows.length, sheet.getLastColumn()).setValues(rows);
   SpreadsheetApp.flush();
 
-  createdOrderIds.forEach(orderId => {
-    appendOrderLog_(orderId, customer.user, "ORDER_CREATED", "", "PENDING",
-      "Pengajuan multi-sepatu " + groupId);
-  });
+  const orderLogSheet = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+  const orderLogRows = createdOrderIds.map(orderId =>
+    buildOrderLogRow_(orderLogSheet, orderId, customer.user, "ORDER_CREATED", "", "PENDING",
+      "Pengajuan multi-sepatu " + groupId));
+  appendOrderLogsBatch_(orderLogRows);
 
   return {
     success: true,
@@ -1970,6 +2018,9 @@ function handleConfirmOrderGroup_(payload) {
   // PIN Owner hanya dipakai untuk koreksi setelah transaksi berstatus READY.
 
   const data = readOrders_();
+  const groupOrders = data.orders.filter(o => o.order_group_id === groupId);
+  if (!groupOrders.length) return { success: false, message: "Transaksi tidak ditemukan." };
+  const deliveryFee = groupOrders.reduce((sum, o) => sum + Number(o.delivery_fee || 0), 0);
   const updates = [];
   const seen = {};
   for (const item of items) {
@@ -1988,10 +2039,14 @@ function handleConfirmOrderGroup_(payload) {
     const row = data.sheet.getRange(order._row, 1, 1, data.sheet.getLastColumn()).getValues()[0];
     setCell_(row, data.map, "service", service);
     setCell_(row, data.map, "addons", String(item.addons || "").trim());
-    setCell_(row, data.map, "price", price);
+    const allocatedDeliveryFee = updates.length === 0 ? deliveryFee : 0;
+    setCell_(row, data.map, "price", price + allocatedDeliveryFee);
+    const cashierNote = String(item.cashier_notes || "").trim();
+    setCell_(row, data.map, "cashier_notes", allocatedDeliveryFee
+      ? (cashierNote ? cashierNote + " | " : "") + "Biaya pengiriman Rp" + allocatedDeliveryFee + " (sekali per transaksi)."
+      : cashierNote);
     setCell_(row, data.map, "cashier_id", cashier.user.user_id);
     setCell_(row, data.map, "cashier_name", cashier.user.name || "");
-    setCell_(row, data.map, "cashier_notes", String(item.cashier_notes || "").trim());
     setCell_(row, data.map, "status", "APPROVED");
     setCell_(row, data.map, "payment_method", paymentMethod === "UNPAID" ? "" : paymentMethod);
     setCell_(row, data.map, "payment_status", paymentMethod === "UNPAID" ? "UNPAID" : "PAID");
@@ -2001,15 +2056,29 @@ function handleConfirmOrderGroup_(payload) {
     setCell_(row, data.map, "offered_at", new Date());
     setCell_(row, data.map, "approved_at", new Date());
     setCell_(row, data.map, "updated_at", new Date());
-    updates.push({ rowNumber: order._row, row: row, order: order, service: service, price: price });
+    updates.push({ rowNumber: order._row, row: row, order: order, service: service, price: price + (updates.length === 0 ? deliveryFee : 0) });
   }
 
   // Semua item diperiksa dan divalidasi sebelum ada perubahan di spreadsheet.
-  updates.forEach(u => data.sheet.getRange(u.rowNumber, 1, 1, u.row.length).setValues([u.row]));
+  const firstRow = Math.min.apply(null, updates.map(u => u.rowNumber));
+  const lastRow = Math.max.apply(null, updates.map(u => u.rowNumber));
+  const block = data.sheet.getRange(firstRow, 1, lastRow - firstRow + 1, data.sheet.getLastColumn()).getValues();
+  updates.forEach(u => { block[u.rowNumber - firstRow] = u.row; });
+  data.sheet.getRange(firstRow, 1, block.length, data.sheet.getLastColumn()).setValues(block);
   SpreadsheetApp.flush();
+
   const paymentLabel = paymentMethod === "UNPAID" ? "BELUM BAYAR" : paymentMethod;
-  updates.forEach(u => appendOrderLog_(u.order.order_id, cashier.user, paymentMethod === "UNPAID" ? "BOOTBLACK_CONFIRMED_UNPAID" : "BOOTBLACK_CONFIRMED_AND_PAID", u.order.status, "APPROVED", u.service + " / Rp" + u.price + " / " + paymentLabel));
-  return { success: true, status: "APPROVED", confirmed_count: updates.length, payment_method: paymentMethod, payment_status: paymentMethod === "UNPAID" ? "UNPAID" : "PAID", message: updates.length + " sepatu berhasil dikonfirmasi. " + (paymentMethod === "UNPAID" ? "Status pembayaran: BELUM BAYAR." : "Pembayaran " + paymentMethod + " tercatat lunas.") };
+  const logSheet = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+  const logRows = updates.map(u => buildOrderLogRow_(logSheet, u.order.order_id, cashier.user,
+    paymentMethod === "UNPAID" ? "BOOTBLACK_CONFIRMED_UNPAID" : "BOOTBLACK_CONFIRMED_AND_PAID",
+    u.order.status, "APPROVED", u.service + " / Rp" + u.price + " / " + paymentLabel));
+  appendOrderLogsBatch_(logRows);
+  const total = updates.reduce((sum, u) => sum + u.price, 0);
+  return { success: true, status: "APPROVED", confirmed_count: updates.length, payment_method: paymentMethod,
+    payment_status: paymentMethod === "UNPAID" ? "UNPAID" : "PAID", delivery_fee: deliveryFee, total: total,
+    message: updates.length + " sepatu berhasil dikonfirmasi. " +
+      (deliveryFee ? "Termasuk biaya pengiriman Rp" + deliveryFee + ". " : "") +
+      (paymentMethod === "UNPAID" ? "Status pembayaran: BELUM BAYAR." : "Pembayaran " + paymentMethod + " tercatat lunas.") };
 }
 
 function handleCreateWalkInOrder_(payload) {

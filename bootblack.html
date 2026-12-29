@@ -95,9 +95,9 @@ function renderItem(o){
  }else if(o.status==='PENDING'||o.status==='WAITING_CUSTOMER'){
   const svc=o.service||'Deep Clean';
   const price=Number(o.price||45000);
-  action='<div class="confirm-controls"><label>Layanan<select id="service_'+safe(o.order_id)+'" onchange="setConfirmBasePrice(this)"><option '+(svc==='Deep Clean'?'selected':'')+'>Deep Clean</option><option '+(svc==='Fast Clean'?'selected':'')+'>Fast Clean</option><option '+(svc==='Deep Clean Express'?'selected':'')+'>Deep Clean Express</option><option '+(svc==='Reglue'?'selected':'')+'>Reglue</option><option '+(svc==='Recolor'?'selected':'')+'>Recolor</option></select></label><label>Harga<div class="price-adjust"><button type="button" onclick="adjustConfirmPrice(\''+safe(o.order_id)+'\',-5000)">−</button><input id="price_'+safe(o.order_id)+'" type="number" min="0" step="5000" value="'+price+'"><button type="button" onclick="adjustConfirmPrice(\''+safe(o.order_id)+'\',5000)">+</button></div></label></div><div class="muted">Harga otomatis mengikuti layanan. Penyesuaian harga memerlukan PIN Owner.</div>';
+  action='<div class="confirm-controls"><label>Layanan<select id="service_'+safe(o.order_id)+'" onchange="setConfirmBasePrice(this)"><option '+(svc==='Deep Clean'?'selected':'')+'>Deep Clean</option><option '+(svc==='Fast Clean'?'selected':'')+'>Fast Clean</option><option '+(svc==='Deep Clean Express'?'selected':'')+'>Deep Clean Express</option><option '+(svc==='Reglue'?'selected':'')+'>Reglue</option><option '+(svc==='Recolor'?'selected':'')+'>Recolor</option></select></label><label>Harga<div class="price-adjust"><button type="button" onclick="adjustConfirmPrice(\''+safe(o.order_id)+'\',-5000)">−</button><input id="price_'+safe(o.order_id)+'" type="number" min="0" step="5000" value="'+price+'"><button type="button" onclick="adjustConfirmPrice(\''+safe(o.order_id)+'\',5000)">+</button></div></label></div><div class="muted">Harga boleh disesuaikan sebelum konfirmasi. Setelah sepatu siap diambil, koreksi harga memerlukan PIN Owner.</div>';
  }else if(o.status==='READY'){
-  action='<div class="notice">Sepatu sudah siap diambil.'+(String(o.payment_status||'').toUpperCase()==='PAID'?' Pembayaran sudah tercatat saat sepatu masuk.':' Pilih metode pembayaran di bawah.')+'</div>'+(String(o.payment_status||'').toUpperCase()!=='PAID'?'<div class="payment-choice"><button type="button" class="active" data-shoe-pay="CASH" onclick="chooseShoePayment(\''+safe(o.order_id)+'\',\'CASH\',this)">💵 Tunai</button><button type="button" data-shoe-pay="QRIS" onclick="chooseShoePayment(\''+safe(o.order_id)+'\',\'QRIS\',this)">▦ QRIS</button></div>':'')+'<button class="btn" type="button" onclick="completeReadyShoe(this,\''+safe(o.order_id)+'\')">Serahkan ke Pelanggan</button>';
+  action='<div class="notice">Sepatu sudah siap diambil.'+(String(o.payment_status||'').toUpperCase()==='PAID'?' Pembayaran sudah tercatat saat sepatu masuk.':' Pilih metode pembayaran di bawah.')+'</div><div class="confirm-controls"><label>Koreksi harga (Rp)<input id="ready_price_'+safe(o.order_id)+'" type="number" min="0" step="1000" value="'+Number(o.price||0)+'"></label><button class="btn light" type="button" onclick="adjustReadyPrice(this,\''+safe(o.order_id)+'\')">Simpan koreksi harga · PIN Owner</button></div>'+(String(o.payment_status||'').toUpperCase()!=='PAID'?'<div class="payment-choice"><button type="button" class="active" data-shoe-pay="CASH" onclick="chooseShoePayment(\''+safe(o.order_id)+'\',\'CASH\',this)">💵 Tunai</button><button type="button" data-shoe-pay="QRIS" onclick="chooseShoePayment(\''+safe(o.order_id)+'\',\'QRIS\',this)">▦ QRIS</button></div>':'')+'<button class="btn" type="button" onclick="completeReadyShoe(this,\''+safe(o.order_id)+'\')">Serahkan ke Pelanggan</button>';
  }
  return '<div class="item-detail"><div class="detail-top"><div class="thumb">'+(o.shoe_photo_url?'<img src="'+safe(o.shoe_photo_url)+'" alt="Foto '+safe(o.shoe_model)+'">':'👟')+'</div><div style="min-width:0"><h3>'+safe(o.shoe_model||'Sepatu')+'</h3><div class="muted">'+safe(o.shoe_jenis)+' · '+safe(o.shoe_material)+' · '+safe(o.shoe_warna)+'</div><span class="pill">'+safe(statusLabel(o.status))+'</span></div></div><div class="fields"><div><label>Catatan pelanggan</label><div class="muted">'+safe(o.customer_notes||'-')+'</div></div><div class="muted">Layanan: '+safe(o.service||'Menunggu konfirmasi')+' · '+money(o.price)+'</div>'+(o.washing_name?'<div class="muted">Bootblack: '+safe(o.washing_name)+(o.started_at?' · Mulai: '+safe(o.started_at):'')+'</div>':'')+action+'</div></div>';
 }
@@ -120,6 +120,17 @@ async function completeReadyGroup(btn,groupId){
   let payment_method='';
   if(unpaid){payment_method=$('handoverPaymentMethod')?$('handoverPaymentMethod').value:'';if(!['CASH','QRIS'].includes(payment_method)){notice('Pilih Tunai atau QRIS terlebih dahulu.');return;}}
   const r=await callApi('updateOrderGroupStatus',{order_group_id:groupId,status:'COMPLETED',payment_method});
+  notice(r.message||'');if(r.success)await loadCashier();
+ });
+}
+async function adjustReadyPrice(btn,orderId){
+ return withLoading(btn,async()=>{
+  const input=$('ready_price_'+orderId);if(!input)return;
+  const price=Number(input.value);
+  if(!Number.isFinite(price)||price<0){notice('Masukkan harga yang valid.');input.focus();return;}
+  const owner_pin=prompt('Koreksi harga setelah transaksi diproses memerlukan PIN Owner 6 angka:')||'';
+  if(!owner_pin)return;
+  const r=await callApi('adjustConfirmedOrderPrice',{order_id:orderId,price,owner_pin});
   notice(r.message||'');if(r.success)await loadCashier();
  });
 }
@@ -196,11 +207,8 @@ async function confirmTransaction(btn,groupId){
   const t=transactions.find(x=>x.id===groupId);if(!t)return;
   const items=t.items.filter(o=>['PENDING','WAITING_CUSTOMER'].includes(o.status)).map(o=>({order_id:o.order_id,service:$('service_'+o.order_id).value,price:$('price_'+o.order_id).value,addons:o.addons||'',cashier_notes:'Dikonfirmasi Bootblack'}));
   if(!items.length)return;
-  const hasCorrection=items.some(x=>{const base=serviceBasePrice(x.service);return base!==null&&Number(x.price)!==base});
-  const owner_pin=hasCorrection?prompt('Harga diubah dari tarif standar. Masukkan PIN Owner 6 angka untuk mengesahkan:')||'':'';
-  if(hasCorrection&&!owner_pin)return;
   const payment_method=$('confirmPaymentMethod')?$('confirmPaymentMethod').value:'CASH';
-  const r=await callApi('confirmOrderGroup',{order_group_id:groupId,items:items,owner_pin,payment_method});notice(r.message||'');if(r.success)await loadCashier();
+  const r=await callApi('confirmOrderGroup',{order_group_id:groupId,items:items,payment_method});notice(r.message||'');if(r.success)await loadCashier();
  });
 }
 function transactionWhatsApp(t){

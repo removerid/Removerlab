@@ -537,6 +537,7 @@ async function callApi(action, payload = {}) {
     "rejectOrder",
     "respondOrderOffer",
     "updateOrderStatus",
+    "adjustConfirmedOrderPrice",
     "updateOrderGroupStatus",
     "setUserRole",
     "saveManagerHubItem",

@@ -146,6 +146,7 @@ function doPost(e) {
       "rejectOrder",
       "respondOrderOffer",
       "updateOrderStatus",
+      "adjustConfirmedOrderPrice",
       "updateOrderGroupStatus",
       "setUserRole"
     ];
@@ -244,6 +245,9 @@ function dispatchPostAction_(action, payload) {
 
     case "updateOrderStatus":
       return handleUpdateOrderStatus_(payload);
+
+    case "adjustConfirmedOrderPrice":
+      return handleAdjustConfirmedOrderPrice_(payload);
 
     case "updateOrderGroupStatus":
       return handleUpdateOrderGroupStatus_(payload);
@@ -1962,16 +1966,8 @@ function handleConfirmOrderGroup_(payload) {
   if (!groupId || !items.length) return { success: false, message: "Transaksi atau daftar sepatu tidak valid." };
   if (items.length > 20) return { success: false, message: "Maksimal 20 sepatu dalam satu transaksi." };
 
-  // Harga standar otomatis mengikuti layanan. Harga di luar tarif standar
-  // adalah koreksi dan wajib disahkan dengan PIN Owner.
-  const hasPriceCorrection = items.some(item => {
-    const base = defaultServicePrice_(item.service);
-    return base !== null && Number(item.price) !== base;
-  });
-  if (hasPriceCorrection) {
-    const pinCheck = verifyOwnerPin_(payload.owner_pin || "");
-    if (!pinCheck.ok) return { success: false, message: pinCheck.message };
-  }
+  // Harga pada tahap konfirmasi awal boleh ditentukan petugas tanpa PIN Owner.
+  // PIN Owner hanya dipakai untuk koreksi setelah transaksi berstatus READY.
 
   const data = readOrders_();
   const updates = [];
@@ -2219,6 +2215,48 @@ function backfillTreatmentsFromCompletedOrders() {
     alreadyRecorded: skippedExisting,
     walkInSkipped: skippedWalkIn,
     message: rowsToAppend.length + " treatment historis berhasil dibuat. " + skippedExisting + " sudah tercatat; " + skippedWalkIn + " walk-in dilewati."
+  };
+}
+
+function handleAdjustConfirmedOrderPrice_(payload) {
+  let staff;
+  try { staff = requireRole_(payload, ["bootblack", "manager", "owner"]); }
+  catch (e) { return { success: false, message: safeError_(e) }; }
+
+  const orderId = String(payload.order_id || "").trim();
+  const nextPrice = Number(payload.price);
+  const pin = String(payload.owner_pin || "").trim();
+  if (!orderId) return { success: false, message: "ID sepatu tidak ditemukan." };
+  if (!Number.isFinite(nextPrice) || nextPrice < 0) return { success: false, message: "Harga baru tidak valid." };
+
+  const found = findOrderRow_(orderId);
+  if (!found) return { success: false, message: "Sepatu tidak ditemukan." };
+  if (String(found.order.status || "").toUpperCase() !== "READY") {
+    return { success: false, message: "Koreksi harga hanya tersedia saat sepatu sudah siap diambil." };
+  }
+
+  const pinCheck = verifyOwnerPin_(pin);
+  if (!pinCheck.ok) return { success: false, message: pinCheck.message };
+
+  const oldPrice = Number(found.order.price || 0);
+  if (oldPrice === nextPrice) {
+    return { success: true, price: nextPrice, message: "Harga tidak berubah." };
+  }
+
+  setCell_(found.row, found.map, "price", nextPrice);
+  setCell_(found.row, found.map, "updated_at", new Date());
+  found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
+  SpreadsheetApp.flush();
+
+  appendOrderLog_(orderId, staff.user, "PRICE_ADJUSTED_OWNER_PIN", "READY", "READY",
+    "Koreksi harga dengan PIN Owner: Rp" + oldPrice + " → Rp" + nextPrice);
+
+  return {
+    success: true,
+    order_id: orderId,
+    old_price: oldPrice,
+    price: nextPrice,
+    message: "Koreksi harga berhasil disimpan dan tercatat di riwayat transaksi."
   };
 }
 

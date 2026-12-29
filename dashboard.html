@@ -306,7 +306,7 @@
       </div>
 
       <div id="listSepatu" class="list-scroll">Memuat...</div>
-      <button type="button" id="btnOpenShoeRack" class="btn btn-black" onclick="openShoeRack()" style="width:100%;margin:16px 0 2px">Lihat Rak Sepatuku</button>
+      <button type="button" id="btnOpenShoeRack" class="btn btn-black" onclick="openShoeRack()" style="width:100%;margin:16px 0 2px">👟 Lihat Rak Sepatuku &amp; Kirim Sepatu</button>
     </div>
 
 
@@ -1024,19 +1024,25 @@
       closeShoeRack();
       const customerName = currentUser.name || "Customer Remove Geng";
       const customerPhone = currentUser.phone || "-";
+      const deliveryIcon = deliveryMethod === "PICKUP" ? "🚚" : "🏃";
+      const deliveryDescription = deliveryMethod === "PICKUP"
+        ? "Pickup — sepatu dijemput oleh tim Remove Laboratory."
+        : "Antar sendiri — saya mengantarkan sepatu ke outlet Remove Laboratory.";
       const waMessage = [
-        "Halo Remove Laboratory, saya ingin mengonfirmasi pengajuan sepatu.",
+        "Halo *Remove Laboratory* 🧼,",
+        "Saya ingin mengonfirmasi pengajuan sepatu 👟.",
         "",
-        "Nama: " + customerName,
-        "No. WhatsApp: " + customerPhone,
-        "ID Transaksi: " + (result.order_group_id || "-"),
-        "Jumlah sepatu: " + (result.total_shoes || selected.length),
-        "Metode: " + deliveryLabel,
-        "Daftar sepatu:",
+        "*Nama:* " + customerName,
+        "*No. WhatsApp:* " + customerPhone,
+        "*ID Transaksi:* " + (result.order_group_id || "-"),
+        "*Jumlah sepatu:* " + (result.total_shoes || selected.length),
+        "*Metode pengiriman:* " + deliveryIcon + " " + deliveryDescription,
+        "",
+        "*Daftar sepatu:*",
         ...selected.map((shoe, index) => (index + 1) + ". " + (shoe.model || "Sepatu")),
         "",
-        "Mohon dibantu untuk proses selanjutnya. Terima kasih."
-      ].join("\n");
+        "Mohon dibantu untuk proses selanjutnya. Terima kasih. 😊"
+      ].join("\\n");
       const waUrl = "https://wa.me/6288219502862?text=" + encodeURIComponent(waMessage);
       if (waTab && !waTab.closed) {
         waTab.location.href = waUrl;

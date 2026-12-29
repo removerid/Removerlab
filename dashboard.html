@@ -74,6 +74,10 @@
   .shoe-carousel-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px}
   .shoe-dot{width:8px;height:8px;border-radius:50%;background:#ccc;border:0;padding:0}
   .shoe-dot.active{width:24px;border-radius:10px;background:#111}
+  .rack-head-actions{display:flex;align-items:center;gap:8px}
+  .rack-delete-btn{display:grid;place-items:center;color:#b42318;border:1px solid #f0d4d1;background:#fff7f6}
+  .rack-delete-btn:disabled{opacity:.35;cursor:not-allowed}
+  .rack-delete-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .rack-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .rack-item{border:1px solid #e5e5e5;border-radius:14px;padding:10px;background:#fff;cursor:pointer;text-align:left;color:#111}
   .rack-item.selected{border:2px solid #111;background:#f7f7f7;padding:9px}
@@ -325,7 +329,7 @@
   </div>
 </div>
 
-<div id="shoeRackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shoeRackTitle" onclick="if(event.target===this)closeShoeRack()"><div class="modal-dialog"><div class="modal-head"><div><h2 id="shoeRackTitle">Rak Sepatuku</h2><p style="font-size:12px;color:#777;margin-top:4px">Pilih satu atau beberapa sepatu yang ingin kamu kirim.</p></div><button type="button" class="modal-close" onclick="closeShoeRack()">×</button></div><div id="shoeRackGrid" class="rack-grid"></div>
+<div id="shoeRackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shoeRackTitle" onclick="if(event.target===this)closeShoeRack()"><div class="modal-dialog"><div class="modal-head"><div><h2 id="shoeRackTitle">Rak Sepatuku</h2><p style="font-size:12px;color:#777;margin-top:4px">Pilih satu atau beberapa sepatu yang ingin kamu kirim.</p></div><div class="rack-head-actions"><button type="button" id="btnDeleteRackShoe" class="modal-close rack-delete-btn" onclick="deleteSelectedRackShoe()" title="Hapus barang yang dipilih" aria-label="Hapus barang yang dipilih" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button><button type="button" class="modal-close" onclick="closeShoeRack()" aria-label="Tutup">×</button></div></div><div id="shoeRackGrid" class="rack-grid"></div>
 <div class="delivery-choice" style="margin-top:18px">
   <div style="font-weight:800;font-size:13px;margin-bottom:9px">Metode pengiriman</div>
   <label class="delivery-option"><input type="radio" name="deliveryMethod" value="ANTAR"><span><b>Antar sendiri</b><small>Geng mengantarkan sepatu ke outlet Remove Laboratory.</small></span></label>
@@ -878,6 +882,13 @@
     const btn = document.getElementById("btnRackSubmit");
     if (count) count.textContent = selectedShoeIds.size + " sepatu dipilih";
     if (btn) btn.disabled = selectedShoeIds.size === 0;
+    const deleteBtn = document.getElementById("btnDeleteRackShoe");
+    if (deleteBtn) {
+      deleteBtn.disabled = selectedShoeIds.size !== 1;
+      deleteBtn.title = selectedShoeIds.size > 1
+        ? "Pilih tepat satu barang untuk dihapus"
+        : "Hapus barang yang dipilih";
+    }
     document.querySelectorAll(".rack-item").forEach(card => {
       const id = card.getAttribute("data-shoe-id");
       const chosen = selectedShoeIds.has(String(id));
@@ -918,6 +929,50 @@
   function closeShoeRack() {
     document.getElementById("shoeRackModal").classList.add("hidden");
     document.body.style.overflow = "";
+  }
+
+  async function deleteSelectedRackShoe() {
+    if (selectedShoeIds.size !== 1) {
+      alert("Pilih tepat satu barang yang ingin dihapus.");
+      return;
+    }
+
+    const shoeId = Array.from(selectedShoeIds)[0];
+    const shoe = dashboardShoes.find(item => String(item.shoe_id) === shoeId);
+    if (!shoe) {
+      alert("Data barang tidak ditemukan. Silakan refresh dashboard.");
+      return;
+    }
+
+    const itemName = shoe.model || shoe.jenis || "Barang";
+    const itemType = shoe.jenis ? " (" + shoe.jenis + ")" : "";
+    const confirmed = window.confirm(
+      "Hapus “" + itemName + itemType + "” dari Rak Sepatuku?\n\n" +
+      "Penghapusan tidak dapat dibatalkan dari dashboard.\n" +
+      "Jika barang sudah memiliki riwayat transaksi atau treatment, sistem akan menolak penghapusan agar riwayat tetap aman.\n\n" +
+      "Apakah kamu yakin ingin melanjutkan?"
+    );
+    if (!confirmed) return;
+
+    const btn = document.getElementById("btnDeleteRackShoe");
+    setButtonLoading(btn, true, "Menghapus...");
+    try {
+      const result = await callApi("deleteShoe", { shoe_id: shoeId });
+      if (!result || !result.success) {
+        alert((result && result.message) || "Barang gagal dihapus.");
+        return;
+      }
+
+      selectedShoeIds.delete(shoeId);
+      closeShoeRack();
+      await loadDashboard();
+      alert(result.message || "Barang berhasil dihapus dari Rak Sepatuku.");
+    } catch (err) {
+      alert("Gagal menghapus barang: " + (err.message || "Terjadi kesalahan."));
+    } finally {
+      setButtonLoading(btn, false);
+      updateShoeSelectionBar();
+    }
   }
 
   let shoeCarouselIndex = 0;

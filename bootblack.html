@@ -325,7 +325,37 @@ async function confirmTransaction(btn,groupId){
 function transactionWhatsApp(t){
  const phone=normalizePhone62(t.phone);if(!phone)return '';
  const lines=t.items.map((o,i)=>(i+1)+'. '+o.shoe_model+' — '+(o.service||'-')+' ('+money(o.price)+')');
- const msg='Halo '+(t.customer_name||'Kak')+', kami dari Remove Laboratory menginformasikan bahwa seluruh sepatu dalam transaksi '+t.id+' sudah selesai dirawat dan siap diambil.\n\n'+lines.join('\n')+'\n\nTotal transaksi: '+money(t.total)+'\n\nTerima kasih telah mempercayakan perawatan sepatu kepada Remove Laboratory.\nKEMBALI BERGERAK DENGAN PERCAYA DIRI';
+ const msg=[
+  '*PEMBERITAHUAN SEPATU SIAP DIAMBIL*',
+  '',
+  '*REMOVE LABORATORY*',
+  '',
+  'Halo '+(t.customer_name||'Kak')+'! 😊',
+  '',
+  'Terima kasih telah mempercayakan perawatan sepatu kepada Remove Laboratory. 👟🧼',
+  '',
+  'Seluruh sepatu dalam transaksi kamu sudah selesai dirawat dan siap diambil.',
+  '',
+  '*DETAIL TRANSAKSI*',
+  '',
+  'ID Transaksi: '+t.id,
+  '',
+  'Jumlah sepatu: '+t.items.length,
+  '',
+  '*DAFTAR SEPATU*',
+  '',
+  ...lines,
+  '',
+  'Total pesanan: '+money(t.total),
+  '',
+  'Silakan datang ke outlet Remove Laboratory untuk mengambil sepatu kamu.',
+  '',
+  'Terima kasih! 💬',
+  '',
+  '*Remove Laboratory*',
+  '_KEMBALI BERGERAK DENGAN PERCAYA DIRI_',
+  'removerlab.store'
+ ].join('\\n');
  return 'https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
 }
 async function updateTransactionStatus(btn,groupId,status){

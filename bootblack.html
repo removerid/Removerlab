@@ -477,10 +477,15 @@ async function submitWalkIn(btn){
   n.textContent=r.message||'';
   if(r.success){
    const total=items.reduce((sum,item)=>sum+Number(item.price||0),0);
-   const lines=items.map((item,index)=>(index+1)+'. '+item.shoe_model+' — '+item.service+' ('+money(item.price)+')');
-   const trxId=r.order_group_id||'Walk-in';
+   const lines=items.map((item,index)=>{
+     const addon=item.addons&&String(item.addons).trim()? '\\n   Add-on: '+item.addons:'';
+     const note=item.customer_notes&&String(item.customer_notes).trim()? '\\n   Catatan: '+item.customer_notes:'';
+     return (index+1)+'. '+(item.shoe_model||'Sepatu')+' — '+(item.service||'Deep Clean')+' ('+money(item.price)+')'+addon+note;
+    });
+   const trxId=r.order_group_id||r.order_id||'Walk-in';
    const paymentName=payment_method==='QRIS'?'QRIS':(payment_method==='UNPAID'?'Belum Bayar':'Tunai');
-   const message='Halo '+customerName+', terima kasih sudah memilih Remove Laboratory. Berikut detail sepatu yang kami terima.\n\n'+lines.join('\n')+'\n\nJumlah sepatu: '+items.length+'\nTotal pembayaran: '+money(total)+'\nMetode pembayaran: '+paymentName+'\nStatus pembayaran: '+(payment_method==='UNPAID'?'BELUM LUNAS':'LUNAS')+'\nID Transaksi: '+trxId+'\n\nTransaksi sudah dikonfirmasi dan sepatu akan kami proses. Kami akan mengabari kembali saat sudah siap diambil.\n\nRemove Laboratory\nKEMBALI BERGERAK DENGAN PERCAYA DIRI';
+   const paymentStatus=payment_method==='UNPAID'?'🔴 BELUM LUNAS':'🟢 LUNAS';
+   const message='Halo '+customerName+'! 😊\\n\\nTerima kasih sudah mengirim sepatu ke *Remove Laboratory*. 👟✨\\n\\nPesanan kamu sudah kami periksa dan konfirmasi.\\n\\n*Detail Transaksi:*\\n'+lines.join('\\n')+'\\n\\nJumlah sepatu: '+items.length+'\\nTotal pesanan: '+money(total)+'\\nMetode pembayaran: '+paymentName+'\\nStatus pembayaran: '+paymentStatus+'\\nID Transaksi: '+trxId+'\\n\\nSepatu kamu akan segera kami proses. Kami akan mengabari kembali melalui WhatsApp saat seluruh sepatu sudah siap diambil. 💬\\n\\n*Remove Laboratory*\\n_KEMBALI BERGERAK DENGAN PERCAYA DIRI._';
    const wa='https://wa.me/'+normalizePhone62(phone)+'?text='+encodeURIComponent(message);
    if(waTab)waTab.location.href=wa;else window.open(wa,'_blank');
    $('walkinName').value='';$('walkinPhone').value='';$('walkinPaymentMethod').value='UNPAID';document.querySelectorAll('[data-walkin-pay]').forEach(b=>b.classList.toggle('active',b.dataset.walkinPay==='UNPAID'));$('walkinItems').innerHTML='';addWalkInRow();updateWalkInTotal();toggleWalkIn(false);

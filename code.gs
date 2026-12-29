@@ -57,13 +57,6 @@ const RL_HEADERS = {
   ]
 };
 
-// Satu sheet untuk seluruh administrasi Manager: target, agenda, catatan, dan laporan.
-const RL_MANAGER_HUB_HEADERS = [
-  "item_id", "type", "title", "content", "start_date", "end_date",
-  "target_value", "actual_value", "status", "visibility",
-  "created_by", "created_name", "created_role", "created_at", "updated_at"
-];
-
 /* =========================
    HTTP ENTRY POINTS
 ========================= */
@@ -79,7 +72,7 @@ function doGet(e) {
       result = {
         success: true,
         message: "Remove Laboratory API Ready",
-        version: "2.5.0"
+        version: "2.4.0"
       };
     } else if (action === "poll") {
       result = pollRequest_(p.request_id);
@@ -91,8 +84,6 @@ function doGet(e) {
       result = handleGetCashierDashboard_(p);
     } else if (action === "getManagerDashboard") {
       result = handleGetManagerDashboard_(p);
-    } else if (action === "getManagerHub") {
-      result = handleGetManagerHub_(p);
     } else if (action === "getOwnerDashboard") {
       result = handleGetOwnerDashboard_(p);
     } else if (action === "getOwnerFinanceDashboard") {
@@ -156,9 +147,7 @@ function doPost(e) {
       "respondOrderOffer",
       "updateOrderStatus",
       "updateOrderGroupStatus",
-      "setUserRole",
-      "saveManagerHubItem",
-      "updateManagerHubItem"
+      "setUserRole"
     ];
 
     if (writeActions.indexOf(action) !== -1) {
@@ -261,12 +250,6 @@ function dispatchPostAction_(action, payload) {
 
     case "setUserRole":
       return handleSetUserRole_(payload);
-
-    case "saveManagerHubItem":
-      return handleSaveManagerHubItem_(payload);
-
-    case "updateManagerHubItem":
-      return handleUpdateManagerHubItem_(payload);
 
     default:
       return {
@@ -1816,120 +1799,6 @@ function handleGetManagerDashboard_(params) {
   };
 }
 
-function managerHubSheet_() {
-  return getSheet_("ManagerHub", RL_MANAGER_HUB_HEADERS);
-}
-
-function managerHubRows_() {
-  const sheet = managerHubSheet_();
-  const map = headerMap_(sheet);
-  if (sheet.getLastRow() < 2) return [];
-  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues();
-  return values.map((row, index) => {
-    const item = {};
-    RL_MANAGER_HUB_HEADERS.forEach(key => item[key] = cell_(row, map, key));
-    item._row = index + 2;
-    return item;
-  }).filter(x => x.item_id);
-}
-
-function publicManagerHubItem_(x) {
-  return {
-    item_id: String(x.item_id || ""), type: String(x.type || ""),
-    title: String(x.title || ""), content: String(x.content || ""),
-    start_date: x.start_date || "", end_date: x.end_date || "",
-    target_value: Number(x.target_value || 0), actual_value: Number(x.actual_value || 0),
-    status: String(x.status || "OPEN"), visibility: String(x.visibility || ""),
-    created_by: String(x.created_by || ""), created_name: String(x.created_name || ""),
-    created_role: String(x.created_role || ""), created_at: x.created_at || "", updated_at: x.updated_at || ""
-  };
-}
-
-function handleGetManagerHub_(params) {
-  let actor;
-  try { actor = requireRole_(params, ["manager", "owner"]); }
-  catch (e) { return { success: false, message: safeError_(e) }; }
-  const isOwner = actor.user.role === "owner";
-  const items = managerHubRows_().filter(x => {
-    if (isOwner) return true;
-    if (["TARGET", "AGENDA", "NOTE_OWNER"].includes(String(x.type))) return true;
-    return String(x.created_by) === String(actor.user.user_id);
-  }).sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
-  return { success: true, items: items.map(publicManagerHubItem_), user: actor.user };
-}
-
-function handleSaveManagerHubItem_(payload) {
-  let actor;
-  try { actor = requireRole_(payload, ["manager", "owner"]); }
-  catch (e) { return { success: false, message: safeError_(e) }; }
-  const type = String(payload.type || "").trim().toUpperCase();
-  const allowed = ["TARGET", "AGENDA", "NOTE_OWNER", "NOTE_MANAGER", "REPORT"];
-  if (!allowed.includes(type)) return { success: false, message: "Jenis data ManagerHub tidak valid." };
-  if (type === "NOTE_OWNER" && actor.user.role !== "owner") return { success: false, message: "Hanya Owner yang dapat membuat arahan Owner." };
-  if (["NOTE_MANAGER", "REPORT"].includes(type) && actor.user.role !== "manager") return { success: false, message: "Jenis catatan ini khusus Manager." };
-  const title = String(payload.title || "").trim().slice(0, 160);
-  const content = String(payload.content || "").trim().slice(0, 5000);
-  if (!title) return { success: false, message: "Judul wajib diisi." };
-  if (["AGENDA", "TARGET"].includes(type) && !String(payload.start_date || "").trim()) return { success: false, message: "Tanggal wajib diisi." };
-  if (type === "TARGET" && !(Number(payload.target_value) > 0)) return { success: false, message: "Target angka harus lebih dari nol." };
-  if (payload.end_date && payload.start_date && String(payload.end_date) < String(payload.start_date)) return { success: false, message: "Tanggal akhir tidak boleh sebelum tanggal mulai." };
-  const sheet = managerHubSheet_();
-  const map = headerMap_(sheet);
-  const row = new Array(sheet.getLastColumn()).fill("");
-  const now = new Date();
-  const id = "MH-" + Utilities.getUuid().replace(/-/g, "").slice(0, 10).toUpperCase();
-  const visibility = type === "NOTE_MANAGER" ? "PRIVATE" : (type === "REPORT" ? "OWNER" : "SHARED");
-  setCell_(row, map, "item_id", id);
-  setCell_(row, map, "type", type);
-  setCell_(row, map, "title", title);
-  setCell_(row, map, "content", content);
-  setCell_(row, map, "start_date", payload.start_date || "");
-  setCell_(row, map, "end_date", payload.end_date || "");
-  setCell_(row, map, "target_value", Math.max(0, Number(payload.target_value || 0)));
-  setCell_(row, map, "actual_value", Math.max(0, Number(payload.actual_value || 0)));
-  setCell_(row, map, "status", "OPEN");
-  setCell_(row, map, "visibility", visibility);
-  setCell_(row, map, "created_by", actor.user.user_id);
-  setCell_(row, map, "created_name", actor.user.name || actor.user.username || "");
-  setCell_(row, map, "created_role", actor.user.role);
-  setCell_(row, map, "created_at", now);
-  setCell_(row, map, "updated_at", now);
-  sheet.appendRow(row);
-  return { success: true, item_id: id, message: "Data berhasil disimpan di ManagerHub." };
-}
-
-function handleUpdateManagerHubItem_(payload) {
-  let actor;
-  try { actor = requireRole_(payload, ["manager", "owner"]); }
-  catch (e) { return { success: false, message: safeError_(e) }; }
-  const id = String(payload.item_id || "").trim();
-  if (!id) return { success: false, message: "ID data tidak ditemukan." };
-  const sheet = managerHubSheet_();
-  const map = headerMap_(sheet);
-  const found = managerHubRows_().find(x => String(x.item_id) === id);
-  if (!found) return { success: false, message: "Data ManagerHub tidak ditemukan." };
-  const isOwner = actor.user.role === "owner";
-  if (!isOwner && !["TARGET", "AGENDA", "NOTE_OWNER"].includes(String(found.type)) && String(found.created_by) !== String(actor.user.user_id)) {
-    return { success: false, message: "Anda tidak memiliki akses untuk mengubah catatan ini." };
-  }
-  const allowedStatus = ["OPEN", "READ", "IN_PROGRESS", "DONE", "CANCELLED"];
-  if (payload.status !== undefined) {
-    const status = String(payload.status || "OPEN").toUpperCase();
-    if (!allowedStatus.includes(status)) return { success: false, message: "Status tidak valid." };
-    const row = sheet.getRange(found._row, 1, 1, sheet.getLastColumn()).getValues()[0];
-    setCell_(row, map, "status", status);
-    setCell_(row, map, "updated_at", new Date());
-    sheet.getRange(found._row, 1, 1, row.length).setValues([row]);
-  }
-  if (payload.actual_value !== undefined && String(found.type) === "TARGET") {
-    const row = sheet.getRange(found._row, 1, 1, sheet.getLastColumn()).getValues()[0];
-    setCell_(row, map, "actual_value", Math.max(0, Number(payload.actual_value || 0)));
-    setCell_(row, map, "updated_at", new Date());
-    sheet.getRange(found._row, 1, 1, row.length).setValues([row]);
-  }
-  return { success: true, message: "Data berhasil diperbarui." };
-}
-
 function findOrderRow_(orderId) {
   const data = readOrders_();
   const order = data.orders.find(o => o.order_id === String(orderId));
@@ -2083,11 +1952,13 @@ function defaultServicePrice_(service) {
 
 function handleConfirmOrderGroup_(payload) {
   let cashier;
-  try { cashier = requireRole_(payload, ["manager", "owner"]); }
+  try { cashier = requireRole_(payload, ["bootblack", "manager", "owner"]); }
   catch (e) { return { success: false, message: safeError_(e) }; }
 
   const groupId = String(payload.order_group_id || "").trim();
   const items = Array.isArray(payload.items) ? payload.items : [];
+  const paymentMethod = String(payload.payment_method || "").trim().toUpperCase();
+  if (!["CASH", "QRIS", "UNPAID"].includes(paymentMethod)) return { success: false, message: "Pilih Tunai, QRIS, atau Belum Bayar saat mengonfirmasi transaksi." };
   if (!groupId || !items.length) return { success: false, message: "Transaksi atau daftar sepatu tidak valid." };
   if (items.length > 20) return { success: false, message: "Maksimal 20 sepatu dalam satu transaksi." };
 
@@ -2126,6 +1997,11 @@ function handleConfirmOrderGroup_(payload) {
     setCell_(row, data.map, "cashier_name", cashier.user.name || "");
     setCell_(row, data.map, "cashier_notes", String(item.cashier_notes || "").trim());
     setCell_(row, data.map, "status", "APPROVED");
+    setCell_(row, data.map, "payment_method", paymentMethod === "UNPAID" ? "" : paymentMethod);
+    setCell_(row, data.map, "payment_status", paymentMethod === "UNPAID" ? "UNPAID" : "PAID");
+    setCell_(row, data.map, "payment_received_by", paymentMethod === "UNPAID" ? "" : cashier.user.user_id);
+    setCell_(row, data.map, "payment_received_name", paymentMethod === "UNPAID" ? "" : (cashier.user.name || ""));
+    setCell_(row, data.map, "payment_received_at", paymentMethod === "UNPAID" ? "" : new Date());
     setCell_(row, data.map, "offered_at", new Date());
     setCell_(row, data.map, "approved_at", new Date());
     setCell_(row, data.map, "updated_at", new Date());
@@ -2135,8 +2011,9 @@ function handleConfirmOrderGroup_(payload) {
   // Semua item diperiksa dan divalidasi sebelum ada perubahan di spreadsheet.
   updates.forEach(u => data.sheet.getRange(u.rowNumber, 1, 1, u.row.length).setValues([u.row]));
   SpreadsheetApp.flush();
-  updates.forEach(u => appendOrderLog_(u.order.order_id, cashier.user, "CASHIER_CONFIRMED", u.order.status, "APPROVED", u.service + " / Rp" + u.price));
-  return { success: true, status: "APPROVED", confirmed_count: updates.length, message: updates.length + " sepatu dalam transaksi berhasil dikonfirmasi sekaligus." };
+  const paymentLabel = paymentMethod === "UNPAID" ? "BELUM BAYAR" : paymentMethod;
+  updates.forEach(u => appendOrderLog_(u.order.order_id, cashier.user, paymentMethod === "UNPAID" ? "BOOTBLACK_CONFIRMED_UNPAID" : "BOOTBLACK_CONFIRMED_AND_PAID", u.order.status, "APPROVED", u.service + " / Rp" + u.price + " / " + paymentLabel));
+  return { success: true, status: "APPROVED", confirmed_count: updates.length, payment_method: paymentMethod, payment_status: paymentMethod === "UNPAID" ? "UNPAID" : "PAID", message: updates.length + " sepatu berhasil dikonfirmasi. " + (paymentMethod === "UNPAID" ? "Status pembayaran: BELUM BAYAR." : "Pembayaran " + paymentMethod + " tercatat lunas.") };
 }
 
 function handleCreateWalkInOrder_(payload) {
@@ -2147,24 +2024,18 @@ function handleCreateWalkInOrder_(payload) {
   const customerName = String(payload.customer_name || "").trim();
   const phone = String(payload.phone || "").trim();
   const city = String(payload.city || "Mataram").trim();
+  const paymentMethod = String(payload.payment_method || "").trim().toUpperCase();
   const items = Array.isArray(payload.items) ? payload.items : [];
-  const requestedPayment = String(payload.payment_method || "UNPAID").trim().toUpperCase();
+  if (!["CASH", "QRIS", "UNPAID"].includes(paymentMethod)) return { success: false, message: "Pilih Tunai, QRIS, atau Belum Bayar sebelum menyimpan transaksi Walk-in." };
   if (!customerName || !phone) return { success: false, message: "Nama pelanggan dan nomor WhatsApp wajib diisi." };
   if (!items.length || items.length > 20) return { success: false, message: "Masukkan minimal satu dan maksimal 20 sepatu." };
-  if (!["CASH", "QRIS", "UNPAID"].includes(requestedPayment)) {
-    return { success: false, message: "Metode pembayaran tidak valid. Pilih Tunai, QRIS, atau Belum bayar." };
-  }
 
-  const isPaid = requestedPayment === "CASH" || requestedPayment === "QRIS";
-  const paymentMethod = isPaid ? requestedPayment : "";
-  const paymentStatus = isPaid ? "PAID" : "UNPAID";
   const sheet = getSheet_("Orders", RL_HEADERS.Orders);
   const map = headerMap_(sheet);
   const groupId = "TRX-" + Utilities.getUuid().slice(0, 8).toUpperCase();
   const now = new Date();
   const rows = [];
   const createdIds = [];
-  let total = 0;
 
   for (const item of items) {
     const model = String(item.shoe_model || "").trim();
@@ -2173,7 +2044,6 @@ function handleCreateWalkInOrder_(payload) {
     if (!model || !service || !Number.isFinite(price) || price < 0) {
       return { success: false, message: "Nama/model sepatu, layanan, dan harga wajib valid untuk setiap item." };
     }
-    total += price;
     const orderId = "ORD-" + Utilities.getUuid().slice(0, 8).toUpperCase();
     const row = new Array(sheet.getLastColumn()).fill("");
     const fields = {
@@ -2186,18 +2056,12 @@ function handleCreateWalkInOrder_(payload) {
       shoe_photo_url: saveImageToDrive_(item.shoe_photo_data || "", RL_CONFIG.SHOES_FOLDER_ID, "WALKIN_SHOE"),
       customer_notes: String(item.customer_notes || ""), service: service,
       addons: String(item.addons || ""), price: price,
-      // Bootblack juga berwenang mengonfirmasi transaksi Walk-in.
       cashier_id: cashier.user.user_id,
       cashier_name: cashier.user.name || "",
       cashier_notes: String(item.cashier_notes || ""),
       status: "APPROVED",
-      payment_method: paymentMethod,
-      payment_status: paymentStatus,
-      payment_received_by: isPaid ? cashier.user.user_id : "",
-      payment_received_name: isPaid ? (cashier.user.name || "") : "",
-      payment_received_at: isPaid ? now : "",
-      created_at: now,
-      offered_at: "", responded_at: "", approved_at: now, updated_at: now
+      payment_method: paymentMethod === "UNPAID" ? "" : paymentMethod, payment_status: paymentMethod === "UNPAID" ? "UNPAID" : "PAID", payment_received_by: paymentMethod === "UNPAID" ? "" : cashier.user.user_id, payment_received_name: paymentMethod === "UNPAID" ? "" : (cashier.user.name || ""), payment_received_at: paymentMethod === "UNPAID" ? "" : now, created_at: now,
+      offered_at: "", responded_at: "", approved_at: "", updated_at: now
     };
     Object.keys(fields).forEach(k => setCell_(row, map, k, fields[k]));
     rows.push(row);
@@ -2207,26 +2071,19 @@ function handleCreateWalkInOrder_(payload) {
   const firstRow = sheet.getLastRow() + 1;
   sheet.getRange(firstRow, 1, rows.length, sheet.getLastColumn()).setValues(rows);
   SpreadsheetApp.flush();
+  const walkInStatus = "APPROVED";
   createdIds.forEach(id => appendOrderLog_(
     id, cashier.user,
-    "WALK_IN_CREATED_AND_CONFIRMED",
-    "", "APPROVED",
-    "Walk-in / " + groupId + " / " + (isPaid ? "Pembayaran " + paymentMethod + " diterima" : "Belum dibayar")
+    paymentMethod === "UNPAID" ? "WALK_IN_CREATED_CONFIRMED_UNPAID" : "WALK_IN_CREATED_CONFIRMED_AND_PAID",
+    "", walkInStatus, "Pelanggan non-member / " + groupId + " / " + (paymentMethod === "UNPAID" ? "BELUM BAYAR" : paymentMethod)
   ));
   return {
-    success: true,
-    order_group_id: groupId,
-    order_ids: createdIds,
-    total_shoes: createdIds.length,
-    total: total,
-    status: "APPROVED",
-    payment_method: paymentMethod,
-    payment_status: paymentStatus,
-    message: isPaid
-      ? "Transaksi Walk-in berhasil disimpan, dikonfirmasi, dan pembayaran dicatat lunas."
-      : "Transaksi Walk-in berhasil disimpan dan dikonfirmasi. Status pembayaran: belum lunas."
+    success: true, order_group_id: groupId, order_ids: createdIds,
+    total_shoes: createdIds.length, status: walkInStatus,
+    message: "Transaksi Walk-in berhasil dibuat dan dikonfirmasi. " + (paymentMethod === "UNPAID" ? "Status pembayaran: BELUM BAYAR." : "Pembayaran " + paymentMethod + " tercatat lunas.")
   };
 }
+
 function handleRejectOrder_(payload) {
   let staff;
   try { staff = requireRole_(payload, ["manager", "owner"]); }
@@ -2237,12 +2094,14 @@ function handleRejectOrder_(payload) {
     return { success: false, message: "Hanya pesanan yang menunggu konfirmasi yang bisa ditolak." };
   }
   const note = String(payload.cashier_notes || "").trim();
-  // Hapus pesanan yang belum dikonfirmasi dari Orders agar daftar aktif bersih.
-  // Jejak audit minimal tetap disimpan di OrderLogs untuk penelusuran Owner.
-  appendOrderLog_(found.order.order_id, staff.user, "ORDER_DELETED", found.order.status, "DELETED", note || "Pesanan dibatalkan sebelum konfirmasi.");
-  found.sheet.deleteRow(found.rowNumber);
-  SpreadsheetApp.flush();
-  return { success: true, deleted: true, message: "Pesanan dihapus dari daftar aktif." };
+  setCell_(found.row, found.map, "status", "REJECTED");
+  setCell_(found.row, found.map, "cashier_id", staff.user.user_id);
+  setCell_(found.row, found.map, "cashier_name", staff.user.name);
+  setCell_(found.row, found.map, "cashier_notes", note);
+  setCell_(found.row, found.map, "updated_at", new Date());
+  found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
+  appendOrderLog_(found.order.order_id, staff.user, "ORDER_REJECTED", "PENDING", "REJECTED", note);
+  return { success: true, message: "Order ditolak." };
 }
 
 function handleRespondOrderOffer_(payload) {
@@ -2253,19 +2112,14 @@ function handleRespondOrderOffer_(payload) {
   if (!found || found.order.user_id !== customer.user.user_id) return { success: false, message: "Order tidak ditemukan." };
   if (found.order.status !== "WAITING_CUSTOMER") return { success: false, message: "Order tidak sedang menunggu konfirmasi." };
   const accepted = payload.accept === true || String(payload.accept) === "true";
-  if (!accepted) {
-    appendOrderLog_(found.order.order_id, customer.user, "CUSTOMER_CANCELLED_ORDER", "WAITING_CUSTOMER", "DELETED", "Pelanggan menolak penawaran.");
-    found.sheet.deleteRow(found.rowNumber);
-    SpreadsheetApp.flush();
-    return { success: true, status: "DELETED", deleted: true, message: "Pesanan dibatalkan dan dihapus." };
-  }
-  setCell_(found.row, found.map, "status", "APPROVED");
+  const status = accepted ? "APPROVED" : "REJECTED";
+  setCell_(found.row, found.map, "status", status);
   setCell_(found.row, found.map, "responded_at", new Date());
-  setCell_(found.row, found.map, "approved_at", new Date());
+  setCell_(found.row, found.map, "approved_at", accepted ? new Date() : "");
   setCell_(found.row, found.map, "updated_at", new Date());
   found.sheet.getRange(found.rowNumber, 1, 1, found.row.length).setValues([found.row]);
-  appendOrderLog_(found.order.order_id, customer.user, "OFFER_ACCEPTED", "WAITING_CUSTOMER", "APPROVED", "Respons pelanggan");
-  return { success: true, status: "APPROVED", message: "Penawaran diterima. Order masuk antrean." };
+  appendOrderLog_(found.order.order_id, customer.user, accepted ? "OFFER_ACCEPTED" : "OFFER_REJECTED", "WAITING_CUSTOMER", status, "Respons pelanggan");
+  return { success: true, status: status, message: accepted ? "Penawaran diterima. Order masuk antrean." : "Penawaran ditolak." };
 }
 
 function recordTreatmentForCompletedOrder_(order, staff, treatmentDate) {

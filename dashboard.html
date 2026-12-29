@@ -1049,27 +1049,37 @@
         : "Saya mengantarkan sepatu langsung ke outlet Remove Laboratory.";
       const waMessage = [
         "*PENGAJUAN PERAWATAN SEPATU*",
+        "",
         "*REMOVE LABORATORY*",
         "",
         "Halo Remove Geng! Saya ingin mengajukan perawatan untuk sepatu berikut:",
         "",
         "*DATA PELANGGAN*",
+        "",
         "Nama: " + customerName,
+        "",
         "No. WhatsApp: " + customerPhone,
         "",
         "*DETAIL PENGAJUAN*",
+        "",
         "ID Transaksi: " + (result.order_group_id || "-"),
+        "",
         "Jumlah barang: " + (result.total_shoes || selected.length),
+        "",
         "Metode: " + deliveryTitle,
+        "",
         deliveryDescription,
         "",
         "*DAFTAR BARANG*",
+        "",
         ...selected.map((shoe, index) => (index + 1) + ". " + (shoe.model || "Barang")),
         "",
         "Mohon konfirmasi dan informasi proses selanjutnya.",
+        "",
         "Terima kasih.",
         "",
-        "_KEMBALI BERGERAK DENGAN PERCAYA DIRI_"
+        "_KEMBALI BERGERAK DENGAN PERCAYA DIRI_",
+        "removerlab.store"
       ].join("\n");
       const waUrl = "https://wa.me/6288219502862?text=" + encodeURIComponent(waMessage);
       if (waTab && !waTab.closed) {

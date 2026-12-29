@@ -2355,23 +2355,69 @@ function handleUpdateOrderGroupStatus_(payload) {
   const next = String(payload.status || "").trim().toUpperCase();
   if (!groupId) return { success: false, message: "ID transaksi tidak ditemukan." };
 
-  const allowedNext = { APPROVED: "IN_PROGRESS", IN_PROGRESS: "READY", READY: "COMPLETED" };
-  const expected = Object.keys(allowedNext).find(k => allowedNext[k] === next);
-  if (!expected) return { success: false, message: "Perubahan status transaksi tidak diizinkan." };
-
   const data = readOrders_();
   const group = data.orders.filter(o => o.order_group_id === groupId || (!o.order_group_id && o.order_id === groupId));
   if (!group.length) return { success: false, message: "Transaksi tidak ditemukan." };
 
-  const invalid = group.filter(o => o.status !== expected);
-  if (next === "READY" && staff.user.role === "bootblack") {
-    const notMine = group.filter(o => String(o.washing_by || "") !== String(staff.user.user_id));
-    if (notMine.length) {
-      return { success: false, message: "Bootblack hanya dapat menandai siap sepatu yang menjadi tanggung jawabnya." };
+  // Setiap Bootblack menandai READY hanya untuk sepatu yang ia kerjakan
+  // melalui updateOrderStatus. Tombol grup hanya mengirim satu notifikasi
+  // setelah SEMUA sepatu dalam transaksi sudah READY.
+  if (next === "READY") {
+    const notReady = group.filter(o => String(o.status || "").toUpperCase() !== "READY");
+    if (notReady.length) {
+      const names = notReady.map(o => (o.shoe_model || "Sepatu") + " (" + (o.washing_name || "belum selesai") + ")").join(", ");
+      return {
+        success: false,
+        message: "Belum bisa mengirim pemberitahuan. " + notReady.length + " sepatu masih belum siap: " + names + ". Masing-masing Bootblack harus menandai sepatu yang dikerjakannya selesai terlebih dahulu."
+      };
     }
+
+    const logSheet = getSheet_("OrderLogs", RL_HEADERS.OrderLogs);
+    const logMap = headerMap_(logSheet);
+    const logRows = logSheet.getLastRow() > 1
+      ? logSheet.getRange(2, 1, logSheet.getLastRow() - 1, logSheet.getLastColumn()).getValues()
+      : [];
+    const alreadySent = logRows.some(row =>
+      String(cell_(row, logMap, "action") || "") === "GROUP_READY_NOTIFICATION_SENT" &&
+      String(cell_(row, logMap, "notes") || "").indexOf("Transaksi " + groupId) !== -1
+    );
+
+    if (alreadySent) {
+      return {
+        success: false,
+        already_notified: true,
+        message: "Pemberitahuan transaksi ini sudah pernah dikirim. Tidak perlu mengirim WhatsApp dua kali."
+      };
+    }
+
+    appendOrderLog_(
+      group[0].order_id,
+      staff.user,
+      "GROUP_READY_NOTIFICATION_SENT",
+      "READY",
+      "READY",
+      "Transaksi " + groupId + " — seluruh " + group.length + " sepatu siap diambil; notifikasi dikonfirmasi oleh " + (staff.user.name || staff.user.user_id)
+    );
+
+    return {
+      success: true,
+      order_group_id: groupId,
+      status: "READY",
+      updated_count: group.length,
+      notification_confirmed_by: staff.user.user_id,
+      total: group.reduce((sum, o) => sum + Number(o.price || 0), 0),
+      message: "Seluruh " + group.length + " sepatu sudah siap. Notifikasi transaksi berhasil disetujui untuk dikirim ke pelanggan."
+    };
   }
+
+  if (next !== "COMPLETED") {
+    return { success: false, message: "Perubahan status transaksi tidak diizinkan." };
+  }
+
+  const expected = "READY";
+  const invalid = group.filter(o => String(o.status || "").toUpperCase() !== expected);
   if (invalid.length) {
-    return { success: false, message: "Status sepatu dalam transaksi belum seragam. Muat ulang dan periksa detail transaksi." };
+    return { success: false, message: "Belum semua sepatu berstatus siap diambil. Selesaikan seluruh sepatu terlebih dahulu." };
   }
 
   const unpaid = group.filter(o => String(o.payment_status || "").toUpperCase() !== "PAID");

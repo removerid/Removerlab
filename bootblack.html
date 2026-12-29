@@ -288,11 +288,17 @@ function chooseHandoverPayment(method,btn){$('handoverPaymentMethod').value=meth
 function chooseShoePayment(orderId,method,btn){const order=orders.find(o=>o.order_id===orderId);if(order)order._handoverPaymentMethod=method;const card=btn.closest('.item-detail');card.querySelectorAll('[data-shoe-pay]').forEach(b=>b.classList.toggle('active',b===btn));}
 function confirmationWhatsApp(t,confirmedItems,paymentMethod){
  const phone=normalizePhone62(t.phone);if(!phone)return '';
- const paymentName=paymentMethod==='QRIS'?'QRIS':(paymentMethod==='UNPAID'?'Belum Bayar':'Tunai');
- const paymentStatus=paymentMethod==='UNPAID'?'BELUM LUNAS':'LUNAS';
- const lines=confirmedItems.map((o,i)=>(i+1)+'. '+(o.shoe_model||'Sepatu')+' — '+(o.service||'-')+' ('+money(o.price)+')'+(o.addons?' · Add-on: '+o.addons:''));
+ const method=String(paymentMethod||'UNPAID').trim().toUpperCase();
+ const paid=method==='CASH'||method==='QRIS'||method==='TUNAI';
+ const paymentName=method==='QRIS'?'QRIS':(paid?'Tunai':'Belum Bayar');
+ const paymentStatus=paid?'🟢 LUNAS':'🔴 BELUM LUNAS';
+ const lines=confirmedItems.map((o,i)=>{
+  const addon=o.addons&&String(o.addons).trim()&&String(o.addons).trim()!=='-'?'\n   Add-on: '+o.addons:'';
+  return (i+1)+'. '+(o.shoe_model||'Sepatu')+' — '+(o.service||'-')+' ('+money(o.price)+')'+addon;
+ });
  const total=confirmedItems.reduce((sum,o)=>sum+Number(o.price||0),0);
- const msg='Halo '+(t.customer_name||'Kak')+', terima kasih sudah mengirim sepatu ke Remove Laboratory. Pesanan kamu sudah kami periksa dan konfirmasi.\n\nDetail transaksi:\n'+lines.join('\n')+'\n\nJumlah sepatu: '+confirmedItems.length+'\nTotal pesanan: '+money(total)+'\nMetode pembayaran: '+paymentName+'\nStatus pembayaran: '+paymentStatus+'\nID Transaksi: '+t.id+'\n\nSepatu akan segera kami proses. Kami akan mengabari kembali saat seluruh sepatu siap diambil.\n\nRemove Laboratory\nKEMBALI BERGERAK DENGAN PERCAYA DIRI';
+ const customer=t.customer_name||'Kak';
+ const msg='Halo '+customer+'! 😊\n\nTerima kasih sudah mengirim sepatu ke Remove Laboratory. 👟🧼\n\nPesanan kamu sudah kami periksa dan konfirmasi.\n\nDetail transaksi:\n'+lines.join('\n')+'\n\nJumlah sepatu: '+confirmedItems.length+'\nTotal pesanan: '+money(total)+'\nMetode pembayaran: '+paymentName+'\nStatus pembayaran: '+paymentStatus+'\nID Transaksi: '+t.id+'\n\nSepatu akan segera kami proses. Kami akan mengabari kembali saat seluruh sepatu siap diambil. 💬\n\nRemove Laboratory\nKEMBALI BERGERAK DENGAN PERCAYA DIRI';
  return 'https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
 }
 async function confirmTransaction(btn,groupId){

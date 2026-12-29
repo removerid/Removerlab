@@ -1041,25 +1041,36 @@
       closeShoeRack();
       const customerName = currentUser.name || "Customer Remove Geng";
       const customerPhone = currentUser.phone || "-";
-      const deliveryIcon = deliveryMethod === "PICKUP" ? "🚚" : "🏃";
+      const deliveryTitle = deliveryMethod === "PICKUP"
+        ? "PICKUP"
+        : "ANTAR SENDIRI";
       const deliveryDescription = deliveryMethod === "PICKUP"
-        ? "Pickup — sepatu dijemput oleh tim Remove Laboratory."
-        : "Antar sendiri — saya mengantarkan sepatu ke outlet Remove Laboratory.";
+        ? "Sepatu dijemput oleh tim Remove Laboratory."
+        : "Saya mengantarkan sepatu langsung ke outlet Remove Laboratory.";
       const waMessage = [
-        "Halo *Remove Laboratory* 🧼,",
-        "Saya ingin mengonfirmasi pengajuan sepatu 👟.",
+        "*PENGAJUAN PERAWATAN SEPATU*",
+        "*REMOVE LABORATORY*",
         "",
-        "*Nama:* " + customerName,
-        "*No. WhatsApp:* " + customerPhone,
-        "*ID Transaksi:* " + (result.order_group_id || "-"),
-        "*Jumlah sepatu:* " + (result.total_shoes || selected.length),
-        "*Metode pengiriman:* " + deliveryIcon + " " + deliveryDescription,
+        "Halo Remove Geng! Saya ingin mengajukan perawatan untuk sepatu berikut:",
         "",
-        "*Daftar sepatu:*",
-        ...selected.map((shoe, index) => (index + 1) + ". " + (shoe.model || "Sepatu")),
+        "*DATA PELANGGAN*",
+        "Nama: " + customerName,
+        "No. WhatsApp: " + customerPhone,
         "",
-        "Mohon dibantu untuk proses selanjutnya. Terima kasih. 😊"
-      ].join("\\n");
+        "*DETAIL PENGAJUAN*",
+        "ID Transaksi: " + (result.order_group_id || "-"),
+        "Jumlah barang: " + (result.total_shoes || selected.length),
+        "Metode: " + deliveryTitle,
+        deliveryDescription,
+        "",
+        "*DAFTAR BARANG*",
+        ...selected.map((shoe, index) => (index + 1) + ". " + (shoe.model || "Barang")),
+        "",
+        "Mohon konfirmasi dan informasi proses selanjutnya.",
+        "Terima kasih.",
+        "",
+        "_KEMBALI BERGERAK DENGAN PERCAYA DIRI_"
+      ].join("\n");
       const waUrl = "https://wa.me/6288219502862?text=" + encodeURIComponent(waMessage);
       if (waTab && !waTab.closed) {
         waTab.location.href = waUrl;

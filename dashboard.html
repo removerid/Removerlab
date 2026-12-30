@@ -692,8 +692,8 @@
       badgeEl.textContent = "Siklus " + cycleNumber + " • " + stampsInCycle + "/10 Stempel";
     }
 
-    const colsX = [0.232, 0.367, 0.502, 0.637, 0.772];
-    const rowsY = [0.562, 0.774];
+    const colsX = [0.148, 0.297, 0.448, 0.600, 0.748];
+    const rowsY = [0.550, 0.775];
     const circleRadius = Math.min(w, h) * 0.068;
     const stampColor = activeCardTheme === "emas" ? "#b8860b" : "#111111";
 
@@ -1164,7 +1164,7 @@
     const deliveryLabel = deliveryMethod === "PICKUP_DELIVERY" ? "Pickup & Delivery (+Rp20.000)" : deliveryMethod === "PICKUP" ? "Pickup (+Rp10.000)" : "Antar sendiri (gratis)";
     if (!(await showAppConfirm(
       "Kirim " + selected.length + " sepatu dalam satu pengajuan?\nMetode: " + deliveryLabel + "\n\n- " + names,
-      { title: "Konfirmasi Pengajuan", confirmText: "Ya, Kirim", cancelText: "Periksa Lagi", icon: "📦" }
+      { title: "Konfirmasi Pengajuan", confirmText: "Ya, Kirim", cancelText: "Periksa Lagi", icon: "👟" }
     ))) return;
 
     const waTab = window.open("about:blank", "_blank");

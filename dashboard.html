@@ -162,6 +162,21 @@
     .shoe-card{flex-direction:column;align-items:stretch}
     .shoe-photo{width:100%;height:160px}
   }
+
+  .rl-dialog-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,10,12,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:1;transition:opacity .18s ease}
+  .rl-dialog-backdrop.hidden{display:none}
+  .rl-dialog{width:min(420px,100%);background:#fff;color:#111;border:1px solid rgba(255,255,255,.65);border-radius:22px;padding:23px;box-shadow:0 24px 80px rgba(0,0,0,.3);transform:translateY(0);animation:rlDialogIn .2s ease-out}
+  @keyframes rlDialogIn{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .rl-dialog-mark{width:46px;height:46px;border-radius:15px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px}
+  .rl-dialog-title{font-size:19px;font-weight:900;letter-spacing:-.35px;margin:0 0 8px}
+  .rl-dialog-message{font-size:13px;line-height:1.7;color:#555;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+  .rl-dialog-actions{display:flex;gap:10px;margin-top:22px}
+  .rl-dialog-actions button{flex:1;min-height:44px;border-radius:13px;padding:10px 15px;font-size:13px;font-weight:850;cursor:pointer;border:1px solid #111}
+  .rl-dialog-cancel{background:#fff;color:#111}
+  .rl-dialog-ok{background:#111;color:#fff}
+  .rl-dialog-actions button:focus-visible{outline:3px solid #aaa;outline-offset:3px}
+  @media(max-width:480px){.rl-dialog{padding:20px;border-radius:19px}.rl-dialog-actions{flex-direction:column-reverse}.rl-dialog-actions button{width:100%}}
+
 </style>
 </head>
 <body>
@@ -339,6 +354,18 @@
 </div>
 <div style="font-size:12px;color:#777;margin-top:12px" id="rackSelectedCount">Belum ada sepatu dipilih</div><div class="rack-actions"><button type="button" class="btn btn-outline" onclick="closeShoeRack()">Batal</button><button type="button" id="btnRackSubmit" class="btn btn-black" onclick="submitSelectedShoes()">Kirim Pengajuan</button></div></div></div>
 <div id="orderDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle" onclick="if(event.target===this)closeOrderDetail()"><div class="modal-dialog"><div class="modal-head"><h2 id="orderDetailTitle">Detail Transaksi</h2><button type="button" class="modal-close" onclick="closeOrderDetail()">×</button></div><div id="orderDetailContent"></div></div></div>
+<div id="rlDialogBackdrop" class="rl-dialog-backdrop hidden" role="presentation">
+  <section class="rl-dialog" role="dialog" aria-modal="true" aria-labelledby="rlDialogTitle" aria-describedby="rlDialogMessage">
+    <div class="rl-dialog-mark" id="rlDialogMark" aria-hidden="true">✓</div>
+    <h2 class="rl-dialog-title" id="rlDialogTitle">Informasi</h2>
+    <p class="rl-dialog-message" id="rlDialogMessage"></p>
+    <div class="rl-dialog-actions">
+      <button type="button" class="rl-dialog-cancel hidden" id="rlDialogCancel">Batal</button>
+      <button type="button" class="rl-dialog-ok" id="rlDialogOk">Mengerti</button>
+    </div>
+  </section>
+</div>
+
 <script src="assets/app.js"></script>
 <script>
   if (typeof initLogo === "function") initLogo();
@@ -620,7 +647,7 @@
       link.download = `removegeng-${side}-${cleanU}.png`;
       link.click();
     } catch (err) {
-      alert("Gagal mengunduh kartu: " + err.message);
+      showAppAlert("Gagal mengunduh kartu: " + err.message);
     }
   }
 
@@ -645,7 +672,7 @@
       link.download = `removegeng-card-bolak-balik-${cleanU}.png`;
       link.click();
     } catch (err) {
-      alert("Gagal mengunduh gabungan kartu: " + err.message);
+      showAppAlert("Gagal mengunduh gabungan kartu: " + err.message);
     }
   }
 
@@ -746,11 +773,11 @@
     const city = document.getElementById("editCity").value.trim();
 
     if (!username) {
-      alert("Isi username IG dulu");
+      showAppAlert("Isi username IG dulu");
       return;
     }
     if (!name) {
-      alert("Isi nama dulu");
+      showAppAlert("Isi nama dulu");
       return;
     }
 
@@ -808,10 +835,10 @@
           toggleEdit(false);
         }, 900);
       } else {
-        alert((res && res.message) || "Gagal menyimpan profil");
+        showAppAlert((res && res.message) || "Gagal menyimpan profil");
       }
     } catch (err) {
-      alert("Gagal simpan: " + err.message);
+      showAppAlert("Gagal simpan: " + err.message);
     } finally {
       setButtonLoading(btn, false);
     }
@@ -820,7 +847,7 @@
   async function saveShoe() {
     const model = document.getElementById("newModel").value.trim();
     if (!model) {
-      alert("Isi model sepatu dulu");
+      showAppAlert("Isi model sepatu dulu");
       return;
     }
 
@@ -857,10 +884,10 @@
         tempShoeBase64 = "";
         loadDashboard();
       } else {
-        alert((res && res.message) || "Gagal tambah sepatu");
+        showAppAlert((res && res.message) || "Gagal tambah sepatu");
       }
     } catch (err) {
-      alert("Gagal tambah sepatu: " + err.message);
+      showAppAlert("Gagal tambah sepatu: " + err.message);
     } finally {
       setButtonLoading(btn, false);
     }
@@ -1034,31 +1061,34 @@
 
   async function submitSelectedShoes() {
     const shoeIds = Array.from(selectedShoeIds);
-    if (!shoeIds.length) return alert("Pilih minimal satu sepatu.");
+    if (!shoeIds.length) return showAppAlert("Pilih minimal satu sepatu.");
     const rackModal = document.getElementById("shoeRackModal");
     const deliveryInput = rackModal
       ? rackModal.querySelector('input[name="deliveryMethod"]:checked')
       : null;
 
     if (!deliveryInput) {
-      alert("Pilih metode Antar sendiri atau Pickup terlebih dahulu.");
+      showAppAlert("Pilih metode Antar sendiri atau Pickup terlebih dahulu.");
       return;
     }
 
     const deliveryMethod = String(deliveryInput.value || "").trim().toUpperCase();
     if (!["ANTAR", "PICKUP", "PICKUP_DELIVERY"].includes(deliveryMethod)) {
-      alert("Pilih salah satu metode pengiriman yang tersedia.");
+      showAppAlert("Pilih salah satu metode pengiriman yang tersedia.");
       return;
     }
 
     const selected = dashboardShoes.filter(s => shoeIds.includes(String(s.shoe_id)));
     if (selected.length !== shoeIds.length) {
-      alert("Data sepatu berubah atau tidak lengkap. Tutup Rak Sepatuku, muat ulang dashboard, lalu coba lagi.");
+      showAppAlert("Data sepatu berubah atau tidak lengkap. Tutup Rak Sepatuku, muat ulang dashboard, lalu coba lagi.");
       return;
     }
     const names = selected.map(s => s.model).join("\n- ");
     const deliveryLabel = deliveryMethod === "PICKUP_DELIVERY" ? "Pickup & Delivery (+Rp20.000)" : deliveryMethod === "PICKUP" ? "Pickup (+Rp10.000)" : "Antar sendiri (gratis)";
-    if (!confirm("Kirim " + selected.length + " sepatu dalam satu pengajuan?\nMetode: " + deliveryLabel + "\n\n- " + names)) return;
+    if (!(await showAppConfirm(
+      "Kirim " + selected.length + " sepatu dalam satu pengajuan?\\nMetode: " + deliveryLabel + "\\n\\n- " + names,
+      { title: "Konfirmasi Pengajuan", confirmText: "Ya, Kirim", cancelText: "Periksa Lagi", icon: "📦" }
+    ))) return;
 
     const waTab = window.open("about:blank", "_blank");
     const btn = document.getElementById("btnRackSubmit");
@@ -1073,7 +1103,7 @@
       });
       if (!result || !result.success) {
         if (waTab && !waTab.closed) waTab.close();
-        alert((result && result.message) || "Pengajuan gagal dikirim.");
+        showAppAlert((result && result.message) || "Pengajuan gagal dikirim.");
         return;
       }
       selectedShoeIds.clear();
@@ -1128,7 +1158,7 @@
       loadMyOrders();
     } catch (err) {
       if (waTab && !waTab.closed) waTab.close();
-      alert("Gagal mengirim pengajuan: " + err.message);
+      showAppAlert("Gagal mengirim pengajuan: " + err.message);
     } finally {
       setButtonLoading(btn, false);
     }

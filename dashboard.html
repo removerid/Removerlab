@@ -380,6 +380,83 @@
   let activeCardTheme = "hitam";
   let isCardFlipped = true;
 
+  // Custom dialog controller. These functions are used by every former alert()/confirm() call.
+  let rlDialogResolver = null;
+  let rlDialogMode = "alert";
+
+  function closeAppDialog(result = false) {
+    const backdrop = document.getElementById("rlDialogBackdrop");
+    if (!backdrop) {
+      if (rlDialogResolver) rlDialogResolver(result);
+      rlDialogResolver = null;
+      return;
+    }
+    backdrop.classList.add("hidden");
+    document.body.style.overflow = "";
+    const resolver = rlDialogResolver;
+    rlDialogResolver = null;
+    if (resolver) resolver(result);
+  }
+
+  function showAppDialog(message, options = {}, mode = "alert") {
+    const backdrop = document.getElementById("rlDialogBackdrop");
+    if (!backdrop) {
+      // Safe fallback if the dialog markup is unavailable.
+      if (mode === "confirm") return Promise.resolve(window.confirm(String(message || "")));
+      window.alert(String(message || ""));
+      return Promise.resolve(true);
+    }
+
+    // Resolve any previous dialog before opening another one.
+    if (rlDialogResolver) closeAppDialog(false);
+    rlDialogMode = mode;
+
+    const title = document.getElementById("rlDialogTitle");
+    const body = document.getElementById("rlDialogMessage");
+    const mark = document.getElementById("rlDialogMark");
+    const ok = document.getElementById("rlDialogOk");
+    const cancel = document.getElementById("rlDialogCancel");
+    const text = String(message == null ? "" : message);
+
+    if (title) title.textContent = options.title || (mode === "confirm" ? "Konfirmasi" : "Informasi");
+    if (body) body.textContent = text;
+    if (mark) mark.textContent = options.icon || (mode === "confirm" ? "?" : "✓");
+    if (ok) ok.textContent = options.confirmText || (mode === "confirm" ? "Ya, Lanjutkan" : "Mengerti");
+    if (cancel) {
+      cancel.textContent = options.cancelText || "Batal";
+      cancel.classList.toggle("hidden", mode !== "confirm");
+    }
+
+    backdrop.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+
+    return new Promise(resolve => {
+      rlDialogResolver = resolve;
+      if (ok) ok.onclick = () => closeAppDialog(true);
+      if (cancel) cancel.onclick = () => closeAppDialog(false);
+      backdrop.onclick = event => {
+        if (event.target === backdrop && mode !== "confirm") closeAppDialog(true);
+      };
+      if (ok) ok.focus();
+    });
+  }
+
+  function showAppAlert(message, options = {}) {
+    return showAppDialog(message, options, "alert");
+  }
+
+  function showAppConfirm(message, options = {}) {
+    return showAppDialog(message, options, "confirm");
+  }
+
+  document.addEventListener("keydown", event => {
+    const backdrop = document.getElementById("rlDialogBackdrop");
+    if (event.key === "Escape" && backdrop && !backdrop.classList.contains("hidden")) {
+      event.preventDefault();
+      closeAppDialog(false);
+    }
+  });
+
   function setButtonLoading(btn, loading, label) {
     if (!btn) return;
     if (loading) {
@@ -1086,7 +1163,7 @@
     const names = selected.map(s => s.model).join("\n- ");
     const deliveryLabel = deliveryMethod === "PICKUP_DELIVERY" ? "Pickup & Delivery (+Rp20.000)" : deliveryMethod === "PICKUP" ? "Pickup (+Rp10.000)" : "Antar sendiri (gratis)";
     if (!(await showAppConfirm(
-      "Kirim " + selected.length + " sepatu dalam satu pengajuan?\\nMetode: " + deliveryLabel + "\\n\\n- " + names,
+      "Kirim " + selected.length + " sepatu dalam satu pengajuan?\nMetode: " + deliveryLabel + "\n\n- " + names,
       { title: "Konfirmasi Pengajuan", confirmText: "Ya, Kirim", cancelText: "Periksa Lagi", icon: "📦" }
     ))) return;
 

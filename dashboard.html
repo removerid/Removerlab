@@ -1199,9 +1199,9 @@
       const deliveryFee = deliveryMethod === "PICKUP" ? 10000 : deliveryMethod === "PICKUP_DELIVERY" ? 20000 : 0;
       const money = value => formatRupiah(value).replace(/^Rp/, "Rp ");
       const waMessage = [
-        "Halo tim Remove Laboratory! 😊",
+        "Halo tim Remove Laboratory! \u{1F60A}",
         "",
-        "Saya " + customerName + " ingin mengajukan perawatan sepatu. Mohon diperiksa dan dikonfirmasi ya. 👟🧼",
+        "Saya " + customerName + " ingin mengajukan perawatan sepatu. Mohon diperiksa dan dikonfirmasi ya. \u{1F45F}\u{1F9FC}",
         "",
         "*DETAIL PENGAJUAN*",
         ...selected.flatMap((shoe, index) => {
@@ -1224,17 +1224,29 @@
         "ID Pengajuan: " + (result.order_group_id || "-"),
         "",
         "Mohon konfirmasi pengajuan dan estimasi ini setelah tim Remove Laboratory melakukan pemeriksaan.",
-        "Terima kasih! 😊",
+        "Terima kasih! \u{1F60A}",
         "",
         "Remove Laboratory",
         "*KEMBALI BERGERAK DENGAN PERCAYA DIRI*",
         "removerlab.store"
       ].join("\n");
       const waUrl = "https://wa.me/6288219502862?text=" + encodeURIComponent(waMessage);
+
+      // Gunakan universal link WhatsApp tanpa mengunci ke paket aplikasi tertentu.
+      // Android dapat menampilkan App Chooser jika WhatsApp dan WhatsApp Business
+      // sama-sama tersedia dan tidak ada aplikasi default yang dipilih.
+      // Tab disiapkan saat klik pengguna agar navigasi setelah API selesai tidak
+      // diblokir sebagai popup oleh browser.
       if (waTab && !waTab.closed) {
-        waTab.location.href = waUrl;
+        try {
+          waTab.location.replace(waUrl);
+          waTab.focus();
+        } catch (openError) {
+          window.location.assign(waUrl);
+        }
       } else {
-        window.open(waUrl, "_blank");
+        // Fallback terakhir bila browser menutup/memblokir tab yang disiapkan.
+        window.location.assign(waUrl);
       }
       loadDashboard();
       loadMyOrders();

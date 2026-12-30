@@ -1187,44 +1187,49 @@
       updateShoeSelectionBar();
       closeShoeRack();
       const customerName = currentUser.name || "Customer Remove Geng";
-      const customerPhone = currentUser.phone || "-";
       const deliveryTitle = deliveryMethod === "PICKUP_DELIVERY"
-        ? "PICKUP & DELIVERY 🚚"
-        : deliveryMethod === "PICKUP" ? "PICKUP 🚚" : "ANTAR SENDIRI 🏃";
+        ? "Pickup & Delivery"
+        : deliveryMethod === "PICKUP" ? "Pickup" : "Antar sendiri";
       const deliveryDescription = deliveryMethod === "PICKUP_DELIVERY"
         ? "Sepatu dijemput dan diantar kembali oleh tim Remove Laboratory."
         : deliveryMethod === "PICKUP"
           ? "Sepatu dijemput oleh tim Remove Laboratory."
-          : "Saya mengantarkan sepatu langsung ke outlet Remove Laboratory.";
+          : "Sepatu diantar langsung ke outlet Remove Laboratory.";
       const treatmentEstimate = selected.reduce((sum, shoe) => sum + getShoeEstimate(shoe), 0);
       const deliveryFee = deliveryMethod === "PICKUP" ? 10000 : deliveryMethod === "PICKUP_DELIVERY" ? 20000 : 0;
+      const money = value => formatRupiah(value).replace(/^Rp/, "Rp ");
       const waMessage = [
-        "*PENGAJUAN PERAWATAN SEPATU*",
+        "Halo tim Remove Laboratory! 😊",
         "",
-        "Halo *REMOVE LABORATORY*",
+        "Saya " + customerName + " ingin mengajukan perawatan sepatu. Mohon diperiksa dan dikonfirmasi ya. 👟🧼",
         "",
-        "Saya " + customerName + "! 😊",
+        "*DETAIL PENGAJUAN*",
+        ...selected.flatMap((shoe, index) => {
+          const details = [
+            (index + 1) + ". " + (shoe.model || "Barang"),
+            "   " + [shoe.jenis, shoe.material, shoe.warna].filter(Boolean).join(" · "),
+            "   Estimasi perawatan: " + money(getShoeEstimate(shoe))
+          ];
+          if (shoe.notes) details.push("   Catatan: " + shoe.notes);
+          return details;
+        }),
         "",
-        "Pengajuan perawatan sepatu sudah saya kirim, mohon diperiksa yaaa. 😊",
+        "Jumlah barang: " + selected.length,
+        "Total estimasi perawatan: " + money(treatmentEstimate),
+        "Biaya pengiriman: " + money(deliveryFee),
+        "*TOTAL ESTIMASI: " + money(treatmentEstimate + deliveryFee) + "*",
         "",
-        "*Detail Pengajuan:*",
-        ...selected.map((shoe, index) => (index + 1) + ". " + (shoe.model || "Barang")),
-        "",
-        "Jumlah sepatu: " + (result.total_shoes || selected.length),
         "Metode pengiriman: " + deliveryTitle,
         deliveryDescription,
-        "Estimasi perawatan: " + formatRupiah(treatmentEstimate),
-        "Biaya pengiriman: " + formatRupiah(deliveryFee),
-        "Total estimasi: " + formatRupiah(treatmentEstimate + deliveryFee),
-        "Catatan: Harga final dikonfirmasi setelah pemeriksaan tim Remove Laboratory.",
-        "ID Transaksi: " + (result.order_group_id || "-"),
+        "ID Pengajuan: " + (result.order_group_id || "-"),
         "",
-        "📝 Mohon tunggu konfirmasi dari tim Remove Laboratory untuk informasi proses selanjutnya.",
-        "Terima kasih telah mempercayakan perawatan barang kesayanganmu kepada Remove Laboratory.",
+        "Mohon konfirmasi pengajuan dan estimasi ini setelah tim Remove Laboratory melakukan pemeriksaan.",
+        "Terima kasih! 😊",
         "",
+        "Remove Laboratory",
         "*KEMBALI BERGERAK DENGAN PERCAYA DIRI*",
         "removerlab.store"
-      ].join("\\n");
+      ].join("\n");
       const waUrl = "https://wa.me/6288219502862?text=" + encodeURIComponent(waMessage);
       if (waTab && !waTab.closed) {
         waTab.location.href = waUrl;
